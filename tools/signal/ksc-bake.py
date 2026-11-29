@@ -39,10 +39,16 @@ FIX = {}
 #   4039 B(sub): 1·2·4현시 ▲(남→북 직진) · 3현시 빗금 = 앞 「30초(G25+Y4+전적1)」 유턴(북→북) · 뒤 ▲
 #   → 남→북 직진은 3현시 시작 직전 황색 뒤 30초 동안만 적색, 그 밖은 녹색. code = T-GIS 교차로 코드(지도의 연등 자리)
 SUB = {'4039': {'code': 9140, 'nm': '서초역 북쪽 연등(B지점)', 'phase': 3, 'sec': 30, 'u': {'g': 25, 'y': 4},
-                't': '현시도 B지점: 3현시 앞 30초 = 유턴(녹 25 + 황 4 + 전적 1) · 나머지 = 남→북 직진'}}
+                't': '현시도 B지점: 3현시 앞 30초 = 유턴(녹 25 + 황 4 + 전적 1) · 나머지 = 남→북 직진'},
+       '4028': {'code': 8945, 'nm': '삼호가든 북서쪽 연등(B지점)', 'right': (45, 31), 'lab': ['연등 우회전(1~3현시)', '연등 우회전(4현시)'],
+                't': '현시도 B지점: 북→서 우회전 신호 · 1현시는 보행(전적 2 + 보행전 2 + 녹 17 + 점멸 24 = 45초) 뒤 · 4현시는 보행(1 + 2 + 16 + 12 = 31초) 뒤'}}
 
 
 def sub_rows(S, p, Y):
+    if 'right' in S:
+        a, b = S['right']; c = p['c']; A = p['a']; assert A == p['b'] and A[0] >= a and A[3] > b + Y[3], p
+        g1 = (A[0] - a) + A[1] + A[2] - Y[2]; g2 = A[3] - b - Y[3]
+        return [['nt', 'Rt', '서', g1, Y[2], c - g1 - Y[2], a], ['nt', 'Rt', '서', g2, Y[3], c - g2 - Y[3], A[0] + A[1] + A[2] + b]]
     """패턴 하나의 연등 방향별 줄 — dir 줄과 같은 꼴 [들어오는 쪽, St|Ut, 나가는 쪽, 녹, 황, 적, 녹색 시작(1현시 = 0)]"""
     k = S['phase'] - 1; c = p['c']; s3 = sum(p['a'][:k]); assert s3 == sum(p['b'][:k]) and min(p['a'][k], p['b'][k]) > S['sec'], p
     y = Y[k - 1]; g = c - S['sec'] - y; u = S['u']
@@ -105,8 +111,9 @@ def main():
                        'tw': [{'tod': w[0], 'from': w[1], 'to': w[2], 'm': w[3], 'dir': MV[w[3]][0], 'mv': MV[w[3]][1], 'on': w[4], 'y': w[6] if len(w) > 6 else Y[max(where[w[3]]) - 1], 'g': w[4] - (w[6] if len(w) > 6 else Y[max(where[w[3]]) - 1]), 't': w[5]} for w in TW.get(e['no'], [])]})
             S = SUB.get(e['no'])
             if S:
-                assert str(S['code']) and Y[S['phase'] - 2] > 0
+                assert str(S['code']) and ('right' in S or Y[S['phase'] - 2] > 0)
                 it['sub'] = {'code': S['code'], 'nm': S['nm'], 't': S['t'], 'dir': {k: sub_rows(S, p, Y) for k, p in e['pat'].items()}}
+                if S.get('lab'): it['sub']['lab'] = S['lab']
         items.append(it)
     tg_items = []   # 꼴이 다르다(dir·ph·Y·AR 없음) — sig-ksc-seocho 를 읽는 시뮬(sim-pick·area-bake·banpo-bake)·facsig·sig-audit 가 모든 항목에 dir 이 있다고 본다 → 새 파일 data/sig-tgis-seocho.json 에 따로(CLAUDE.md 「꼴을 갈아야 하면 새 파일 이름으로」)
     for e in json.load(open(TG, encoding='utf-8'))['items']:
@@ -134,7 +141,7 @@ def main():
            'fields': 'items[{no 교차로 번호, nm, lat, lon, day 출력물의 날짜, dayk(시행일·작성일), tod{요일 계획 1 월~목 · 2 금 · 3 토 · 4 일·공휴일: [[시작 HHMM, 주기 초, 패턴 번호]…] — 그날 첫 계획보다 이르면 전날 마지막 계획이 이어진다}, pat{패턴: {c 주기, off 옵셋, a[A링 현시별 초], b[B링 현시별 초]}}, memo[참고 글], '
                      'ph[{p 현시, mv[켜지는 이동류 번호], t 글, ped[보행]}], Y[현시별 황색 초], AR[현시별 전적색 초], '
                      'dir{패턴: [[들어오는 쪽(nt 북 · et 동 · st 남 · wt 서), St 직진·Lt 좌회전, 나가는 쪽, g 녹색 초|null, y 황색 초, r 적색 초|null, st 녹색 시작(주기 안 · 1현시 시작 = 0), [켜지는 현시…], 이동류 번호]…] — 녹색 시작이 이른 것부터}, '
-                     'rg 1 이면 링 추정, why{이동류: 초를 비운 까닭}, warn{이동류: 같이 알릴 글}, roads{NS·EW 도로}, around{N·S·W·E 이웃}, hist[개선 이력], pnote[현시 참고 글], field[소유자 현장 확인 글], tw[시차제 — {tod[요일 계획 번호], from·to HHMM, m 이동류 번호, dir 들어오는 쪽, mv St·Lt, on 켜져 있는 초(황색 포함), g 녹색 초, y 황색 초, t 글}: 그 요일·시간대에는 dir 의 그 이동류 값을 g·y 로 바꾸고 적색 = 주기 − g − y(녹색 시작 st 는 그대로)]}, sub{code 딸린 신호(연등)의 T-GIS 교차로 코드, nm, t 근거 글, dir{패턴: [[들어오는 쪽, St|Ut, 나가는 쪽, 녹, 황, 적, 녹색 시작(1현시 = 0)]]}} = 부모 현시도의 B지점(있는 곳만)}]',
+                     'rg 1 이면 링 추정, why{이동류: 초를 비운 까닭}, warn{이동류: 같이 알릴 글}, roads{NS·EW 도로}, around{N·S·W·E 이웃}, hist[개선 이력], pnote[현시 참고 글], field[소유자 현장 확인 글], tw[시차제 — {tod[요일 계획 번호], from·to HHMM, m 이동류 번호, dir 들어오는 쪽, mv St·Lt, on 켜져 있는 초(황색 포함), g 녹색 초, y 황색 초, t 글}: 그 요일·시간대에는 dir 의 그 이동류 값을 g·y 로 바꾸고 적색 = 주기 − g − y(녹색 시작 st 는 그대로)]}, sub{code 딸린 신호(연등)의 T-GIS 교차로 코드, nm, t 근거 글, dir{패턴: [[들어오는 쪽, St|Ut|Rt, 나가는 쪽, 녹, 황, 적, 녹색 시작(1현시 = 0)]]}, lab?[줄 이름]} = 부모 현시도의 B지점(있는 곳만)}]',
            'items': items}
     p = os.path.join(ROOT, 'data', 'sig-ksc-seocho.json')
     json.dump(doc, open(p, 'w', encoding='utf-8', newline=chr(10)), ensure_ascii=False, separators=(',', ':'))

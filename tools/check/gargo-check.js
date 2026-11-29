@@ -424,7 +424,10 @@
       /* v0.54.0 T-GIS 현시도 계획 — 디에이치방배GATE2앞(9231) 평일 12:00 = 160초 · 직진 큰길 어림 = 적색 88초² ÷ (2×160) · 반포주공66동 북측 연등(8518) 항시 점멸 = 기다림 0 */
       try { var tgx = g.tgItem(9231), t12 = new Date(2026, 11, 1, 12, 0, 0).getTime() / 1000, tn = tgx && g.tgNow(tgx, t12), te = tgx && g.tgExp('chk9231', { c: 9231, x: g.P(126.98681, 37.4836)[0], y: g.P(126.98681, 37.4836)[1] }, t12, 'St', 3), fx = g.tgItem(8518), fn = fx && g.tgNow(fx, t12);
         var rx = g.tgItem(7055), t2 = new Date(2026, 11, 1, 2, 0, 0).getTime() / 1000, re = rx && g.tgExp('chk7055', { c: 7055, x: g.P(rx.lon, rx.lat)[0], y: g.P(rx.lon, rx.lat)[1] }, t2, 'St', 3);
+        var sx = g.tgItem(8829), s8 = sx && g.tgNow(sx, new Date(2026, 11, 1, 8, 0, 0).getTime() / 1000), s9 = sx && g.tgNow(sx, new Date(2026, 11, 5, 8, 0, 0).getTime() / 1000);
+        ck('🚦 특수TOD(v0.55.0) — 신반포어린이집 평일 08:00 = 170초 · 토요일 08:00 은 아님', s8 && s8.c === 170 && s9 && s9.c !== 170, JSON.stringify([s8, s9]));
         ck('🚦 T-GIS 계획 — GATE2 평일 12시 160초 · 큰길 직진 어림 24초 · 항시 점멸 연등은 점멸 · 적색 점멸(삼호가든상가 02시)은 일시정지 (v0.54.0)', tn && tn.c === 160 && te && Math.round(te.w) === 24 && fn && fn.blink && re && re.blink && re.red && re.stop && re.w > 0, JSON.stringify([tn, te && Math.round(te.w), fn, re])); } catch (eT) { ck('🚦 T-GIS 계획', false, eT.message); }
+      try { var xl = window.GARGO.state().G.XS || [], got = {}; xl.forEach(function (q) { got[q.c] = q.nm; }); var dh = [4604, 9225, 9226, 9227, 9228, 9230, 9231].map(function (c) { return c + ':' + (got[c] || '-'); }); ck('🚦 디에이치 방배 새 신호(v0.55.0) — 128동(옛 수경약국 경보)·도구로 쪽 신호가 값 없는 신호 목록에 붙는다', got[4604] && got[4604].indexOf('디에이치방배') === 0 && got[9226] && got[9227] && got[9228], dh.join(' ')); } catch (eD) { ck('디에이치 방배 신호 검사', false, eD.message); }
       var er = window.__ERR || []; ck('화면 오류 0', er.length === 0, er.slice(0, 3).join(' | '));
       send(); }, 50); }); }, 4200);
   }

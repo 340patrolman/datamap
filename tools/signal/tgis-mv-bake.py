@@ -372,6 +372,27 @@ def phase_split(g, L, base):
 FORCE_SPLIT = {'tg1261_20251208_92890': '1현시 편직진', 'tg1812_20261029_95324': '보행신호 종료 후 차량 등화'}
 
 
+def read_main(g, L, two):
+    """「주현시」 칸 — 20 으로 적힌 현시가 연동(옵셋) 기준 현시다(실시간 계획줄과 맞대 확인 2026-11-29: 주현시가 1현시가 아닌 곳 240건 중 233건이 이 기준으로 맞고 1현시 기준으로는 1건). 위·아래 줄이 같고 20 이 하나일 때만 그 칸 번호(0…)"""
+    top = min((t['label'][1] if t['label'] else t['cols'][0][0][1] - 120) for t in L['tod'])
+    cc = C.components(g > 150)
+    cells = [q[:4] for q in cc if top - (640 if two else 330) < q[1] and q[3] < top - 5 and 60 < q[2] - q[0] < 320 and 55 < q[3] - q[1] < 150 and q[4] > 0.45 * (q[2] - q[0]) * (q[3] - q[1])]
+    rows = []
+    for q in sorted(cells, key=lambda q: q[1]):
+        for r in rows:
+            if abs(q[1] - r[0][1]) <= 8 and abs(q[3] - r[0][3]) <= 8: r.append(q); break
+        else: rows.append([q])
+    ten = [sorted(r) for r in rows if len(r) == 10 and len(G.cell_lines(g, sorted(r)[6])) == 2]
+    if not ten: return None
+    r = min(ten, key=lambda r: r[0][1]) if two else max(ten, key=lambda r: r[0][1])
+    vals = []
+    for ln in G.cell_lines(g, r[0]):
+        s, w = reader().line(ln, r'\d\d(:\d\d)+')
+        vals.append([int(v) for v in s.split(':')] if re.fullmatch(r'\d\d(:\d\d){1,7}', s) and w < 75 else None)
+    if len(vals) != 2 or None in vals or vals[0] != vals[1] or any(v not in (0, 10, 20) for v in vals[0]) or vals[0].count(20) != 1: return None
+    return vals[0].index(20)
+
+
 def actuated(base):
     """참고란·비고에 좌회전 「감응」·「스킵」 운영 글(글자 인식) — 실제 초가 계획과 달라진다"""
     for f in glob.glob(os.path.join(KB, 'raw', '%s.ko.s*.json' % base)):
@@ -432,6 +453,8 @@ def one(job):
         if y is None: return base, {'bad': how}
         gr.update(y=[v[:gr['nc']] for v in y], ar=[v[:gr['nc']] for v in ar], how=how)
         if two: gr['two'] = 1
+        mp = read_main(g, L, two)
+        if mp is not None and mp < gr['nc']: gr['mp'] = mp
         if actuated(base): gr['act'] = 1
         sp = phase_split(g, L, base) or ([FORCE_SPLIT[base]] if base in FORCE_SPLIT else [])
         if sp: gr['split'] = sp

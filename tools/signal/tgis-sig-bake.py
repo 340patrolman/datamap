@@ -44,6 +44,15 @@ def label_days(t):
     return None
 
 
+def wins_in(t):
+    out = []
+    for m in re.finditer(r'(\d{1,2}):(\d{2})\s*[~∼～\-]\s*(?:익일)?\s*(\d{1,2}):(\d{2})', t):
+        if int(m.group(1)) < 25 and int(m.group(3)) < 25:
+            w = ['%02d%s' % (int(m.group(1)), m.group(2)), '%02d%s' % (int(m.group(3)), m.group(4))]
+            if w not in out: out.append(w)
+    return out
+
+
 def plans_of(labels, tod, special):
     """네 칸 머리 글 → 계획 목록. 요일 일곱이 한 번씩만 덮여야 한다"""
     got = []
@@ -61,6 +70,10 @@ def plans_of(labels, tod, special):
         if p['label'] == '평일':
             others = set(w for q in got if q is not p for w in q['wd'])
             p['wd'] = [w for w in p['wd'] if w not in others]
+    # 일요일 칸이 없는 장(평일·화~금·토·특수일) — 토요일과 특수일 계획이 똑같을 때만 일요일을 특수일 계획에 넣는다(어느 쪽이어도 값이 같다)
+    if sorted(w for p in got for w in p['wd']) == [1, 2, 3, 4, 5, 6]:
+        sp0 = [p for p in got if p['label'] == '특수일']; sa = [p for p in got if p['wd'] == [6]]
+        if sp0 and sa and sp0[0]['rows'] == sa[0]['rows']: sp0[0]['wd'] = [0]
     cover = sorted(w for p in got for w in p['wd'])
     if cover != list(range(7)): return None, '요일이 한 번씩 안 덮임 %s' % [(p['label'], p['wd']) for p in got]
     if not any(p['hol'] for p in got):
@@ -149,6 +162,8 @@ def notes(base):
 # 현시도를 직접 보고 정한 까닭(값을 싣지 않는 곳)
 # 글자 인식이 참고란을 못 읽은 점멸 운영(원본 그림으로 확인 · 가르고 세션 11-28)
 FIXBLINK = {1062: {'wins': [], 'all': 1, 'txt': '한남IC 현시도(2010-12) 「24시간 점멸운영」 — 두 판독 확인'}, 292: {'wins': [['0000', '0500']], 'all': 0, 'txt': '참고란 「점멸 시간대(00:00~05:00) 변경, 북측 A연등지점」 — 본 교차로인지 연등 지점만인지 글로 갈리지 않아 그 시간 값을 숨김(원본 그림 확인)'}, 1151: {'wins': [['0000', '0500']], 'all': 0, 'txt': '시간제 점멸운영(00:00~05:00) — 원본 그림 확인'}, 6318: {'wins': [['0000', '0500']], 'all': 0, 'txt': '시간제 점멸운영(00:00~05:00) — 원본 그림 확인'}}
+BLINKOK = json.load(open(os.path.join(KB, 'tgis_read', 'blink_ok.json'), encoding='utf-8')) if os.path.exists(os.path.join(KB, 'tgis_read', 'blink_ok.json')) else {}
+KIDBL = {}
 FIXWHY = {5147: '보행 신호 · 최신 현시도(2010-04-28) 참고란에 「항시 점멸 운영」 — 주기 없음'}
 SEEN = {'tg390_20250902_91643': {'11', '14'}}   # 방배역 2026-11-28 그림 확인
 
@@ -246,7 +261,26 @@ def main():
             if (nt['sicha'] or src.get('sichaHand')) and not src.get('alt'): it0['sicha'] = 1
             if nt['ped']: it0['ped'] = 1
             if nt['blink']: it0['blink'] = nt['blink']
-            if c in FIXBLINK: it0['blink'] = FIXBLINK[c]
+            if c in FIXBLINK: it0['blink'] = dict(FIXBLINK[c])
+            # 참고란 글(글자 인식 · 판독 인용)을 모아 연등·지점 점멸과 적색 점멸을 본다
+            bk = BLINKOK.get(str(c)); raw9 = ((it0.get('blink') or {}).get('txt') or '') + ' ' + ((bk or {}).get('quote') or '')
+            site9 = bool(re.search('연등|지점|[동서남북]측', raw9))
+            if bk:   # 참고란을 두 판독(A·B)이 같게 읽은 것이 글자 인식보다 앞선다
+                if bk['kind'] == 'none': it0.pop('blink', None)
+                else:
+                    q9 = bk['quote'] or ''; w9 = bk['wins'] or ([] if '철거' in q9 else wins_in(q9))
+                    it0['blink'] = {'wins': w9, 'all': 0 if w9 else 1, 'txt': q9, 'read': 1}
+                    if bk['kind'] == 'always': it0['blink'].update({'all': 1, 'ok': 1})
+                    if bk['kind'] == 'unsure': it0['blink']['q'] = 1
+            if it0.get('blink'):
+                b9 = it0['blink']
+                if not b9.get('read') or (site9 and not b9.get('ok') and re.search('연등|지점만|[동서남북]측', b9.get('txt') or '') and '메인' not in (b9.get('txt') or '')): b9['q'] = 1
+                n9 = raw9.replace(' ', '')
+                if '전방향' in n9 and '적색점멸' in n9: b9['red'] = 1
+            # 부모의 점멸 판정이 「없음」·시간창이어도 연등·지점 점멸 글이 있으면 딸린 신호는 따로 「확인」(그 시간에 값 숨김)
+            if site9 and '예비' not in raw9:
+                w8 = [] if re.search('항시|전일|상시', raw9) else wins_in(raw9)
+                KIDBL[c] = {'wins': w8, 'all': 0 if w8 else 1, 'txt': raw9.strip()[:120] + ' (연등·지점 점멸 표기 — 이 자리 해당 여부 확인 필요)', 'q': 1}
             if mm: it0['mm'] = sorted({'%s/%d/%d' % r for r in mm})
             cand.append((it0, d, seq, base, ''))
         top = max(x[1] for x in cand)
@@ -300,7 +334,7 @@ def main():
         if par and par != c and par in byc and c not in byc and (not cits or str(cits) not in nos) and '경보' not in nm:
             # 교차로 번호가 빈 연등(T-GIS 코드로) — 다른 자료의 신호가 50m 안에 있으면 같은 신호로 보고 겹쳐 그리지 않는다
             if not cits: kid0 += 1
-            kids.append([str(cits) if cits else 'T%d' % c, c, nm, la, lo, byc[par]['no']])
+            kids.append([str(cits) if cits else 'T%d' % c, c, nm, la, lo, byc[par]['no']] + ([KIDBL[byc[par]['c']]] if byc[par]['c'] in KIDBL else []))
     # 값이 없는 신호 교차로(받은 구역: 서초·방배서 관할 + 동작·관악구) — 지도에 회색 점과 까닭
     SG = json.load(open(os.path.join(ROOT, 'data', 'signal-tod-seoul.json'), encoding='utf-8'))['spots']
     have = [(x['lat'], x['lon']) for x in items] + [(k[3], k[4]) for k in kids] + [(float(x['lat']), float(x['lon'])) for x in SG] + [(float(x['lat']), float(x['lon'])) for x in json.load(open(KSC, encoding='utf-8'))['items']] + [(SD['pts'][k][0], SD['pts'][k][1]) for k in SD['pts'] if SD['its'].get(k)]
@@ -331,7 +365,7 @@ def main():
     doc = {'schema': 'tg-sig-tgis/2', 'made': datetime.date.today().isoformat(),
            'source': '서울시 교통안전시설물관리시스템(T-GIS) 교차로별 신호현시도 — 표준신호제어기데이터베이스 출력물 판독(서초·방배서 관할 · 동작·관악구)',
            'note': '계획값이다 — 감응·수동 운영 중에는 실제와 다를 수 있다. 어느 현시가 어느 방향인지는 읽지 않았다. 옵셋만으로 「몇 초 남음」·연동 속도를 계산하지 않는다. filed = T-GIS 에 올라온 파일 날짜 · day = 출력물에 적힌 날짜(못 읽으면 null). how auto = 글자 인식 네 벌에서 두 번 이상 같은 값 · hand = 따로 두 번 손 판독이 같은 값.',
-           'fields': 'items[{newer 1 = 교통과 5곳 자료(sig-ksc-seocho)보다 새 파일, no 교차로 번호, c T-GIS 교차로 코드, nm, lat, lon, filed YYYYMMDD, day YYYY-MM-DD|null, plans[{k TOD 번호, label 출력물 머리 글, wd[0 일 … 6 토], hol 공휴일·특수일도 이 계획, rows[[시작 HHMM, 주기, 패턴]]}], pat{패턴: {c 주기, off 연동(옵셋), a[A링 현시별 초], b[B링]}}, how, alt{name, win{TOD 번호:[HHMM 부터, 까지]}, pat} 그 시간대에는 pat 대신 alt.pat, sicha 1 = 출력물에 「시차」 운영 표기가 있고 그 값은 읽지 않음, ped 1 = 보행자 작동 신호기 표기 · blink{wins[[HHMM,HHMM]…], all 1=전일·항시, txt 글자 인식 조각} = 점멸 운영 표기(그 시간대에는 계획값을 보이지 않는다 · 시간을 모르거나 전일이면 늘 보이지 않는다) · miss[[번호|'', T-GIS 코드, 이름, 위도, 경도, 까닭, (있으면) 부모 교통과 번호]] = 받은 구역에서 값이 없는 신호 교차로 · 부모 교통과 번호가 있으면 지도는 신호등으로 그린다, td[T-Data 실측 주기와 ±1초 맞은 줄, 맞대 본 줄 — 0,0 이면 맞대 보지 못함]}] · 실측 10줄 넘게 보고 절반도 못 맞으면 싣지 않는다(80% 미만은 카드에 경고 · 소유자 2026-11-28 「현시도 날짜대로」) · how check = 손 판독 한 번 + 검산 + 글자 인식과 어긋남 0 · mm[] = 출력물 안에서 계획 주기 ≠ 패턴 주기인 줄(두 번 손 판독이 같은 장만 · 카드에 경고) · kids[[교차로 번호, T-GIS 코드, 이름, 위도, 경도, 부모 교차로 번호]] = 딸린 신호(연등) — 부모의 계획·주기로 돈다',
+           'fields': 'items[{newer 1 = 교통과 5곳 자료(sig-ksc-seocho)보다 새 파일, no 교차로 번호, c T-GIS 교차로 코드, nm, lat, lon, filed YYYYMMDD, day YYYY-MM-DD|null, plans[{k TOD 번호, label 출력물 머리 글, wd[0 일 … 6 토], hol 공휴일·특수일도 이 계획, rows[[시작 HHMM, 주기, 패턴]]}], pat{패턴: {c 주기, off 연동(옵셋), a[A링 현시별 초], b[B링]}}, how, alt{name, win{TOD 번호:[HHMM 부터, 까지]}, pat} 그 시간대에는 pat 대신 alt.pat, sicha 1 = 출력물에 「시차」 운영 표기가 있고 그 값은 읽지 않음, ped 1 = 보행자 작동 신호기 표기 · blink{wins[[HHMM,HHMM]…], all 1=전일·항시, txt 글자 인식 조각} = 점멸 운영 표기(그 시간대에는 계획값을 보이지 않는다 · 시간을 모르거나 전일이면 늘 보이지 않는다) · miss[[번호|'', T-GIS 코드, 이름, 위도, 경도, 까닭, (있으면) 부모 교통과 번호]] = 받은 구역에서 값이 없는 신호 교차로 · 부모 교통과 번호가 있으면 지도는 신호등으로 그린다, td[T-Data 실측 주기와 ±1초 맞은 줄, 맞대 본 줄 — 0,0 이면 맞대 보지 못함]}] · 실측 10줄 넘게 보고 절반도 못 맞으면 싣지 않는다(80% 미만은 카드에 경고 · 소유자 2026-11-28 「현시도 날짜대로」) · how check = 손 판독 한 번 + 검산 + 글자 인식과 어긋남 0 · mm[] = 출력물 안에서 계획 주기 ≠ 패턴 주기인 줄(두 번 손 판독이 같은 장만 · 카드에 경고) · kids[[교차로 번호, T-GIS 코드, 이름, 위도, 경도, 부모 교차로 번호]] = 딸린 신호(연등) — 부모의 계획·주기로 돈다 · 7번째 칸이 있으면 이 자리의 점멸 표기(부모 것 대신)',
            'items': items, 'kids': kids, 'miss': miss}
     json.dump(doc, open(OUT, 'w', encoding='utf-8', newline=''), ensure_ascii=False, separators=(',', ':'))
     with open(FAIL, 'w', encoding='utf-8') as f:

@@ -11,7 +11,7 @@ import json, os, glob, re, sys, datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 KB = os.path.join(os.path.dirname(ROOT), '07_API키', '신호앱')
 # 받은 묶음(구역)마다 원본 폴더 · 2차 판독 폴더를 한 줄씩 늘린다
-BATCH = [('tgis_20261128', 'p2_t1128'), ('tgis_20261128_djgn', 'p2_djgn'), ('tgis_20261128_gangnam', 'p2_gn')]
+BATCH = [('tgis_20261128', 'p2_t1128'), ('tgis_20261128_djgn', 'p2_djgn'), ('tgis_20261128_gangnam', 'p2_gn'), ('tgis_20261129', 'p2_t1129r')]
 P2 = [os.path.join(KB, 'tgis_read', b[1]) for b in BATCH]
 ORIG = [os.path.join(KB, '교통과_원본', b[0]) for b in BATCH]
 OUT = os.path.join(ROOT, 'data', 'sig-tgis-plan.json')
@@ -173,7 +173,7 @@ for _k, _v in SPECIAL.items():
 # 방향 번호표를 붙이지 않는 곳 — 서울시 실측(T-Data)과 크게 어긋남(2026-11-29 대조 · 까닭 확인 전) · 500 은 좌회전 건너뛰기 운영 표기
 # 참고란이 감응 해제·정지·미운영인 곳(원본 확인 · 독립 검수 2026-11-29) — 감응 경고를 붙이지 않는다
 ACTOFF = {'682', '676', '2767', '2961', '2966', '3333', '2653'}
-MVSKIP = {'3303', '1123', '1277', '241', '680', '500'}
+MVSKIP = {'3303', '1123', '1277', '241', '680', '500', '2232', '1', '1031'}
 
 
 def zcut(v):
@@ -507,7 +507,7 @@ def main():
             if L: inv[int(k)] = len(L)
     for r in T['items']:
         c, nm, la, lo, par, pe, cits, gu = r[:8]
-        if not (pe in (340, 380) or gu in (590, 620, 650, 680, 11590, 11620, 11650, 11680)): continue
+        if not (pe in (340, 380) or gu in (590, 620, 650, 680, 170, 710, 11590, 11620, 11650, 11680, 11170, 11710)): continue
         kk = str(tg[par][6]) if par and par != c and par in tg and str(tg[par][6]) in ksc and c not in havec and str(cits) not in SD['its'] else ''
         if kk:
             miss.append([str(cits or ''), c, nm, la, lo, '딸린 신호(연등) — 「%s」(교통과 현시도 · 번호 %s) 계획으로 돕니다' % (tg[par][1], kk), kk]); continue
@@ -547,7 +547,7 @@ def main():
         nmv += 1
     print('이동류 번호표 붙임', nmv, '(현시 안에서 나뉨', nsp, ') · 특수TOD', ns9, '/', len(SPECIAL), '· 번호표가 계획과 안 맞음', len(nmis), nmis[:30], '· 시차 시간표 붙임', na9, '/', len(SA))
     doc = {'schema': 'tg-sig-tgis/2', 'made': datetime.date.today().isoformat(),
-           'source': '서울시 교통안전시설물관리시스템(T-GIS) 교차로별 신호현시도 — 표준신호제어기데이터베이스 출력물 판독(서초·강남·동작·관악구와 둘레)',
+           'source': '서울시 교통안전시설물관리시스템(T-GIS) 교차로별 신호현시도 — 표준신호제어기데이터베이스 출력물 판독(서초·강남·동작·관악·용산·송파구와 둘레)',
            'note': '계획값이다 — 감응·수동 운영 중에는 실제와 다를 수 있다. 어느 현시가 어느 방향인지는 items[].mv(이동류 번호표)가 있는 곳만 읽었다. 옵셋만으로 「몇 초 남음」·연동 속도를 계산하지 않는다. filed = T-GIS 에 올라온 파일 날짜 · day = 출력물에 적힌 날짜(못 읽으면 null). how auto = 글자 인식 네 벌에서 두 번 이상 같은 값 · hand = 따로 두 번 손 판독이 같은 값.',
            'fields': 'items[].sp[참고란 특수TOD(why 가 있으면 참고란 표가 아니라 그 글의 근거) — md(MMDD)가 있으면 그 날짜에만 · 그 요일(wd 0 일 … 6 토)·시각(from~to · from > to 면 자정을 넘김)에는 계획 줄 대신 c 주기·a/b 현시값·off 옵셋 · 평일 창은 공휴일 제외] · items[].mv{g[위 줄 현시 칸마다 이동류 번호, 아래 줄] 1 동→남 좌·2 서→동 직·3 남→서 좌·4 북→남 직·5 서→북 좌·6 동→서 직·7 북→동 좌·8 남→북 직(위 = 북 · 위 줄 = pat.a · 아래 줄 = pat.b), y[황색 위·아래 줄], ar[전적색], split 1 = 현시 안에서 보행·고정으로 나뉨(방향별 녹색 초를 셈하지 않음), rt 우회전 칸 있음(뺌), diag 비스듬한 길, act 감응·스킵 운영 글 있음(실제 초가 다를 수 있음)} · items[{newer 1 = 교통과 5곳 자료(sig-ksc-seocho)보다 새 파일, no 교차로 번호, c T-GIS 교차로 코드, nm, lat, lon, filed YYYYMMDD, day YYYY-MM-DD|null, plans[{k TOD 번호, label 출력물 머리 글, wd[0 일 … 6 토], hol 공휴일·특수일도 이 계획, rows[[시작 HHMM, 주기, 패턴]]}], pat{패턴: {c 주기, off 연동(옵셋), a[A링 현시별 초], b[B링]}}, how, alt{name, win{TOD 번호:[HHMM 부터, 까지]}, pat} 그 시간대에는 pat 대신 alt.pat, sicha 1 = 출력물에 「시차」 운영 표기가 있고 그 값은 읽지 않음, ped 1 = 보행자 작동 신호기 표기 · blink{wins[[HHMM,HHMM]…], all 1=전일·항시, txt 글자 인식 조각} = 점멸 운영 표기(그 시간대에는 계획값을 보이지 않는다 · 시간을 모르거나 전일이면 늘 보이지 않는다) · miss[[번호|'', T-GIS 코드, 이름, 위도, 경도, 까닭, (있으면) 부모 교통과 번호]] = 받은 구역에서 값이 없는 신호 교차로 · 부모 교통과 번호가 있으면 지도는 신호등으로 그린다, td[T-Data 실측 주기와 ±1초 맞은 줄, 맞대 본 줄 — 0,0 이면 맞대 보지 못함]}] · 실측 10줄 넘게 보고 절반도 못 맞으면 싣지 않는다(80% 미만은 카드에 경고 · 소유자 2026-11-28 「현시도 날짜대로」) · how check = 손 판독 한 번 + 검산 + 글자 인식과 어긋남 0 · mm[] = 출력물 안에서 계획 주기 ≠ 패턴 주기인 줄(두 번 손 판독이 같은 장만 · 카드에 경고) · kids[[교차로 번호, T-GIS 코드, 이름, 위도, 경도, 부모 교차로 번호]] = 딸린 신호(연등) — 부모의 계획·주기로 돈다 · 7번째 칸이 있으면 이 자리의 점멸 표기(부모 것 대신)',
            'items': items, 'kids': kids, 'miss': miss}

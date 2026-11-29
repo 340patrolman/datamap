@@ -114,10 +114,33 @@ def mm_resolve(it, meas, pol):
     return out
 
 
+def nb_resolve(it, near):
+    """계획 주기 ≠ 패턴 주기인 줄마다 — 그 요일·시각에 이웃(자기 출력물이 안 어긋나는 곳)이 패턴 주기를 쓰는 곳이 4곳 이상이고 계획 주기를 쓰는 곳이 0곳이면 패턴 주기. 한 줄이라도 못 채우면 그 줄은 풀지 않는다"""
+    def cyc(x, wd, hm):
+        for p in x['plans']:
+            if wd in p['wd']:
+                R = [r for r in p['rows'] if r[0] <= hm] or p['rows'][-1:]
+                return (x['pat'].get(str(R[-1][2])) or {}).get('c')
+    out = {}; nm = '·'.join(x['nm'] for x in near[:4])
+    for key in it.get('mm') or []:
+        hm, tc, pat = key.split('/'); tc, pat = int(tc), int(pat); pc = (it['pat'].get(str(pat)) or {}).get('c')
+        wds = [w for p in it['plans'] for w in p['wd'] if [hm, tc, pat] in [list(r) for r in p['rows']]]
+        good = bool(pc) and bool(wds)
+        for w in wds:
+            v = [cyc(x, w, hm) for x in near if not x.get('mm')]
+            if sum(a == pc for a in v) < 4 or any(a == tc for a in v): good = False
+        if good: out[key] = [pc, '이웃 연동 교차로(%s 등)가 같은 시각에 같은 주기' % nm]
+    return out
+
+
 def zcut(v):
     v = list(v)
     while len(v) > 1 and v[-1] == 0: v.pop()
     return v
+
+
+# 최신 출력물에 요일 이름 글자가 빠진 장 — TOD 표가 똑같은 옛 판에서 확인한 이름(원본 두 장 눈 확인 2026-11-29)
+FIXLABEL = {'tg2056_20150527_51063': ({'1': '평일', '2': '금요일', '3': '토요일', '4': '일요일'}, '요일 이름은 2012-02-28 판(TOD 표가 같음)에서 확인 — 2015-05-27 출력물에는 이름 글자가 빠져 있음')}
 
 
 def manual_pairs(dirs):
@@ -137,6 +160,8 @@ def manual_pairs(dirs):
                 hit = [c for c in cf if c['file'] == a['file'] and c['tod'] == a['tod'] and nz(c['pat']) == nz(a['pat']) and nz(c['alt']['pat']) == nz(sa) == nz(sb)]
                 if not hit: continue
                 a = dict(a, alt=hit[0]['alt'])
+            k9 = re.sub(r'\.pdf$', '', a['file'])
+            if k9 in FIXLABEL and not any((a.get('todLabel') or {}).values()): a = dict(a, todLabel=dict(FIXLABEL[k9][0]), lblfix=FIXLABEL[k9][1])
             out[a['file']] = a
     return out
 
@@ -192,7 +217,13 @@ def notes(base):
 FIXBLINK = {1062: {'wins': [], 'all': 1, 'txt': '한남IC 현시도(2010-12) 「24시간 점멸운영」 — 두 판독 확인'}, 292: {'wins': [['0000', '0500']], 'all': 0, 'txt': '참고란 「점멸 시간대(00:00~05:00) 변경, 북측 A연등지점」 — 본 교차로인지 연등 지점만인지 글로 갈리지 않아 그 시간 값을 숨김(원본 그림 확인)'}, 1151: {'wins': [['0000', '0500']], 'all': 0, 'txt': '시간제 점멸운영(00:00~05:00) — 원본 그림 확인'}, 6318: {'wins': [['0000', '0500']], 'all': 0, 'txt': '시간제 점멸운영(00:00~05:00) — 원본 그림 확인'}}
 BLINKOK = json.load(open(os.path.join(KB, 'tgis_read', 'blink_ok.json'), encoding='utf-8')) if os.path.exists(os.path.join(KB, 'tgis_read', 'blink_ok.json')) else {}
 KIDBL = {}
-FIXWHY = {2056: '현시도(2015-05-27)의 요일 계획 칸 이름이 비어 있어 어느 요일 계획인지 알 수 없음 — 교통과 확인 필요', 5147: '보행 신호 · 최신 현시도(2010-04-28) 참고란에 「항시 점멸 운영」 — 주기 없음'}
+# 딸린 신호 자리 확인(원본 위치도 + T-GIS 좌표) — 참고란이 가리키는 연등 지점이 이 자리
+SITEKID = {7004: {'wins': [['0000', '0500']], 'all': 0, 'read': 1, 'txt': '참고란 「시간제 점멸운영(00:00~05:00) 남측 연등지점」 — 원본 확인(이 자리가 남측 연등)'}, 1164: {'wins': [], 'all': 1, 'ok': 1, 'read': 1, 'txt': '참고란 「북측 연등 A지점 전일점멸 운영」 — 원본 확인(이 자리가 북측 연등)'}}
+# 최신 현시도 참고란 「제어기 철거」 — 신호가 아니므로 지도에 싣지 않는다(원본 확인)
+REMOVED = {6944: '2025.07 제어기 철거'}
+# 출력물의 TOD 주기 칸이 옛 값인 곳 — 이웃 연동 교차로가 모든 줄에서 패턴표 주기와 같을 때만 그 값(아래 nb_resolve 가 구울 때마다 다시 확인)
+NBFIX = {1100: [6941, 994, 1099, 1032, 4677]}   # 서리풀터널앞·대법원·서초3동우체국·올바로병원·고덕빌딩(T-GIS 코드)
+FIXWHY = {5147: '보행 신호 · 최신 현시도(2010-04-28) 참고란에 「항시 점멸 운영」 — 주기 없음'}
 SEEN = {'tg390_20250902_91643': {'11', '14'}}   # 방배역 2026-11-28 그림 확인
 
 
@@ -255,7 +286,7 @@ def main():
             h = [M[base]] if base in M else [v for k, v in M.items() if k.startswith('tg_') and re.sub(r'^tg_0*(\d+)_.*', r'\1', k) == str(cits) and d in k]
             if h:
                 a = h[0]
-                src = {'no': a['no'], 'day': a.get('day'), 'tod': a['tod'], 'pat': a['pat'], 'labels': {k: [v] for k, v in a['todLabel'].items()}, 'special': {'4': 30}, 'how': 'check' if a.get('one') else 'hand', 'alt': a.get('alt'), 'sichaHand': a.get('sichaHand')}
+                src = {'no': a['no'], 'day': a.get('day'), 'tod': a['tod'], 'pat': a['pat'], 'labels': {k: [v] for k, v in a['todLabel'].items()}, 'special': {'4': 30}, 'how': 'check' if a.get('one') else 'hand', 'alt': a.get('alt'), 'sichaHand': a.get('sichaHand'), 'lblfix': a.get('lblfix')}
             else:
                 for pd in P2:
                     jf = os.path.join(pd, base + '.json')
@@ -289,6 +320,7 @@ def main():
             if src.get('alt'): it0['alt'] = {'name': src['alt']['name'], 'win': src['alt']['win'], 'pat': {n: {'c': q['c'], 'off': q['off'], 'a': zcut(q['a']), 'b': zcut(q['b'])} for n, q in src['alt']['pat'].items() if int(n) in used}}
             if (nt['sicha'] or src.get('sichaHand')) and not src.get('alt'): it0['sicha'] = 1
             if nt['ped']: it0['ped'] = 1
+            if src.get('lblfix'): it0['lblfix'] = src['lblfix']
             if nt['blink']: it0['blink'] = nt['blink']
             if c in FIXBLINK: it0['blink'] = dict(FIXBLINK[c])
             # 참고란 글(글자 인식 · 판독 인용)을 모아 연등·지점 점멸과 적색 점멸을 본다
@@ -329,6 +361,13 @@ def main():
         if it['no'] in ksc and it['filed'] <= ksc[it['no']]: skip5 += 1; continue
         if it['no'] in ksc: it['newer'] = 1
         how[it['how']] += 1; items.append(it)
+    for x in items:
+        if x['c'] in NBFIX:
+            near = [y for y in items if y['c'] in NBFIX[x['c']]]
+            fx = nb_resolve(x, near)
+            if fx: x['mmfix'] = dict(fx, **(x.get('mmfix') or {}))
+            print('이웃 확인', x['nm'], '%d/%d 줄' % (len(fx), len(x.get('mm') or [])))
+    items = [x for x in items if x['c'] not in REMOVED]
     nos = [x['no'] for x in items]
     dup = set(n for n in nos if nos.count(n) > 1)
     # 같은 출력물 번호가 둘이면 한 제어기 — 연등 아닌 쪽 · 그다음 최신 현시도 하나만 남기고 나머지 자리는 딸린 신호로(소유자 11-28 「맨 마지막 것이 자료」)
@@ -366,7 +405,8 @@ def main():
         if par and par != c and par in byc and c not in byc and (not cits or str(cits) not in nos) and '경보' not in nm:
             # 교차로 번호가 빈 연등(T-GIS 코드로) — 다른 자료의 신호가 50m 안에 있으면 같은 신호로 보고 겹쳐 그리지 않는다
             if not cits: kid0 += 1
-            kids.append([str(cits) if cits else 'T%d' % c, c, nm, la, lo, byc[par]['no']] + ([KIDBL[byc[par]['c']]] if byc[par]['c'] in KIDBL else []))
+            kb = SITEKID.get(c) or KIDBL.get(byc[par]['c'])
+            kids.append([str(cits) if cits else 'T%d' % c, c, nm, la, lo, byc[par]['no']] + ([kb] if kb else []))
     # 값이 없는 신호 교차로(받은 구역: 서초·방배서 관할 + 동작·관악구) — 지도에 회색 점과 까닭
     SG = json.load(open(os.path.join(ROOT, 'data', 'signal-tod-seoul.json'), encoding='utf-8'))['spots']
     have = [(x['lat'], x['lon']) for x in items] + [(k[3], k[4]) for k in kids] + [(float(x['lat']), float(x['lon'])) for x in SG] + [(float(x['lat']), float(x['lon'])) for x in json.load(open(KSC, encoding='utf-8'))['items']] + [(SD['pts'][k][0], SD['pts'][k][1]) for k in SD['pts'] if SD['its'].get(k)]
@@ -374,6 +414,7 @@ def main():
     haven = set(SD['its']) | {str(x['no']) for x in SG} | set(ksc) | {x['no'] for x in items}
     why_f = {str(r[0]): r[3] for r in fail}
     miss = []
+    haveW = [(x['lat'], x['lon']) for x in items] + [(k[3], k[4]) for k in kids if k[1] not in dropto] + [(float(x['lat']), float(x['lon'])) for x in SG] + [(float(x['lat']), float(x['lon'])) for x in json.load(open(KSC, encoding='utf-8'))['items']] + [(SD['pts'][k][0], SD['pts'][k][1]) for k in SD['pts'] if SD['its'].get(k)]   # 경보등은 같은 번호로 옮겨 온 옛 자리에 가려지지 않게
     inv = {}
     for jf in glob.glob(os.path.join(KB, '교통과_원본', 'tgis_*', 'tgis_inventory_*.json')):
         for k, L in json.load(open(jf, encoding='utf-8'))['items'].items():
@@ -384,7 +425,8 @@ def main():
         kk = str(tg[par][6]) if par and par != c and par in tg and str(tg[par][6]) in ksc and c not in havec and str(cits) not in SD['its'] else ''
         if kk:
             miss.append([str(cits or ''), c, nm, la, lo, '딸린 신호(연등) — 「%s」(교통과 현시도 · 번호 %s) 계획으로 돕니다' % (tg[par][1], kk), kk]); continue
-        if c in havec or (cits and str(cits) in haven) or any(abs(a - la) < 0.0004 and abs(b - lo) < 0.0005 and ((a - la) * 111000) ** 2 + ((b - lo) * 88400) ** 2 <= 900 for a, b in have): continue
+        if c in havec or (cits and str(cits) in haven) or any(abs(a - la) < 0.0004 and abs(b - lo) < 0.0005 and ((a - la) * 111000) ** 2 + ((b - lo) * 88400) ** 2 <= 900 for a, b in (haveW if '경보' in nm else have)): continue
+        if c in REMOVED: continue
         w = why_f.get(str(c), '')
         if c in FIXWHY: why = FIXWHY[c]
         elif c in files: why = '현시도는 받았으나 값을 확정하지 못함(판독 대기)' if '실측' not in w else '현시도와 실측 주기가 크게 달라 싣지 않음'

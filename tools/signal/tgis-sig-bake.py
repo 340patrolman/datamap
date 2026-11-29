@@ -525,7 +525,7 @@ def main():
     # 이동류 번호표(tgis-mv-bake.py · 두 겹 확인) · 특수TOD 표(SPECIAL)
     MVF = os.path.join(KB, 'tgis_read', 'mv_grid.json')
     MVG = json.load(open(MVF, encoding='utf-8'))['sheets'] if os.path.exists(MVF) else {}
-    nmv = nsp = ns9 = na9 = 0; nmis = []
+    nmv = nsp = ns9 = na9 = nalt = 0; nmis = []
     ALTF = os.path.join(KB, 'tgis_read', 'sicha_alt_20261129.json')   # 「시차 시간계획」 표 + 시차 시간대(눈 확인 · 실측 대조)
     SA = json.load(open(ALTF, encoding='utf-8'))['sheets'] if os.path.exists(ALTF) else {}
     for x in items:
@@ -538,19 +538,33 @@ def main():
         if not g or 'bad' in g or x['no'] in MVSKIP: continue
         # 번호표가 이 계획(일반)의 것인지 — 이동류가 적힌 현시 칸은 어느 패턴에선가 시간이 있어야 하고, 시간이 있는 현시는 칸 안이어야 한다(두 표 양식의 시차용 번호표를 거름)
         nc9 = len(g['g'][0]); used9 = {k for q in x['pat'].values() for s9 in (q['a'], q['b']) for k, v in enumerate(s9) if v}
-        moved9 = {k for ring in g['g'] for k, cell in enumerate(ring) if cell}
+        cols9 = [bool(g['g'][0][k] or g['g'][1][k]) for k in range(nc9)]
+        for j9, (k, _) in sorted(enumerate(g.get('cut') or []), reverse=True): e9 = k + j9; cols9[e9:e9 + 2] = [cols9[e9] or cols9[e9 + 1]]   # 쪼갠 칸은 되붙여 현시값과 맞댄다
+        moved9 = {k for k, v in enumerate(cols9) if v}; nc9 = len(cols9)
         if moved9 - used9 or any(k >= nc9 for k in used9): nmis.append(x['no']); continue
         x['mv'] = {k: g[k] for k in ('g', 'y', 'ar')}
         if g.get('mp') is not None: x['mv']['mp'] = g['mp']
         for k in ('rt', 'diag', 'act'):
             if g.get(k) and not (k == 'act' and x['no'] in ACTOFF): x['mv'][k] = 1
         if g.get('split'): x['mv']['split'] = 1; nsp += 1
+        if g.get('cut'): x['mv']['cut'] = g['cut']
+        A9 = g.get('alt')
+        if A9:
+            if not x.get('alt') and A9.get('win'):
+                x['alt'] = {'name': A9['name'], 'win': A9['win'], 'pat': {n: {'c': q['c'], 'off': q['off'], 'a': q['a'], 'b': q['b']} for n, q in x['pat'].items()}, 'why': '현시도 그림의 「시차」 방향 — 현시값은 일반과 같고 그 시간대에는 방향이 다르다'}; x.pop('sicha', None)
+            if x.get('alt'):
+                nca = len(A9['g'][0]); ua = {k for q in x['alt']['pat'].values() for s9 in (q['a'], q['b']) for k, v in enumerate(s9) if v}
+                if any(k >= nca for k in ua) or {k for ring in A9['g'] for k, cell in enumerate(ring) if cell} - ua: nmis.append(x['no'] + '시차')
+                else:
+                    x['alt'] = dict(x['alt'], mv={k: A9[k] for k in ('g', 'y', 'ar', 'mp') if k in A9}); nalt += 1
+                    for k in ('rt', 'diag', 'act'):
+                        if x['mv'].get(k): x['alt']['mv'][k] = 1
         nmv += 1
-    print('이동류 번호표 붙임', nmv, '(현시 안에서 나뉨', nsp, ') · 특수TOD', ns9, '/', len(SPECIAL), '· 번호표가 계획과 안 맞음', len(nmis), nmis[:30], '· 시차 시간표 붙임', na9, '/', len(SA))
+    print('이동류 번호표 붙임', nmv, '(현시 안에서 나뉨', nsp, ') · 특수TOD', ns9, '/', len(SPECIAL), '· 번호표가 계획과 안 맞음', len(nmis), nmis[:30], '· 시차 시간표 붙임', na9, '/', len(SA), '· 시차 번호표', nalt)
     doc = {'schema': 'tg-sig-tgis/2', 'made': datetime.date.today().isoformat(),
            'source': '서울시 교통안전시설물관리시스템(T-GIS) 교차로별 신호현시도 — 표준신호제어기데이터베이스 출력물 판독(서초·강남·동작·관악·용산·송파구와 둘레)',
            'note': '계획값이다 — 감응·수동 운영 중에는 실제와 다를 수 있다. 어느 현시가 어느 방향인지는 items[].mv(이동류 번호표)가 있는 곳만 읽었다. 옵셋만으로 「몇 초 남음」·연동 속도를 계산하지 않는다. filed = T-GIS 에 올라온 파일 날짜 · day = 출력물에 적힌 날짜(못 읽으면 null). how auto = 글자 인식 네 벌에서 두 번 이상 같은 값 · hand = 따로 두 번 손 판독이 같은 값.',
-           'fields': 'items[].sp[참고란 특수TOD(why 가 있으면 참고란 표가 아니라 그 글의 근거) — md(MMDD)가 있으면 그 날짜에만 · 그 요일(wd 0 일 … 6 토)·시각(from~to · from > to 면 자정을 넘김)에는 계획 줄 대신 c 주기·a/b 현시값·off 옵셋 · 평일 창은 공휴일 제외] · items[].mv{g[위 줄 현시 칸마다 이동류 번호, 아래 줄] 1 동→남 좌·2 서→동 직·3 남→서 좌·4 북→남 직·5 서→북 좌·6 동→서 직·7 북→동 좌·8 남→북 직(위 = 북 · 위 줄 = pat.a · 아래 줄 = pat.b), y[황색 위·아래 줄], ar[전적색], mp 주현시(연동 기준 현시 · 0 = 1현시 — 옵셋은 이 현시가 시작하는 때), split 1 = 현시 안에서 보행·고정으로 나뉨(방향별 녹색 초를 셈하지 않음), rt 우회전 칸 있음(뺌), diag 비스듬한 길, act 감응·스킵 운영 글 있음(실제 초가 다를 수 있음)} · items[{newer 1 = 교통과 5곳 자료(sig-ksc-seocho)보다 새 파일, no 교차로 번호, c T-GIS 교차로 코드, nm, lat, lon, filed YYYYMMDD, day YYYY-MM-DD|null, plans[{k TOD 번호, label 출력물 머리 글, wd[0 일 … 6 토], hol 공휴일·특수일도 이 계획, rows[[시작 HHMM, 주기, 패턴]]}], pat{패턴: {c 주기, off 연동(옵셋), a[A링 현시별 초], b[B링]}}, how, alt{name, win{TOD 번호:[HHMM 부터, 까지]}, pat} 그 시간대에는 pat 대신 alt.pat, sicha 1 = 출력물에 「시차」 운영 표기가 있고 그 값은 읽지 않음, ped 1 = 보행자 작동 신호기 표기 · blink{wins[[HHMM,HHMM]…], all 1=전일·항시, txt 글자 인식 조각} = 점멸 운영 표기(그 시간대에는 계획값을 보이지 않는다 · 시간을 모르거나 전일이면 늘 보이지 않는다) · miss[[번호|'', T-GIS 코드, 이름, 위도, 경도, 까닭, (있으면) 부모 교통과 번호]] = 받은 구역에서 값이 없는 신호 교차로 · 부모 교통과 번호가 있으면 지도는 신호등으로 그린다, td[T-Data 실측 주기와 ±1초 맞은 줄, 맞대 본 줄 — 0,0 이면 맞대 보지 못함]}] · 실측 10줄 넘게 보고 절반도 못 맞으면 싣지 않는다(80% 미만은 카드에 경고 · 소유자 2026-11-28 「현시도 날짜대로」) · how check = 손 판독 한 번 + 검산 + 글자 인식과 어긋남 0 · mm[] = 출력물 안에서 계획 주기 ≠ 패턴 주기인 줄(두 번 손 판독이 같은 장만 · 카드에 경고) · kids[[교차로 번호, T-GIS 코드, 이름, 위도, 경도, 부모 교차로 번호]] = 딸린 신호(연등) — 부모의 계획·주기로 돈다 · 7번째 칸이 있으면 이 자리의 점멸 표기(부모 것 대신)',
+           'fields': 'items[].sp[참고란 특수TOD(why 가 있으면 참고란 표가 아니라 그 글의 근거) — md(MMDD)가 있으면 그 날짜에만 · 그 요일(wd 0 일 … 6 토)·시각(from~to · from > to 면 자정을 넘김)에는 계획 줄 대신 c 주기·a/b 현시값·off 옵셋 · 평일 창은 공휴일 제외] · items[].mv{g[위 줄 현시 칸마다 이동류 번호, 아래 줄] 1 동→남 좌·2 서→동 직·3 남→서 좌·4 북→남 직·5 서→북 좌·6 동→서 직·7 북→동 좌·8 남→북 직(위 = 북 · 위 줄 = pat.a · 아래 줄 = pat.b), y[황색 위·아래 줄], ar[전적색], mp 주현시(연동 기준 현시 · 0 = 1현시 — 옵셋은 이 현시가 시작하는 때), split 1 = 현시 안에서 보행·고정으로 나뉨(방향별 녹색 초를 셈하지 않음), cut[[원래 현시 칸(0…), 앞 토막 초]] = 원본에 적힌 초로 그 현시를 둘로 쪼갠 곳 — g·y·ar 칸 수가 현시 수보다 그만큼 많고 pat 의 그 현시값은 [앞 토막 초, 나머지] 로 나눠 읽는다(mp 는 쪼갠 뒤 칸 번호), rt 우회전 칸 있음(뺌), diag 비스듬한 길, act 감응·스킵 운영 글 있음(실제 초가 다를 수 있음)} · items[{newer 1 = 교통과 5곳 자료(sig-ksc-seocho)보다 새 파일, no 교차로 번호, c T-GIS 교차로 코드, nm, lat, lon, filed YYYYMMDD, day YYYY-MM-DD|null, plans[{k TOD 번호, label 출력물 머리 글, wd[0 일 … 6 토], hol 공휴일·특수일도 이 계획, rows[[시작 HHMM, 주기, 패턴]]}], pat{패턴: {c 주기, off 연동(옵셋), a[A링 현시별 초], b[B링]}}, how, alt{name, win{TOD 번호:[HHMM 부터, 까지]}, pat, mv{g, y, ar, mp} = 시차 시간대의 번호표(있는 곳만)} 그 시간대에는 pat 대신 alt.pat, sicha 1 = 출력물에 「시차」 운영 표기가 있고 그 값은 읽지 않음, ped 1 = 보행자 작동 신호기 표기 · blink{wins[[HHMM,HHMM]…], all 1=전일·항시, txt 글자 인식 조각} = 점멸 운영 표기(그 시간대에는 계획값을 보이지 않는다 · 시간을 모르거나 전일이면 늘 보이지 않는다) · miss[[번호|'', T-GIS 코드, 이름, 위도, 경도, 까닭, (있으면) 부모 교통과 번호]] = 받은 구역에서 값이 없는 신호 교차로 · 부모 교통과 번호가 있으면 지도는 신호등으로 그린다, td[T-Data 실측 주기와 ±1초 맞은 줄, 맞대 본 줄 — 0,0 이면 맞대 보지 못함]}] · 실측 10줄 넘게 보고 절반도 못 맞으면 싣지 않는다(80% 미만은 카드에 경고 · 소유자 2026-11-28 「현시도 날짜대로」) · how check = 손 판독 한 번 + 검산 + 글자 인식과 어긋남 0 · mm[] = 출력물 안에서 계획 주기 ≠ 패턴 주기인 줄(두 번 손 판독이 같은 장만 · 카드에 경고) · kids[[교차로 번호, T-GIS 코드, 이름, 위도, 경도, 부모 교차로 번호]] = 딸린 신호(연등) — 부모의 계획·주기로 돈다 · 7번째 칸이 있으면 이 자리의 점멸 표기(부모 것 대신)',
            'items': items, 'kids': kids, 'miss': miss}
     json.dump(doc, open(OUT, 'w', encoding='utf-8', newline=''), ensure_ascii=False, separators=(',', ':'))
     with open(FAIL, 'w', encoding='utf-8') as f:

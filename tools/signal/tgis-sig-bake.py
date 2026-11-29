@@ -86,6 +86,34 @@ def plans_of(labels, tod, special):
     return got, None
 
 
+def mm_resolve(it, meas, pol):
+    """출력물 안에서 계획 주기 ≠ 패턴 주기인 줄 — 서울시 T-Data 실측(그 요일 갈래·시간대 · ±1초)과 경찰청 계획이 패턴 주기 쪽만 가리키면 그 값. 기준: 실측이 패턴 쪽 2번 이상이고 계획 쪽 0번 · 또는 실측이 없고 경찰청이 패턴 쪽만. 실측이 두 값 어느 것도 아니면(다른 주기) 풀지 않는다"""
+    out = {}
+    for key in it.get('mm') or []:
+        hm, tc, pat = key.split('/'); tc, pat = int(tc), int(pat); pc = (it['pat'].get(str(pat)) or {}).get('c')
+        if not pc: continue
+        span = []
+        for p in it['plans']:
+            R9 = p['rows']
+            for i, r in enumerate(R9):
+                if r[0] == hm and r[1] == tc and r[2] == pat:
+                    end = R9[i + 1][0] if i + 1 < len(R9) else '2400'
+                    for w in p['wd']: span.append((w, int(hm[:2]), int(end[:2]) if end[2:] == '00' else int(end[:2]) + 1))
+        obs = []; po = []
+        for w, h0, h1 in span:
+            k = 1 if w == 6 else 2 if w == 0 else 0
+            obs += [m[2] for m in meas if m[0] == k and h0 <= m[1] < h1]
+            if pol:
+                dw = str(w + 1); pl = pol['plans'].get(pol['dow'].get(dw, dw)) or pol['plans'].get(dw) or []
+                cur = [r for r in pl if int(r[0][:2]) <= h0]
+                if cur: po.append(cur[-1][1])
+        hit = sum(abs(v - pc) <= 1 for v in obs); anti = sum(abs(v - tc) <= 1 for v in obs); other = len(obs) - hit - anti
+        pp = bool(po) and all(abs(v - pc) <= 1 for v in po)
+        if hit >= 2 and not anti and hit >= other: out[key] = [pc, '서울시 T-Data 실측 %d번' % hit + (' · 경찰청 계획도 같음' if pp else '')]
+        elif not obs and pp: out[key] = [pc, '경찰청 신호계획이 같음(실측 없음)']
+    return out
+
+
 def zcut(v):
     v = list(v)
     while len(v) > 1 and v[-1] == 0: v.pop()
@@ -208,6 +236,7 @@ def main():
     S1 = single_reads(set(M))
     for f, c in S1.items(): M[f] = dict(c, one=1)
     SD = json.load(open(os.path.join(ROOT, 'data', 'sigdir-seoul.json'), encoding='utf-8'))
+    POL = {str(s9['no']): s9 for s9 in json.load(open(os.path.join(ROOT, 'data', 'signal-tod-seoul.json'), encoding='utf-8'))['spots']}
     files = {}
     for p in [p for d9 in ORIG for p in glob.glob(os.path.join(d9, '*.pdf'))]:
         m = re.match(r'tg(\d+)_(\d{8})_(\d+)\.pdf$', os.path.basename(p))
@@ -294,6 +323,9 @@ def main():
         ok, n = tdata_match(it, meas)
         # 소유자 2026-11-28 「맨 마지막 것이 자료 · 겁먹지 말고」 — 실측과 달라도 최신 현시도를 싣는다(td 는 카드 참고로만)
         it['td'] = [ok, n]
+        if it.get('mm'):
+            fx = mm_resolve(it, meas, POL.get(it['no']))
+            if fx: it['mmfix'] = fx
         if it['no'] in ksc and it['filed'] <= ksc[it['no']]: skip5 += 1; continue
         if it['no'] in ksc: it['newer'] = 1
         how[it['how']] += 1; items.append(it)

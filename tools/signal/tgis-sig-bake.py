@@ -299,7 +299,6 @@ def main():
         elif (not par or par == c or par not in tg) and '연등' in nm and c not in byc: par = par_by_name(nm, la, lo) or par
         if par and par != c and par in byc and c not in byc and (not cits or str(cits) not in nos) and '경보' not in nm:
             # 교차로 번호가 빈 연등(T-GIS 코드로) — 다른 자료의 신호가 50m 안에 있으면 같은 신호로 보고 겹쳐 그리지 않는다
-            if not cits and same_sig(la, lo, byc[par]['no']): continue
             if not cits: kid0 += 1
             kids.append([str(cits) if cits else 'T%d' % c, c, nm, la, lo, byc[par]['no']])
     # 값이 없는 신호 교차로(받은 구역: 서초·방배서 관할 + 동작·관악구) — 지도에 회색 점과 까닭
@@ -316,21 +315,23 @@ def main():
     for r in T['items']:
         c, nm, la, lo, par, pe, cits, gu = r[:8]
         if not (pe in (340, 380) or gu in (590, 620, 680, 11590, 11620, 11680)): continue
-        if par and par != c and not cits and par in byc and same_sig(la, lo, byc[par]['no']): continue
+        kk = str(tg[par][6]) if par and par != c and par in tg and str(tg[par][6]) in ksc and c not in havec and str(cits) not in SD['its'] else ''
+        if kk:
+            miss.append([str(cits or ''), c, nm, la, lo, '딸린 신호(연등) — 「%s」(교통과 현시도 · 번호 %s) 계획으로 돕니다' % (tg[par][1], kk), kk]); continue
         if c in havec or (cits and str(cits) in haven) or any(abs(a - la) < 0.0004 and abs(b - lo) < 0.0005 and ((a - la) * 111000) ** 2 + ((b - lo) * 88400) ** 2 <= 900 for a, b in have): continue
         w = why_f.get(str(c), '')
         if c in files: why = '현시도는 받았으나 값을 확정하지 못함(판독 대기)' if '실측' not in w else '현시도와 실측 주기가 크게 달라 싣지 않음'
         elif c in FIXWHY: why = FIXWHY[c]
         elif inv.get(c): why = 'T-GIS 에 옛 현시도만 있어 싣지 않음 — 교통과 확인 필요'
         elif '경보' in nm: why = '경보(점멸) 신호 — 신호 계획표가 없는 곳'
-        elif par and par != c and par in tg and str(tg[par][6]) in ksc: why = '딸린 신호(연등) — 「%s」(교통과 현시도 · 번호 %s) 계획으로 돕니다. 그 교차로 카드를 보십시오' % (tg[par][1], tg[par][6])
+        elif False: why = '딸린 신호(연등) — 「%s」(교통과 현시도 · 번호 %s) 계획으로 돕니다. 그 교차로 카드를 보십시오' % (tg[par][1], tg[par][6])
         elif par and par != c: why = '딸린 신호(연등) — 부모 교차로의 계획을 아직 싣지 못함'
         else: why = 'T-GIS 에 현시도 파일이 없음 — 교통과 확인 필요'
         miss.append([str(cits or ''), c, nm, la, lo, why])
     doc = {'schema': 'tg-sig-tgis/2', 'made': datetime.date.today().isoformat(),
            'source': '서울시 교통안전시설물관리시스템(T-GIS) 교차로별 신호현시도 — 표준신호제어기데이터베이스 출력물 판독(서초·방배서 관할 · 동작·관악구)',
            'note': '계획값이다 — 감응·수동 운영 중에는 실제와 다를 수 있다. 어느 현시가 어느 방향인지는 읽지 않았다. 옵셋만으로 「몇 초 남음」·연동 속도를 계산하지 않는다. filed = T-GIS 에 올라온 파일 날짜 · day = 출력물에 적힌 날짜(못 읽으면 null). how auto = 글자 인식 네 벌에서 두 번 이상 같은 값 · hand = 따로 두 번 손 판독이 같은 값.',
-           'fields': 'items[{newer 1 = 교통과 5곳 자료(sig-ksc-seocho)보다 새 파일, no 교차로 번호, c T-GIS 교차로 코드, nm, lat, lon, filed YYYYMMDD, day YYYY-MM-DD|null, plans[{k TOD 번호, label 출력물 머리 글, wd[0 일 … 6 토], hol 공휴일·특수일도 이 계획, rows[[시작 HHMM, 주기, 패턴]]}], pat{패턴: {c 주기, off 연동(옵셋), a[A링 현시별 초], b[B링]}}, how, alt{name, win{TOD 번호:[HHMM 부터, 까지]}, pat} 그 시간대에는 pat 대신 alt.pat, sicha 1 = 출력물에 「시차」 운영 표기가 있고 그 값은 읽지 않음, ped 1 = 보행자 작동 신호기 표기 · blink{wins[[HHMM,HHMM]…], all 1=전일·항시, txt 글자 인식 조각} = 점멸 운영 표기(그 시간대에는 계획값을 보이지 않는다 · 시간을 모르거나 전일이면 늘 보이지 않는다) · miss[[번호|'', T-GIS 코드, 이름, 위도, 경도, 까닭]] = 받은 구역에서 값이 없는 신호 교차로, td[T-Data 실측 주기와 ±1초 맞은 줄, 맞대 본 줄 — 0,0 이면 맞대 보지 못함]}] · 실측 10줄 넘게 보고 절반도 못 맞으면 싣지 않는다(80% 미만은 카드에 경고 · 소유자 2026-11-28 「현시도 날짜대로」) · how check = 손 판독 한 번 + 검산 + 글자 인식과 어긋남 0 · mm[] = 출력물 안에서 계획 주기 ≠ 패턴 주기인 줄(두 번 손 판독이 같은 장만 · 카드에 경고) · kids[[교차로 번호, T-GIS 코드, 이름, 위도, 경도, 부모 교차로 번호]] = 딸린 신호(연등) — 부모의 계획·주기로 돈다',
+           'fields': 'items[{newer 1 = 교통과 5곳 자료(sig-ksc-seocho)보다 새 파일, no 교차로 번호, c T-GIS 교차로 코드, nm, lat, lon, filed YYYYMMDD, day YYYY-MM-DD|null, plans[{k TOD 번호, label 출력물 머리 글, wd[0 일 … 6 토], hol 공휴일·특수일도 이 계획, rows[[시작 HHMM, 주기, 패턴]]}], pat{패턴: {c 주기, off 연동(옵셋), a[A링 현시별 초], b[B링]}}, how, alt{name, win{TOD 번호:[HHMM 부터, 까지]}, pat} 그 시간대에는 pat 대신 alt.pat, sicha 1 = 출력물에 「시차」 운영 표기가 있고 그 값은 읽지 않음, ped 1 = 보행자 작동 신호기 표기 · blink{wins[[HHMM,HHMM]…], all 1=전일·항시, txt 글자 인식 조각} = 점멸 운영 표기(그 시간대에는 계획값을 보이지 않는다 · 시간을 모르거나 전일이면 늘 보이지 않는다) · miss[[번호|'', T-GIS 코드, 이름, 위도, 경도, 까닭, (있으면) 부모 교통과 번호]] = 받은 구역에서 값이 없는 신호 교차로 · 부모 교통과 번호가 있으면 지도는 신호등으로 그린다, td[T-Data 실측 주기와 ±1초 맞은 줄, 맞대 본 줄 — 0,0 이면 맞대 보지 못함]}] · 실측 10줄 넘게 보고 절반도 못 맞으면 싣지 않는다(80% 미만은 카드에 경고 · 소유자 2026-11-28 「현시도 날짜대로」) · how check = 손 판독 한 번 + 검산 + 글자 인식과 어긋남 0 · mm[] = 출력물 안에서 계획 주기 ≠ 패턴 주기인 줄(두 번 손 판독이 같은 장만 · 카드에 경고) · kids[[교차로 번호, T-GIS 코드, 이름, 위도, 경도, 부모 교차로 번호]] = 딸린 신호(연등) — 부모의 계획·주기로 돈다',
            'items': items, 'kids': kids, 'miss': miss}
     json.dump(doc, open(OUT, 'w', encoding='utf-8', newline=''), ensure_ascii=False, separators=(',', ':'))
     with open(FAIL, 'w', encoding='utf-8') as f:

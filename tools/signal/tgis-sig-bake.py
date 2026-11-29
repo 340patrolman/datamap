@@ -525,9 +525,13 @@ def main():
     # 이동류 번호표(tgis-mv-bake.py · 두 겹 확인) · 특수TOD 표(SPECIAL)
     MVF = os.path.join(KB, 'tgis_read', 'mv_grid.json')
     MVG = json.load(open(MVF, encoding='utf-8'))['sheets'] if os.path.exists(MVF) else {}
-    nmv = nsp = ns9 = 0; nmis = []
+    nmv = nsp = ns9 = na9 = 0; nmis = []
+    ALTF = os.path.join(KB, 'tgis_read', 'sicha_alt_20261129.json')   # 「시차 시간계획」 표 + 시차 시간대(눈 확인 · 실측 대조)
+    SA = json.load(open(ALTF, encoding='utf-8'))['sheets'] if os.path.exists(ALTF) else {}
     for x in items:
         b9 = x.pop('_base', None)
+        if b9 in SA and not x.get('alt') and SA[b9]['no'] == x['no']:
+            x['alt'] = {k: SA[b9][k] for k in ('name', 'win', 'pat')}; x.pop('sicha', None); na9 += 1
         if b9 in SPECIAL:
             x['sp'] = [{'wd': w[0], 'from': w[1], 'to': w[2], 'c': w[3], 'a': w[4], 'b': w[5] or w[4], 'off': w[6], **({'md': w[7]} if len(w) > 7 else {}), **({'why': OWNER[b9]} if b9 in OWNER else {})} for w in SPECIAL[b9]]; ns9 += 1
         g = MVG.get(b9)
@@ -541,7 +545,7 @@ def main():
             if g.get(k) and not (k == 'act' and x['no'] in ACTOFF): x['mv'][k] = 1
         if g.get('split'): x['mv']['split'] = 1; nsp += 1
         nmv += 1
-    print('이동류 번호표 붙임', nmv, '(현시 안에서 나뉨', nsp, ') · 특수TOD', ns9, '/', len(SPECIAL), '· 번호표가 계획과 안 맞음', len(nmis), nmis[:30])
+    print('이동류 번호표 붙임', nmv, '(현시 안에서 나뉨', nsp, ') · 특수TOD', ns9, '/', len(SPECIAL), '· 번호표가 계획과 안 맞음', len(nmis), nmis[:30], '· 시차 시간표 붙임', na9, '/', len(SA))
     doc = {'schema': 'tg-sig-tgis/2', 'made': datetime.date.today().isoformat(),
            'source': '서울시 교통안전시설물관리시스템(T-GIS) 교차로별 신호현시도 — 표준신호제어기데이터베이스 출력물 판독(서초·방배서 관할 · 동작·관악구)',
            'note': '계획값이다 — 감응·수동 운영 중에는 실제와 다를 수 있다. 어느 현시가 어느 방향인지는 items[].mv(이동류 번호표)가 있는 곳만 읽었다. 옵셋만으로 「몇 초 남음」·연동 속도를 계산하지 않는다. filed = T-GIS 에 올라온 파일 날짜 · day = 출력물에 적힌 날짜(못 읽으면 null). how auto = 글자 인식 네 벌에서 두 번 이상 같은 값 · hand = 따로 두 번 손 판독이 같은 값.',

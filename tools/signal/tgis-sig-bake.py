@@ -192,7 +192,7 @@ def notes(base):
 FIXBLINK = {1062: {'wins': [], 'all': 1, 'txt': '한남IC 현시도(2010-12) 「24시간 점멸운영」 — 두 판독 확인'}, 292: {'wins': [['0000', '0500']], 'all': 0, 'txt': '참고란 「점멸 시간대(00:00~05:00) 변경, 북측 A연등지점」 — 본 교차로인지 연등 지점만인지 글로 갈리지 않아 그 시간 값을 숨김(원본 그림 확인)'}, 1151: {'wins': [['0000', '0500']], 'all': 0, 'txt': '시간제 점멸운영(00:00~05:00) — 원본 그림 확인'}, 6318: {'wins': [['0000', '0500']], 'all': 0, 'txt': '시간제 점멸운영(00:00~05:00) — 원본 그림 확인'}}
 BLINKOK = json.load(open(os.path.join(KB, 'tgis_read', 'blink_ok.json'), encoding='utf-8')) if os.path.exists(os.path.join(KB, 'tgis_read', 'blink_ok.json')) else {}
 KIDBL = {}
-FIXWHY = {5147: '보행 신호 · 최신 현시도(2010-04-28) 참고란에 「항시 점멸 운영」 — 주기 없음'}
+FIXWHY = {2056: '현시도(2015-05-27)의 요일 계획 칸 이름이 비어 있어 어느 요일 계획인지 알 수 없음 — 교통과 확인 필요', 5147: '보행 신호 · 최신 현시도(2010-04-28) 참고란에 「항시 점멸 운영」 — 주기 없음'}
 SEEN = {'tg390_20250902_91643': {'11', '14'}}   # 방배역 2026-11-28 그림 확인
 
 
@@ -380,14 +380,14 @@ def main():
             if L: inv[int(k)] = len(L)
     for r in T['items']:
         c, nm, la, lo, par, pe, cits, gu = r[:8]
-        if not (pe in (340, 380) or gu in (590, 620, 680, 11590, 11620, 11680)): continue
+        if not (pe in (340, 380) or gu in (590, 620, 650, 680, 11590, 11620, 11650, 11680)): continue
         kk = str(tg[par][6]) if par and par != c and par in tg and str(tg[par][6]) in ksc and c not in havec and str(cits) not in SD['its'] else ''
         if kk:
             miss.append([str(cits or ''), c, nm, la, lo, '딸린 신호(연등) — 「%s」(교통과 현시도 · 번호 %s) 계획으로 돕니다' % (tg[par][1], kk), kk]); continue
         if c in havec or (cits and str(cits) in haven) or any(abs(a - la) < 0.0004 and abs(b - lo) < 0.0005 and ((a - la) * 111000) ** 2 + ((b - lo) * 88400) ** 2 <= 900 for a, b in have): continue
         w = why_f.get(str(c), '')
-        if c in files: why = '현시도는 받았으나 값을 확정하지 못함(판독 대기)' if '실측' not in w else '현시도와 실측 주기가 크게 달라 싣지 않음'
-        elif c in FIXWHY: why = FIXWHY[c]
+        if c in FIXWHY: why = FIXWHY[c]
+        elif c in files: why = '현시도는 받았으나 값을 확정하지 못함(판독 대기)' if '실측' not in w else '현시도와 실측 주기가 크게 달라 싣지 않음'
         elif inv.get(c): why = 'T-GIS 에 옛 현시도만 있어 싣지 않음 — 교통과 확인 필요'
         elif '경보' in nm: why = '경보(점멸) 신호 — 신호 계획표가 없는 곳'
         elif False: why = '딸린 신호(연등) — 「%s」(교통과 현시도 · 번호 %s) 계획으로 돕니다. 그 교차로 카드를 보십시오' % (tg[par][1], tg[par][6])

@@ -16,7 +16,7 @@
  "grades": "A 원문·공식 · B 받은 값 · C 근사 · D 추정 · E 가설(앱 기준 포함)",
  "n": {
   "rules": 26,
-  "field": 44,
+  "field": 45,
   "fieldUsed": 11
  },
  "rules": [
@@ -944,6 +944,15 @@
     "RULE-SIG-7"
    ],
    "conf": "소유자 현장 판단 → data/sig-tgis-plan.json mmfix(tools/signal/tgis-sig-bake.py) · 지도 카드에 ✔ 근거"
+  },
+  {
+   "id": "FK-SIG-1608",
+   "date": "2026-11-29",
+   "said": "해제된듯 진행 (신성교 평일 시차 06~21시 가운데 참고란 「17:30~21:00 시차 운영해제(2021.03)」)",
+   "use": [
+    "RULE-SIG-7"
+   ],
+   "conf": "소유자 현장 판단(「듯」 — 추정) → data/sig-tgis-plan.json 1608 alt 평일 창 06:00~17:30(07_API키/신호앱/tgis_read/sicha_alt_20261129.json)"
   },
   {
    "id": "FK-SIG-1211",

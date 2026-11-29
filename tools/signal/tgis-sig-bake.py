@@ -531,7 +531,7 @@ def main():
     for x in items:
         b9 = x.pop('_base', None)
         if b9 in SA and not x.get('alt') and SA[b9]['no'] == x['no']:
-            x['alt'] = {k: SA[b9][k] for k in ('name', 'win', 'pat')}; x.pop('sicha', None); na9 += 1
+            x['alt'] = {k: SA[b9][k] for k in ('name', 'win', 'pat', 'why') if k in SA[b9]}; x.pop('sicha', None); na9 += 1
         if b9 in SPECIAL:
             x['sp'] = [{'wd': w[0], 'from': w[1], 'to': w[2], 'c': w[3], 'a': w[4], 'b': w[5] or w[4], 'off': w[6], **({'md': w[7]} if len(w) > 7 else {}), **({'why': OWNER[b9]} if b9 in OWNER else {})} for w in SPECIAL[b9]]; ns9 += 1
         g = MVG.get(b9)

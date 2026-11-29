@@ -2207,7 +2207,7 @@
   {
    "file": "onto-rules.json",
    "url": "https://340patrolman.github.io/datamap/data/onto-rules.json",
-   "bytes": 46521,
+   "bytes": 46924,
    "schema": "tg-onto-rules/1",
    "date": "2026-11-29",
    "fields": "{\"rules\": \"[{id, area, title, d(정의), s[[출처 종류, 무엇, 날짜]], g(등급 A~E), o[주인 앱·자리 — dm: datamap 경로 · tb: T-Book 함수 · gg: 가르고], t(정답 시험값·확인 방법)}]\", \"field\": \"[{id, date, said(소유자 말 그대로), use[이 말에 기댄 규칙], conf(확인 정도)}]\"}",
@@ -2216,7 +2216,7 @@
     "srcKind": "{5}",
     "n": "{3}",
     "rules": "[26]",
-    "field": "[44]"
+    "field": "[45]"
    },
    "about": {
     "about": "틀리면 사고가 나는 규칙(RULE)과 그 근거가 된 소유자 현장 판단(FK)의 장부 — 세 앱(T-Book · 데이터 압축지도 · 네비 가르고)이 같은 근거를 읽게 한다. 법령 숫자는 옮기지 않고 정본(T-Book) 자리만 가리킨다.",
@@ -3374,7 +3374,7 @@
   {
    "file": "sig-tgis-plan.json",
    "url": "https://340patrolman.github.io/datamap/data/sig-tgis-plan.json",
-   "bytes": 1235826,
+   "bytes": 1235967,
    "schema": "tg-sig-tgis/2",
    "date": "2026-11-29",
    "source": "서울시 교통안전시설물관리시스템(T-GIS) 교차로별 신호현시도 — 표준신호제어기데이터베이스 출력물 판독(서초·방배서 관할 · 동작·관악구)",

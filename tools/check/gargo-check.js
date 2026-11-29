@@ -421,6 +421,10 @@
           rA.mans.forEach(function (m) { if (m.k === 'E' || m.d < 90) return; var soon = said.filter(function (t) { return t.indexOf('곧 ') === 0 && t.indexOf('목적지') < 0; }).length; if (!soon) badA.push(ri + ' 곧 없음 ' + m.k); }); g.guideStop(false); });
         speechSynthesis.speak = spA; speechSynthesis.cancel = cnA;
         ck('🔊 말소리 따라 달리기 — 서초 길 넷 · 우회전·오른쪽에 「1차로」 없음 · 200m 안 정체 말 안 함 · 꺾는 곳마다 「곧」 (v0.39.1)', nA === 4 && !badA.length, badA.slice(0, 3).join(' | ') || nA + '길'); } catch (e) { ck('말소리 따라 달리기 검사', false, e.message); }
+      /* v0.54.0 T-GIS 현시도 계획 — 디에이치방배GATE2앞(9231) 평일 12:00 = 160초 · 직진 큰길 어림 = 적색 88초² ÷ (2×160) · 반포주공66동 북측 연등(8518) 항시 점멸 = 기다림 0 */
+      try { var tgx = g.tgItem(9231), t12 = new Date(2026, 11, 1, 12, 0, 0).getTime() / 1000, tn = tgx && g.tgNow(tgx, t12), te = tgx && g.tgExp('chk9231', { c: 9231, x: g.P(126.98681, 37.4836)[0], y: g.P(126.98681, 37.4836)[1] }, t12, 'St', 3), fx = g.tgItem(8518), fn = fx && g.tgNow(fx, t12);
+        var rx = g.tgItem(7055), t2 = new Date(2026, 11, 1, 2, 0, 0).getTime() / 1000, re = rx && g.tgExp('chk7055', { c: 7055, x: g.P(rx.lon, rx.lat)[0], y: g.P(rx.lon, rx.lat)[1] }, t2, 'St', 3);
+        ck('🚦 T-GIS 계획 — GATE2 평일 12시 160초 · 큰길 직진 어림 24초 · 항시 점멸 연등은 점멸 · 적색 점멸(삼호가든상가 02시)은 일시정지 (v0.54.0)', tn && tn.c === 160 && te && Math.round(te.w) === 24 && fn && fn.blink && re && re.blink && re.red && re.stop && re.w > 0, JSON.stringify([tn, te && Math.round(te.w), fn, re])); } catch (eT) { ck('🚦 T-GIS 계획', false, eT.message); }
       var er = window.__ERR || []; ck('화면 오류 0', er.length === 0, er.slice(0, 3).join(' | '));
       send(); }, 50); }); }, 4200);
   }

@@ -223,7 +223,7 @@ SITEKID = {7004: {'wins': [['0000', '0500']], 'all': 0, 'read': 1, 'txt': '참�
 REMOVED = {6944: '2025.07 제어기 철거'}
 # 출력물의 TOD 주기 칸이 옛 값인 곳 — 이웃 연동 교차로가 모든 줄에서 패턴표 주기와 같을 때만 그 값(아래 nb_resolve 가 구울 때마다 다시 확인)
 NBFIX = {1100: [6941, 994, 1099, 1032, 4677]}   # 서리풀터널앞·대법원·서초3동우체국·올바로병원·고덕빌딩(T-GIS 코드)
-FIXWHY = {5147: '보행 신호 · 최신 현시도(2010-04-28) 참고란에 「항시 점멸 운영」 — 주기 없음'}
+FIXWHY = {4605: '현장 확인(2026-11-29 소유자): 신호등이 작동하는 곳 — T-GIS 에는 경보등으로 올라 있고 현시도 파일이 없어 주기를 알 수 없음. 교통과 확인 필요', 5147: '보행 신호 · 최신 현시도(2010-04-28) 참고란에 「항시 점멸 운영」 — 주기 없음'}
 SEEN = {'tg390_20250902_91643': {'11', '14'}}   # 방배역 2026-11-28 그림 확인
 
 
@@ -262,6 +262,18 @@ def main():
     for jf in sorted(glob.glob(os.path.join(KB, 'tgis_read', 'tgis_new_*.json'))):
         T['items'] += [r[:8] for r in json.load(open(jf, encoding='utf-8'))['items'] if int(r[0]) not in have0]
     tg = {int(r[0]): r for r in T['items']}
+    # T-GIS 지도에서 지금 받은 이름·자리가 앞선다(소유자 2026-11-28 「t-gis 기준으로」 · 옛 파일에는 바뀌기 전 이름이 남아 있음)
+    live = [f for f in glob.glob(os.path.join(KB, 'tgis_read', 'raw_wfs_*live*.json')) + glob.glob(os.path.join(KB, 'tgis_read', 'raw_wfs_5gu_*.json'))]
+    if live:
+        from pyproj import Transformer
+        tr9 = Transformer.from_crs('EPSG:5181', 'EPSG:4326', always_xy=True); n9 = 0
+        for jf in sorted(live, key=lambda f: f.rsplit('_', 1)[1]):
+            for q in json.load(open(jf, encoding='utf-8'))['items']:
+                r = tg.get(int(q[0]))
+                if not r or not (q[1] or '').strip(): continue
+                lo9, la9 = tr9.transform(q[7], q[8]); nm9 = q[1].strip()
+                if r[1] != nm9 or abs(r[2] - la9) > 0.0002 or abs(r[3] - lo9) > 0.00025: n9 += 1; r[1] = nm9; r[2] = round(la9, 6); r[3] = round(lo9, 6)
+        print('T-GIS 지금 이름·자리로 바꾼 곳', n9)
     ksc = {str(x['no']): str(x.get('day') or '').replace('-', '') for x in json.load(open(KSC, encoding='utf-8'))['items']}
     M = manual_pairs(man)
     S1 = single_reads(set(M))

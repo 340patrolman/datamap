@@ -16,7 +16,7 @@
  "grades": "A 원문·공식 · B 받은 값 · C 근사 · D 추정 · E 가설(앱 기준 포함)",
  "n": {
   "rules": 26,
-  "field": 43,
+  "field": 44,
   "fieldUsed": 11
  },
  "rules": [
@@ -944,6 +944,15 @@
     "RULE-SIG-7"
    ],
    "conf": "소유자 현장 판단 → data/sig-tgis-plan.json mmfix(tools/signal/tgis-sig-bake.py) · 지도 카드에 ✔ 근거"
+  },
+  {
+   "id": "FK-SIG-1211",
+   "date": "2026-11-29",
+   "said": "대한도시가스 75주기에 패턴7인데 연동 65로 하면 될것 같은데 (참고란 심야 특수TOD 100초 표 대신)",
+   "use": [
+    "RULE-SIG-7"
+   ],
+   "conf": "소유자 현장 판단 → data/sig-tgis-plan.json items[].sp(23:00~05:00 · 75초 · 패턴 7 · 연동 65 · tools/signal/tgis-sig-bake.py SPECIAL·OWNER) · 서울시 실측 심야 120~129초와는 맞지 않음"
   }
  ]
 }

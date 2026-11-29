@@ -2207,7 +2207,7 @@
   {
    "file": "onto-rules.json",
    "url": "https://340patrolman.github.io/datamap/data/onto-rules.json",
-   "bytes": 46056,
+   "bytes": 46521,
    "schema": "tg-onto-rules/1",
    "date": "2026-11-29",
    "fields": "{\"rules\": \"[{id, area, title, d(정의), s[[출처 종류, 무엇, 날짜]], g(등급 A~E), o[주인 앱·자리 — dm: datamap 경로 · tb: T-Book 함수 · gg: 가르고], t(정답 시험값·확인 방법)}]\", \"field\": \"[{id, date, said(소유자 말 그대로), use[이 말에 기댄 규칙], conf(확인 정도)}]\"}",
@@ -2216,7 +2216,7 @@
     "srcKind": "{5}",
     "n": "{3}",
     "rules": "[26]",
-    "field": "[43]"
+    "field": "[44]"
    },
    "about": {
     "about": "틀리면 사고가 나는 규칙(RULE)과 그 근거가 된 소유자 현장 판단(FK)의 장부 — 세 앱(T-Book · 데이터 압축지도 · 네비 가르고)이 같은 근거를 읽게 한다. 법령 숫자는 옮기지 않고 정본(T-Book) 자리만 가리킨다.",
@@ -3374,11 +3374,11 @@
   {
    "file": "sig-tgis-plan.json",
    "url": "https://340patrolman.github.io/datamap/data/sig-tgis-plan.json",
-   "bytes": 1201099,
+   "bytes": 1221481,
    "schema": "tg-sig-tgis/2",
    "date": "2026-11-29",
    "source": "서울시 교통안전시설물관리시스템(T-GIS) 교차로별 신호현시도 — 표준신호제어기데이터베이스 출력물 판독(서초·방배서 관할 · 동작·관악구)",
-   "fields": "items[].sp[참고란 특수TOD — md(MMDD)가 있으면 그 날짜에만 · 그 요일(wd 0 일 … 6 토)·시각(from~to · from > to 면 자정을 넘김)에는 계획 줄 대신 c 주기·a/b 현시값·off 옵셋 · 평일 창은 공휴일 제외] · items[].mv{g[위 줄 현시 칸마다 이동류 번호, 아래 줄] 1 동→남 좌·2 서→동 직·3 남→서 좌·4 북→남 직·5 서→북 좌·6 동→서 직·7 북→동 좌·8 남→북 직(위 = 북 · 위 줄 = pat.a · 아래 줄 = pat.b), y[황색 위·아래 줄], ar[전적색], split 1 = 현시 안에서 보행·고정으로 나뉨(방향별 녹색 초를 셈하지 않음), rt 우회전 칸 있음(뺌), diag 비스듬한 길} · items[{newer 1 = 교통과 5곳 자료(sig-ksc-seocho)보다 새 파일, no 교차로 번호, c T-GIS 교차로 코드, nm, lat, lon, filed YYYYMMDD, day YYYY-MM-DD|null, plans[{k TOD 번호, label 출력물 머리 글, wd[0 일 … 6 토], hol 공휴일·특수일도 이 계획, rows[[시작 HHMM, 주기, 패턴]]}], pat{패턴: {c 주기, off 연동(옵셋), a[A링 현시별 초], b[B링]}}, how, alt{name, win{TOD 번호:[HHMM 부터, 까지]},  …(전문은 파일에)",
+   "fields": "items[].sp[참고란 특수TOD(why 가 있으면 참고란 표가 아니라 그 글의 근거) — md(MMDD)가 있으면 그 날짜에만 · 그 요일(wd 0 일 … 6 토)·시각(from~to · from > to 면 자정을 넘김)에는 계획 줄 대신 c 주기·a/b 현시값·off 옵셋 · 평일 창은 공휴일 제외] · items[].mv{g[위 줄 현시 칸마다 이동류 번호, 아래 줄] 1 동→남 좌·2 서→동 직·3 남→서 좌·4 북→남 직·5 서→북 좌·6 동→서 직·7 북→동 좌·8 남→북 직(위 = 북 · 위 줄 = pat.a · 아래 줄 = pat.b), y[황색 위·아래 줄], ar[전적색], split 1 = 현시 안에서 보행·고정으로 나뉨(방향별 녹색 초를 셈하지 않음), rt 우회전 칸 있음(뺌), diag 비스듬한 길, act 감응·스킵 운영 글 있음(실제 초가 다를 수 있음)} · items[{newer 1 = 교통과 5곳 자료(sig-ksc-seocho)보다 새 파일, no 교차로 번호, c T-GIS 교차로 코드, nm, lat, lon, filed YYYYMMDD, day YYYY-MM-DD|null, plans[{k TOD 번호, label 출력물 머리 글, wd[0 일 … 6 토], hol 공휴일·특수일도 이 계획, rows[[시작 HHMM, 주기, 패턴]]}], pat{패턴: {c 주기, off 연동(옵셋),  …(전문은 파일에)",
    "note": "계획값이다 — 감응·수동 운영 중에는 실제와 다를 수 있다. 어느 현시가 어느 방향인지는 items[].mv(이동류 번호표)가 있는 곳만 읽었다. 옵셋만으로 「몇 초 남음」·연동 속도를 계산하지 않는다. filed = T-GIS 에 올라온 파일 날짜 · day = 출력물에 적힌 날짜(못 읽으면 null). how auto = 글자 인식 네 벌에서 두 번 이상 같은 값 · hand = 따로 두 번 손 판독이 같은 값.",
    "top": {
     "items": "[867]",

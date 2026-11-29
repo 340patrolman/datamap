@@ -401,6 +401,14 @@ def main():
             fx = nb_resolve(x, near)
             if fx: x['mmfix'] = dict(fx, **(x.get('mmfix') or {}))
             print('이웃 확인', x['nm'], '%d/%d 줄' % (len(fx), len(x.get('mm') or [])))
+    # 계획 주기 ≠ 패턴 주기에서 다른 근거가 없는 줄 — 소유자 2026-11-29 「맨 마지막 값(패턴표)이 현재 값」(서울 전체 · FK-SIG-PATVAL)
+    nown = 0
+    for x in items:
+        for key in x.get('mm') or []:
+            if key in (x.get('mmfix') or {}): continue
+            pc = (x['pat'].get(key.split('/')[2]) or {}).get('c')
+            if pc: x.setdefault('mmfix', {})[key] = [pc, '패턴표 값이 지금 값(소유자 현장 기준 2026-11-29)']; nown += 1
+    print('패턴표 값으로 본 줄(소유자 기준)', nown)
     items = [x for x in items if x['c'] not in REMOVED]
     nos = [x['no'] for x in items]
     dup = set(n for n in nos if nos.count(n) > 1)

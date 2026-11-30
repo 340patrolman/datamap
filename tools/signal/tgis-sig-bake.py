@@ -565,6 +565,10 @@ def main():
                         if x['mv'].get(k): x['alt']['mv'][k] = 1
         nmv += 1
     print('이동류 번호표 붙임', nmv, '(현시 안에서 나뉨', nsp, ') · 특수TOD', ns9, '/', len(SPECIAL), '· 번호표가 계획과 안 맞음', len(nmis), nmis[:30], '· 시차 시간표 붙임', na9, '/', len(SA), '· 시차 번호표', nalt)
+    # 반포대교남단(연등)1(24032) — 2012년의 옛 현시도가 따로 남아 있어 교차로로 실렸으나 지금은 4032 현시도의 B·C 지점 → 딸린 신호로
+    for x in [x for x in items if str(x['no']) == '24032']:
+        kids.append([x['no'], x['c'], x['nm'], x['lat'], x['lon'], '4032'])
+    items[:] = [x for x in items if str(x['no']) != '24032']
     # 딸린 신호의 부모 번호 바로잡기(2026-11-30) — 24822 수협은행양재(연등)은 4822 의 B지점(번호 뒤 네 자리·이름) · T4998 선암IC(연등)2 는 선암IC 에서 57m(493 장에는 그 지점이 없음)
     PFIX = {'24822': '4822', 'T4998': '78'}
     for q in kids:

@@ -6,12 +6,12 @@
 #                  ② 손 판독 두 번(A_·B_)이 요일 계획·패턴·머리 글까지 같은 장(같은 파일일 때만)
 #   그 밖의 장은 싣지 않고 07_API키/신호앱/tgis_read/_실패목록.tsv 에 남긴다
 #   py -3.12 -X utf8 tools/signal/tgis-sig-bake.py [--manual <A_B_ 폴더>…]
-import json, os, glob, re, sys, datetime, math
+import json, os, glob, re, sys, datetime, math, collections
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 KB = os.path.join(os.path.dirname(ROOT), '07_API키', '신호앱')
 # 받은 묶음(구역)마다 원본 폴더 · 2차 판독 폴더를 한 줄씩 늘린다
-BATCH = [('tgis_20261128', 'p2_t1128'), ('tgis_20261128_djgn', 'p2_djgn'), ('tgis_20261128_gangnam', 'p2_gn'), ('tgis_20261129', 'p2_t1129r'), ('tgis_20261205_ydp', 'p2_ydp_ok20261205'), ('tgis_20261205_mp', 'p2_mp_ok20261205'), ('tgis_20261205_jg', 'p2_jg_ok20261205'), ('tgis_20261205_jn', 'p2_jn_ok20261205')] + [('tgis_20261205_g%s' % g, 'p2_g%s_ok20261205' % g) for g in ('200', '210', '300', '320', '290', '230', '410', '350', '260', '380', '470', '500')]
+BATCH = [('tgis_20261128', 'p2_t1128'), ('tgis_20261128_djgn', 'p2_djgn'), ('tgis_20261128_gangnam', 'p2_gn'), ('tgis_20261129', 'p2_t1129r'), ('tgis_20261205_ydp', 'p2_ydp_ok20261205'), ('tgis_20261205_mp', 'p2_mp_ok20261205'), ('tgis_20261205_jg', 'p2_jg_ok20261205'), ('tgis_20261205_jn', 'p2_jn_ok20261205')] + [('tgis_20261205_g%s' % g, 'p2_g%s_ok20261205' % g) for g in ('200', '210', '300', '320', '290', '230', '410', '350', '260', '380', '470', '500', '530', '540', '740')]
 P2 = [os.path.join(KB, 'tgis_read', b[1]) for b in BATCH]
 ORIG = [os.path.join(KB, '교통과_원본', b[0]) for b in BATCH]
 OUT = os.path.join(ROOT, 'data', 'sig-tgis-plan.json')
@@ -441,6 +441,53 @@ _P1205F = {
 }
 assert not set(_P1205F) & set(SITEPAR)
 SITEPAR.update(_P1205F)
+# 2026-12-05 구로·금천·강동 — 점멸 줄 원본 그림 확인
+_P1205G = {
+    2204: _fw('0100', '0500', '참고란 「심야시간대 점멸운영(01:00~05:00) · 주방향 황색점멸(부방향 적색점멸)」'),
+    7568: _fw('0000', '0400', '참고란 「본교차로 및 연동 지점 시간제 점멸운영(00:00~04:00)」'),
+    2266: None,   # 「시간제점멸운영(00:00~05:00) 메인, 연등-해제(2018.01)」
+    8334: None,   # 「연등 지점 06:00~09:30 이외의 시간대 점멸 운영」 — 연등 지점만
+    4455: _fw('0000', '0500', '참고란 「시간제 점멸운영(00-05시)」'),
+    6301: None,   # 「심야시간 점멸운영(00:00~05:00)-2018.01 해제」
+    2300: _fw('0000', '0400', '참고란 「시간제 점멸운영(00:00~04:00) · 보행자작동신호기 운영(점멸운영시)」'),
+    6300: _fw('0000', '0400', '참고란 「시간제 점멸운영(00:00~04:00)」'),
+    7434: {'wins': [], 'all': 1, 'read': 1, 'q': 1, 'txt': '참고란 「점멸운영시 전방향 황색점멸(2026.05)」 — 점멸 시간대가 적혀 있지 않아 숨김'},
+    5426: None,   # 「북측 연등 B 지점 시간제 점멸운영(00:00~05:00)」 — 연등 지점만
+    2315: _fw('0000', '0400', '참고란 「시간제 점멸운영(00시~04시)」'),
+    6337: None,   # 「B지점 연등 교차로 시간제 점멸운영(17:00~07:00, 10:00~13:00, 토일 전시간대)」 — 연등 지점만
+    6122: _fw('0100', '0500', '참고란 「심야시간 점멸운영(01:00~05:00) · 주방향 남북간 황색점멸(부방향 적색점멸)」'),
+    6100: _fw('0100', '0500', '참고란 「심야시간 점멸운영(01:00~05:00)」'),
+    6102: _fw('0100', '0500', '참고란 「심야시간 점멸운영(01:00~05:00)」'),
+    6096: _fw('0100', '0500', '참고란 「심야시간 점멸운영(01:00~05:00)」'),
+    6114: _fw('0100', '0500', '참고란 「심야시간 점멸운영(01:00~05:00) · 메인지점 주방향 남북간 황색점멸(부방향 적색점멸)」'),
+    6116: _fw('0100', '0500', '참고란 「심야시간 점멸운영(01:00~05:00) · 점멸운영시 전방향 적색점멸(2024.01)」', 1),
+    6118: _fw('0100', '0500', '참고란 「심야시간 점멸운영(01:00~05:00)」'),
+    8461: _fw('0000', '0500', '참고란 「심야시간 점멸운영(00:00~05:00) · 점멸운영시 전방향 적색점멸(2024.01)」', 1),
+    8465: _fw('0000', '0500', '참고란 「심야시간 점멸운영(00:00~05:00) · 점멸운영시 전방향 적색점멸(2024.01)」', 1),
+    7098: None,   # 「어린이 교통안전 시간제 점멸해제(2020.03)」
+    8455: _fw('0000', '0500', '참고란 「심야시간 점멸운영(00:00~05:00) · 점멸운영시 전방향 적색점멸(2024.01)」', 1),
+    2298: _fw('0000', '0400', '참고란 「시간제 점멸운영(00:00~04:00)-본교차로, 연등교차로 포함 · 점멸운영시 전방향 적색점멸(2024.01)」', 1),
+    6918: _fw('0000', '0400', '참고란 「시간제 점멸운영(00:00~04:00)」'),
+    8000: {'wins': [], 'all': 1, 'read': 1, 'q': 1, 'txt': '참고란 「점멸 운영(2020.09)」 — 시간대가 적혀 있지 않아 숨김'},
+    7461: None,   # 「심야점멸운영(00:00~06:00) 해제」
+    8586: _fw('0000', '0500', '참고란 「심야시간 점멸운영(00:00~05:00) · 점멸운영시 전방향 적색점멸(2024.01)」', 1),
+    6778: _fa('참고란 「항시점멸(황색) · 보행자 작동신호기 운영」'),
+    6103: _fw('0100', '0500', '참고란 「심야시간 점멸운영(01:00~05:00)」'),
+    6105: _fw('0100', '0500', '참고란 「심야시간 점멸운영(01:00~05:00) · 점멸운영시 전방향 적색점멸(2024.01)」', 1),
+    6923: _fw('2200', '0500', '참고란 「시간제점멸(22:00~익일05:00)」'),
+    549: None,    # 「소방관서 긴급출동시 전방향 적색점멸」 — 긴급출동 때만이지 시간제 점멸이 아님
+    9234: _fa('참고란 「A,B지점 전일 점멸 운영 · 주방향 동-서 황색점멸, 부방향 적색점멸」'),
+    1357: None,   # 「시간제 점멸운영(00:00~04:00) 해제」
+    2227: _fw('0000', '0400', '참고란 「본교차로 및 연동지점 시간제 점멸운영(00:00~04:00) · 주방향 남북간 황색점멸(부방향 적색점멸)」'),
+    2299: _fw('0000', '0400', '참고란 「심야점멸운영(00:00~04:00) · 보행자 작동신호기 운영(점멸운영시)」'),
+    2302: None,   # 「서측 연등지점만 시간제 점멸운영(00:00~04:00)」 — 연등 지점만
+    5739: _fw('0000', '0500', '참고란 「시간제 점멸운영(00:00~05:00) · 보행자 작동신호기 운영(점멸운영시)」'),
+    6475: _fa('참고란 「항시점멸(황색) · 보행자 작동신호기 운영」'),
+    6476: _fa('참고란 「항시점멸(황색) · 보행자 작동신호기 운영」'),
+    7224: _fw('0000', '0400', '참고란 「시간제 점멸운영(00:00~04:00)」'),
+}
+assert not set(_P1205G) & set(SITEPAR)
+SITEPAR.update(_P1205G)
 # 옛 현시도만 있는 연등 — 같은 시설의 새 현시도가 부모 번호로 있어 옛 계획을 싣지 않고 딸린 신호로 둔다(6557 2013년 판 「전일제 적색 점멸」 ← 6558 2023년 판 「전일제 녹색 · 보행자 작동」 · 원본 확인 2026-12-05)
 OLDKID = {6557}
 # 최신 현시도 참고란 「제어기 철거」 — 신호가 아니므로 지도에 싣지 않는다(원본 확인)
@@ -622,15 +669,26 @@ def main():
             if pc: x.setdefault('mmfix', {})[key] = [pc, '패턴표 값이 지금 값(소유자 현장 기준 2026-11-29)']; nown += 1
     print('패턴표 값으로 본 줄(소유자 기준)', nown)
     items = [x for x in items if x['c'] not in REMOVED]
-    nos = [x['no'] for x in items]
-    dup = set(n for n in nos if nos.count(n) > 1)
     # 같은 출력물 번호가 둘이면 한 제어기 — 연등 아닌 쪽 · 그다음 최신 현시도 하나만 남기고 나머지 자리는 딸린 신호로(소유자 11-28 「맨 마지막 것이 자료」)
-    keep = {}; dropto = {}
-    for n in dup:
-        L = sorted([x for x in items if x['no'] == n], key=lambda x: ('연등' not in tg[x['c']][1], x['filed']))
-        keep[n] = L[-1]['c']
-        for x in L[:-1]: fail.append([x['c'], x['no'], x['nm'], '같은 번호의 최신 현시도(%s)를 씀' % L[-1]['filed']]); dropto[x['c']] = L[-1]['c']
-    items = sorted([x for x in items if x['no'] not in dup or keep[x['no']] == x['c']], key=lambda x: int(x['no']) if x['no'].isdigit() else 10 ** 7 + x['c'])
+    #   단 교차로 번호는 서울 전체에서 하나뿐이 아니다(2026-12-05 강남 역삼금호어울림 175 ↔ 강동 천호삼성아파트 175) — 1.5km 안에 있는 것끼리만 한 제어기로 본다
+    nos = [x['no'] for x in items]
+    def _near(a, b): return ((a['lat'] - b['lat']) * 111000) ** 2 + ((a['lon'] - b['lon']) * 88400) ** 2 <= 1500 ** 2
+    byno = collections.defaultdict(list)
+    for x in items: byno[x['no']].append(x)
+    groups = []
+    for n, L0 in byno.items():
+        if len(L0) < 2: continue
+        G = []
+        for x in L0:
+            hit = [g for g in G if any(_near(x, y) for y in g)]
+            for g in hit: G.remove(g)
+            G.append(sum(hit, []) + [x])
+        groups += [g for g in G if len(g) > 1]
+    gone = set(); dropto = {}
+    for g in groups:
+        L = sorted(g, key=lambda x: ('연등' not in tg[x['c']][1], x['filed']))
+        for x in L[:-1]: fail.append([x['c'], x['no'], x['nm'], '같은 번호의 최신 현시도(%s)를 씀' % L[-1]['filed']]); dropto[x['c']] = L[-1]['c']; gone.add(x['c'])
+    items = sorted([x for x in items if x['c'] not in gone], key=lambda x: int(x['no']) if x['no'].isdigit() else 10 ** 7 + x['c'])
     # 딸린 신호(연등) — T-GIS 연동 부모 코드가 실린 교차로인 것. 부모의 요일 계획·주기만 보인다(현시값은 부모 것이라 싣지 않는다)
     byc = {x['c']: x for x in items}
     kids = []; kid0 = 0
@@ -658,7 +716,7 @@ def main():
         elif (not par or par == c or par not in tg) and '연등' in nm and c not in byc: par = par_by_name(nm, la, lo) or par
         if c in PARFIX: assert PARFIX[c] in byc; par = PARFIX[c]
         if c in UNLINK: par = 0
-        if par and par != c and par in byc and c not in byc and (not cits or str(cits) not in nos) and '경보' not in nm:
+        if par and par != c and par in byc and c not in byc and (not cits or not any(_near({'lat': la, 'lon': lo}, y) for y in byno.get(str(cits), []))) and '경보' not in nm:
             # 교차로 번호가 빈 연등(T-GIS 코드로) — 다른 자료의 신호가 50m 안에 있으면 같은 신호로 보고 겹쳐 그리지 않는다
             if not cits: kid0 += 1
             kb = SITEKID.get(c) or KIDBL.get(byc[par]['c'])
@@ -675,7 +733,7 @@ def main():
     SG = json.load(open(os.path.join(ROOT, 'data', 'signal-tod-seoul.json'), encoding='utf-8'))['spots']
     have = [(x['lat'], x['lon']) for x in items] + [(k[3], k[4]) for k in kids] + [(float(x['lat']), float(x['lon'])) for x in SG] + [(float(x['lat']), float(x['lon'])) for x in json.load(open(KSC, encoding='utf-8'))['items']] + [(SD['pts'][k][0], SD['pts'][k][1]) for k in SD['pts'] if SD['its'].get(k)]
     havec = {x['c'] for x in items} | {k[1] for k in kids}
-    haven = set(SD['its']) | {str(x['no']) for x in SG} | set(ksc) | {x['no'] for x in items}
+    haven = set(SD['its']) | {str(x['no']) for x in SG} | set(ksc)
     why_f = {str(r[0]): r[3] for r in fail}
     miss = []
     haveW = [(x['lat'], x['lon']) for x in items] + [(k[3], k[4]) for k in kids if k[1] not in dropto] + [(float(x['lat']), float(x['lon'])) for x in SG] + [(float(x['lat']), float(x['lon'])) for x in json.load(open(KSC, encoding='utf-8'))['items']] + [(SD['pts'][k][0], SD['pts'][k][1]) for k in SD['pts'] if SD['its'].get(k)]   # 경보등은 같은 번호로 옮겨 온 옛 자리에 가려지지 않게
@@ -689,7 +747,7 @@ def main():
         kk = str(tg[par][6]) if par and par != c and par in tg and str(tg[par][6]) in ksc and c not in havec and str(cits) not in SD['its'] else ''
         if kk:
             miss.append([str(cits or ''), c, nm, la, lo, '딸린 신호(연등) — 「%s」(교통과 현시도 · 번호 %s) 계획으로 돕니다' % (tg[par][1], kk), kk]); continue
-        if c in havec or (cits and str(cits) in haven) or any(abs(a - la) < 0.0004 and abs(b - lo) < 0.0005 and ((a - la) * 111000) ** 2 + ((b - lo) * 88400) ** 2 <= 900 for a, b in (haveW if '경보' in nm else have)): continue
+        if c in havec or (cits and (str(cits) in haven or any(_near({'lat': la, 'lon': lo}, y) for y in byno.get(str(cits), [])))) or any(abs(a - la) < 0.0004 and abs(b - lo) < 0.0005 and ((a - la) * 111000) ** 2 + ((b - lo) * 88400) ** 2 <= 900 for a, b in (haveW if '경보' in nm else have)): continue
         if c in REMOVED: continue
         w = why_f.get(str(c), '')
         if c in FIXWHY: why = FIXWHY[c]
@@ -748,7 +806,7 @@ def main():
     print('이동류 번호표 붙임', nmv, '(현시 안에서 나뉨', nsp, ') · 특수TOD', ns9, '/', len(SPECIAL), '· 번호표가 계획과 안 맞음', len(nmis), nmis[:30], '· 시차 시간표 붙임', na9, '/', len(SA), '· 시차 번호표', nalt)
     # 원본 그림 확인(2026-12-05 검수) — 참고란에 보행자 작동 신호기 「철거」가 적힌 곳(「철거 예정」은 그대로 둠) · 현시 그림(남·북)과 번호표(북 빠짐)가 어긋난 장은 방향 번호표를 싣지 않는다
     for x in items:
-        if x['c'] in (683, 926, 4902, 5277, 5437, 6307, 1832, 1830, 1997, 5395, 1137, 1646, 6074, 5915, 4185, 834, 740, 741, 243): x.pop('ped', None)
+        if x['c'] in (683, 926, 4902, 5277, 5437, 6307, 1832, 1830, 1997, 5395, 1137, 1646, 6074, 5915, 4185, 834, 740, 741, 243, 2266, 2238, 6301, 7098): x.pop('ped', None)
         if x['c'] == 8572: x.pop('mv', None); x.pop('mmfix', None)
     # 반포대교남단(연등)1(24032) — 2012년의 옛 현시도가 따로 남아 있어 교차로로 실렸으나 지금은 4032 현시도의 B·C 지점 → 딸린 신호로
     for x in [x for x in items if str(x['no']) == '24032']:

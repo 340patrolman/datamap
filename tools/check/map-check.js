@@ -399,6 +399,9 @@
       try { var T7 = window.TGMap2D.tgp(), b7 = function (c) { var x = T7.items.filter(function (q) { return q.c === c; })[0], b = x && x.blink; return !x ? '장없음' : b ? (b.all ? '항시' : (b.wins || []).map(function (q) { return q.join('-'); }).join()) : '없음'; };
         var g7 = [7244, 6880, 6047, 2888, 3816, 3257, 8019, 6954, 6247].map(b7).join(' '), p7 = [243].filter(function (c) { var x = T7.items.filter(function (q) { return q.c === c; })[0]; return !x || x.ped; });
         ck('🗺 중랑·은평·양천·강서(v2.391.0) — 교차로 2,800곳 넘음 · 점멸 원본 확인 · 연등 지점만·해제는 교차로 점멸로 안 씀 · 철거된 보행자 작동 없음', T7.items.length > 2800 && g7 === '0000-0400 0100-0500 항시 없음 없음 없음 항시 항시 2200-0730' && !p7.length, T7.items.length + ' ' + g7 + ' ' + p7.join()); } catch (e) { ck('중랑·은평·양천·강서 검사', false, e.message); }
+      try { var T8 = window.TGMap2D.tgp(), f8 = function (c) { return T8.items.filter(function (q) { return q.c === c; })[0]; }, b8 = function (c) { var x = f8(c), b = x && x.blink; return !x ? '장없음' : b ? (b.all ? '항시' : (b.wins || []).map(function (q) { return q.join('-'); }).join()) : '없음'; };
+        var g8 = [2204, 6923, 6778, 9234, 2266, 549, 2302, 7098].map(b8).join(' '), p8 = [2266, 2238, 6301].filter(function (c) { var x = f8(c); return !x || x.ped; }), n8 = T8.items.filter(function (q) { return q.no === '175'; }).length;
+        ck('🗺 구로·금천·강동(v2.392.0) — 교차로 3,100곳 넘음 · 점멸 원본 확인 · 연등 지점만·해제·긴급출동 점멸은 교차로 점멸로 안 씀 · 해제된 보행자 작동 없음 · 번호가 같아도 먼 교차로는 둘 다 남김', T8.items.length > 3100 && g8 === '0100-0500 2200-0500 항시 항시 없음 없음 없음 없음' && !p8.length && n8 >= 2, T8.items.length + ' ' + g8 + ' ' + p8.join() + ' 175×' + n8); } catch (e) { ck('구로·금천·강동 검사', false, e.message); }
       var er = window.__ERR || []; ck('화면 오류 0', er.length === 0, er.slice(0, 3).join(' | '));
       setTimeout(send, 80); }); }, function (e) { ck('길 자료(nav) 읽기', false, String(e)); send(); }); }, 3500);
     }

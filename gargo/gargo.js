@@ -442,6 +442,8 @@
     if (G.n2s[G.eA[ei]] === si) return null;   /* 신호 넓이에 막 들어서는 줄만 */
     tk = turnKind(angDiff(eBrgIn(ei), eBrgOut(ej))); side = sideOf(eBrgIn(ei)); if (tk === 'R' || tk === 'r') return { w: 6, c: 6, mv: 'Rt', si: si, side: side }; if (tk === 'U') { var uw = (SIG.typ || 25) * 1.5; return { w: uw, c: uw, mv: 'U', si: si, side: side }; }
     var mv = tk === 'L' || tk === 'l' ? 'Lt' : 'St', s = SIG.ready ? sigAt(G.sig[si].no, T, side, mv) : null; if (!s && SIG.ready && !(SIG.its[G.sig[si].no] || []).length) { var mx2 = manExp('s' + si, G.sig[si].x, G.sig[si].y, T, mv, G.S[G.eS[ei]][4]); if (mx2) return { w: mx2.w, c: mx2.w, mv: mv, side: side, si: si, s: null, man: mx2 }; var tx2 = tgExp('s' + si, G.sig[si], T, mv, G.S[G.eS[ei]][4], side); if (tx2) return { w: tx2.w, c: tx2.w, mv: mv, side: side, si: si, s: null, tg: tx2 }; } return { w: s ? s.wait : SIG.typ, c: sigExp(s), mv: mv, side: side, si: si, s: s }; }
+  /* v0.57.1 거리 항 — 소유자 「너무 큰길로 돌린다」. 길 점수에 거리가 없어 1.4km 긴 큰길이 점수 1점 차로 뽑히고 시각대마다 두 길을 오갔다 → 1m 에 0.02초(1km = 20초)를 길 고르기 점수에만 더한다(화면 도착 시각은 그대로 · 긴급 출동 코드 0·1·소방은 종전 그대로) */
+  var DKM = 0.02;
   function findRoute(sx, sy, tx, ty, T0, sbrg, noBH) {
     var a0 = nearSeg(sx, sy, 400), b0 = nearSeg(tx, ty, 600); if (!a0 || !b0) return null;
     var D = new Float64Array(G.ne).fill(Infinity), PR = new Int32Array(G.ne).fill(-1), i, e, SA = {}, SB = {}, goal = {};
@@ -470,7 +472,7 @@
     while (hn) { var tk0 = HK[0]; e = hpop(); var d = D[e]; if (tk0 > d + H(e) + 1e-9) continue; if (tk0 >= bestC) break; if (goal[e] != null && !(BH[e] && PR[e] < 0)) { var tc = d + goal[e]; if (tc < bestC) { bestC = tc; end = e; via = -1; } }
       var nd = G.eB[e], bn = null, on = null; if (G.tr[nd]) { var key = nd + '|' + eWay(e); bn = G.ban[key]; on = G.only[key]; }
       for (i = G.oHead[nd]; i < G.oHead[nd + 1]; i++) { var f = G.oList[i]; if (bn || on) { var w2 = eWay(f); if ((bn && bn[w2]) || (on && !on[w2])) continue; }
-        var w = WC[f]; if (w !== w) w = WC[f] = eCost(f); if (G.eB[f] === G.eA[e] && G.eS[f] === G.eS[e]) w += EMF() ? 60 : 30; var sc = sigCost(e, f, T0 + d); if (sc && !NOSIG()) w += LIVER ? turnAdd(sc.mv) : sc.c; if (!sc || NOSIG()) w += turnPen(e, f); if (!EMGO() && uBad(PR, e, f)) w += UTW;
+        var w = WC[f]; if (w !== w) w = WC[f] = eCost(f); if (G.eB[f] === G.eA[e] && G.eS[f] === G.eS[e]) w += EMF() ? 60 : 30; var sc = sigCost(e, f, T0 + d); if (!EMGO()) w += eLen(f) * DKM; if (sc && !NOSIG()) w += LIVER ? turnAdd(sc.mv) : sc.c; if (!sc || NOSIG()) w += turnPen(e, f); if (!EMGO() && uBad(PR, e, f)) w += UTW;
         if (BH[f] && PR[f] < 0 && d + w + goal[f] < bestC) { bestC = d + w + goal[f]; end = f; via = e; }
         if (d + w < D[f]) { D[f] = d + w; PR[f] = e; hp(d + w + H(f), f); } } }
     if (end < 0) return Object.keys(BH).length ? findRoute(sx, sy, tx, ty, T0, sbrg, true) : null; var es = via < 0 ? [end] : [end, via]; while (PR[es[es.length - 1]] >= 0) es.push(PR[es[es.length - 1]]); es.reverse();

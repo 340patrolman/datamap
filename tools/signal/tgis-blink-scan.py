@@ -2,7 +2,7 @@
 # 데이터 압축지도 — 🚦 점멸 표시가 빠진 현시도 찾기. 점멸 표시가 없는 부모 교차로의 참고란을 잘라 키워 다시 글자 인식하고,
 #   「점멸」(깨져 읽힌 꼴 포함)이 있는 장의 목록을 낸다. 판정은 하지 않는다 — 취소선·해제는 원본 그림으로 본다.
 #   새 구역을 구울 때마다 돌린다(2026-12-05 처음 돌려 빠진 곳 18자리를 찾음).
-#   py -3.12 -X utf8 tools/signal/tgis-blink-scan.py <일할 폴더>     (그림·결과는 일할 폴더에만 — 공개 저장소에 두지 않는다)
+#   py -3.12 -X utf8 tools/signal/tgis-blink-scan.py <일할 폴더> [앞 판 sig-tgis-plan.json — 그 뒤에 새로 실은 곳만]     (그림·결과는 일할 폴더에만 — 공개 저장소에 두지 않는다)
 import json, glob, os, re, sys, subprocess
 from PIL import Image
 
@@ -33,13 +33,14 @@ def crop(x, out):
     return True
 
 
-def main(work):
+def main(work, since=None):
     work = os.path.abspath(work); cr = os.path.join(work, 'crops'); os.makedirs(cr, exist_ok=True)
     d = json.load(open(os.path.join(ROOT, 'data', 'sig-tgis-plan.json'), encoding='utf-8'))
     I = {x['c']: x for x in d['items']}
+    old = {x['c'] for x in json.load(open(since, encoding='utf-8'))['items']} if since else set()
     todo = []
     for x in d['items']:
-        if x.get('blink'): continue
+        if x.get('blink') or x['c'] in old: continue
         p = os.path.join(cr, 'tg%d.png' % x['c'])
         if os.path.exists(p) or crop(x, p): todo.append(x['c'])
     words = {}
@@ -67,4 +68,4 @@ def main(work):
 
 if __name__ == '__main__':
     assert len(sys.argv) > 1, '일할 폴더를 적어 주십시오'
-    main(sys.argv[1])
+    main(*sys.argv[1:3])

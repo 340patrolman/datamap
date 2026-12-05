@@ -8,7 +8,7 @@
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var KEY = 'tgPen1', BASE = '2026-12-05';
-  var DEF = { birth: '', pay: 5000, onlyWage: 1, gross: '', tax: '', lastPen: 0, ps: 600, irp: 0, isa: 0, isaTo: 'irp', done: 0, ret: 3, start: 55, yrs: 20, early: 0, quit: 5, gov: 1, step: 0, job: 'gen', m0: 10, mInc: 5, promo: '3,3,3,3', svc: 0 };
+  var DEF = { birth: '', pay: 5000, onlyWage: 1, gross: '', tax: '', lastPen: 0, ps: 600, irp: 0, isa: 0, isaTo: 'irp', done: 0, ret: 3, start: 55, yrs: 20, early: 0, quit: 5, gov: 1, step: 0, job: 'gen', m0: 10, mInc: 5, promo: '3,3,3,3', svc: 0, retAge: 60, pub: 'nps', pubAge: '' };
   var PROMO = { gen: '3,3,3,3', police: '4,5,6.5,8' };
   var RANK = ['순경', '경장', '경사', '경위', '경감'];
   /* 나이대별로 알아 둘 것 — 모두 법령 원문으로 확인한 것만(지식베이스/연금계좌_조건_20261205.md) · 권유가 아니라 규칙 */
@@ -34,6 +34,7 @@
   var COMMON = ['올해 공제는 12월 31일까지 넣은 돈만', '환급은 다음 해 2월분 급여 때 연말정산(소득세법 §137) · 빠뜨리면 5월 종합소득세 신고',
     '공제는 세금을 없애는 게 아니라 미루는 것 — 연금으로 받을 때 3.3~5.5%, 중도 해지하면 공제받은 원금·수익에 16.5%',
     '천재지변·사망·해외이주·본인이나 부양가족 3개월 이상 요양·재난 입원·파산·본인 의료비로 빼면 16.5% 대신 연금소득세(6개월 안에 서류)',
+    '정년(보통 60세)과 국민연금·공무원연금을 받는 나이(늦으면 65세) 사이 소득 공백을 연금저축·IRP(55세부터)로 메울 수 있다 — 짧게 몰아 받으면 연금수령한도에 걸리니 계좌를 일찍 열어 둘수록 넉넉하다(🌉 칸)',
     '연금저축·IRP 에서 받는 연금에 건강보험료가 붙는지는 미확인'];
   function n(x, d) { x = +x; return isFinite(x) ? x : d; }
   function man(v) { if (v == null || !isFinite(v)) return '—'; var a = Math.abs(v); if (a >= 10000) { var e = v / 10000; return (Math.abs(e) >= 100 ? Math.round(e) : e.toFixed(2).replace(/\.?0+$/, '')) + '억'; } return (a < 100 && Math.round(v * 10) / 10 !== Math.round(v) ? (Math.round(v * 10) / 10).toLocaleString() : Math.round(v).toLocaleString()) + '만'; }
@@ -45,7 +46,7 @@
   function fv(c, r, yrs) { return r ? c * (Math.pow(1 + r, yrs) - 1) / r : c * yrs; }
 
   function calc(v0, today) {
-    var v = {}, k; for (k in DEF) v[k] = !v0 || v0[k] == null ? DEF[k] : v0[k] === '' ? (k === 'birth' || k === 'gross' || k === 'tax' || k === 'pay' ? '' : k === 'ret' || k === 'start' || k === 'yrs' || k === 'quit' || k === 'isaTo' || k === 'promo' ? DEF[k] : 0) : v0[k];
+    var v = {}, k; for (k in DEF) v[k] = !v0 || v0[k] == null ? DEF[k] : v0[k] === '' ? (k === 'birth' || k === 'gross' || k === 'tax' || k === 'pay' || k === 'pubAge' ? '' : k === 'ret' || k === 'start' || k === 'yrs' || k === 'quit' || k === 'isaTo' || k === 'promo' || k === 'retAge' || k === 'pub' ? DEF[k] : 0) : v0[k];
     /* 월급 오를 때마다 증액 — 일반(기본 3년마다 · 가정 · 사용자가 고침) 또는 경찰 계급(경찰공무원법 §16 근속승진 — 순경→경장 4년 · 경장→경사 5년 · 경사→경위 6년 6개월 · 경위→경감 8년) · 해마다 그해 평균 월 납입 */
     var pol = v.job === 'police', step = !!+v.step, m0 = Math.max(0, n(v.m0, 10)), mInc = Math.max(0, n(v.mInc, 5)), svc = Math.max(0, n(v.svc, 0)), gaps = String(v.promo).split(/[,\s]+/).map(Number).filter(function (x) { return x > 0; }).slice(0, pol ? 4 : 12), T = [];
     gaps.reduce(function (a, g) { a += g; T.push(a); return a; }, 0);
@@ -103,6 +104,19 @@
       }
       R.ptot = tot; R.pt1 = t1; R.ptmax = tmax; R.imax = imax; R.ovY = ovY; R.ovSum = ovSum; R.TF0 = Math.max(0, paid - Math.min(crTot, paid));
       R.ny5 = ny < 5;
+      /* 🌉 정년 → 공적연금 사이 공백 — 국민연금법 §61① + 부칙(법률 제8541호) §8(1953~56년생 61 · 57~60 62 · 61~64 63 · 65~68 64 · 1969~ 65)
+         공무원연금법 §43①1(65세) · 부칙(법률 제13387호) §11①(1996~2009 임용 — 퇴직연도 2016~21 60 · 22~23 61 · 24~26 62 · 27~29 63 · 30~32 64 · 2033~ 65) · 1995년 이전 임용은 규칙 안 넣음(미확인 · 직접 넣기)
+         공백에만 몰아 받는 판을 같은 계산으로 한 번 더 돌림(연금수령연차는 55세·가입 5년이 되는 해부터 — 시행령 §40의2④) */
+      if (v.pub !== 'none' && !(v0 && v0._nb)) {
+        var by = bday(v.birth, t)[0], ra = Math.max(40, Math.min(75, Math.round(n(v.retAge, 60)))), pa = null, why = '';
+        if (String(v.pubAge).trim() !== '' && isFinite(+v.pubAge) && +v.pubAge >= 40) { pa = Math.round(+v.pubAge); why = '직접 넣은 나이'; }
+        else if (v.pub === 'nps') { pa = by < 1953 ? 60 : by < 1957 ? 61 : by < 1961 ? 62 : by < 1965 ? 63 : by < 1969 ? 64 : 65; why = '국민연금 노령연금 · ' + by + '년생 (국민연금법 §61① · 부칙 법률 제8541호 §8 · 가입 10년 이상)'; }
+        else if (v.pub === 'gep10') { pa = 65; why = '공무원연금 퇴직연금 · 2010년 이후 임용 (공무원연금법 §43①1 · 재직 10년 이상)'; }
+        else if (v.pub === 'gep96') { var ry = by + ra; pa = ry <= 2021 ? 60 : ry <= 2023 ? 61 : ry <= 2026 ? 62 : ry <= 2029 ? 63 : ry <= 2032 ? 64 : 65; why = '공무원연금 퇴직연금 · 1996~2009년 임용 · ' + ry + '년 퇴직 어림 (공무원연금법 부칙 법률 제13387호 §11①)'; }
+        var BR = { ra: ra, pa: pa, why: why, gov: v.pub.indexOf('gep') === 0 };
+        if (pa != null) { BR.gap = Math.max(0, pa - ra); BR.cov = Math.max(0, Math.min(st + yrs, pa) - Math.max(st, ra, age)); BR.past = age > ra; BR.rem = Math.max(0, pa - Math.max(ra, age));
+          var st2 = Math.max(55, ra, age), y2 = pa - st2; if (BR.gap > 0 && y2 >= 1) { var A = calc(Object.assign({}, v, { start: st2, yrs: y2, _nb: 1 }), t); BR.alt = { st: st2, yrs: y2, P: A.P, ovY: A.ovY, ovSum: A.ovSum, imax: A.imax, ptot: A.ptot, ny5: A.ny5 }; } }
+        R.br = BR; }
       /* 중도 해지 — quit 년 뒤(연금 받기 전까지만) · 공제받은 원금 + 수익에 16.5%(기타소득 15% + 지방세) */
       var q0 = Math.max(1, Math.round(n(v.quit, 5))), q = ny >= 1 ? Math.min(q0, ny) : q0, Fq = ny >= 1 ? acc(q) : isa * Math.pow(1 + r, q) + fv(put, r, q), pq = ny >= 1 ? isa + sum(C, q) : isa + put * q, gq = Math.max(0, Fq - pq);
       R.q = q; R.qCut = q !== q0; R.Fq = Fq; R.qtax = (Math.min(ny >= 1 ? sum(CR, q) : cr * q, pq) + gq) * 0.165; R.qback = ny >= 1 ? sum(BK, q) : R.back * q;
@@ -120,7 +134,7 @@
       P + ' input[type=number],' + P + ' input[type=date]{height:38px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--chip,#f3f4f6);color:var(--ink,#111);font-size:15px;padding:0 8px;width:100%;box-sizing:border-box}' + P + ' input[type=checkbox]{width:20px;height:20px}' + P + ' label i{font-style:normal;font-size:11.5px;color:var(--acc,#2563eb)}' +
       P + ' .stk{position:sticky;top:-10px;z-index:2;margin:6px -12px;padding:7px 12px;background:var(--panel,#fff);border-bottom:1px solid var(--line,#ddd);font-size:13.5px;cursor:pointer}' + P + ' .stk b{font-size:16px}' +
       P + ' .three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}' + P + ' .three div{background:var(--chip,#f3f4f6);border-radius:10px;padding:7px 8px;font-size:12px}' + P + ' .three b{display:block;font-size:17px}' +
-      P + ' .nt{font-size:12.5px;margin:4px 0}' + P + ' .ok{color:#15803d}' + P + ' .no{color:#b45309}:root.dark ' + P + ' .ok{color:#4ade80}:root.dark ' + P + ' .no{color:#fbbf24}' + P + ' table{width:100%;border-collapse:collapse;font-size:13px}' + P + ' td{padding:4px 2px;border-top:1px dashed var(--line,#ddd);vertical-align:top}' + P + ' td.r{text-align:right;white-space:nowrap}' + P + ' ul{margin:2px 0 0;padding-left:18px;font-size:12.5px}';
+      P + ' .nt{font-size:12.5px;margin:4px 0}' + P + ' .ok{color:#15803d}' + P + ' .no{color:#b45309}:root.dark ' + P + ' .ok{color:#4ade80}:root.dark ' + P + ' .no{color:#fbbf24}' + P + ' table{width:100%;border-collapse:collapse;font-size:13px}' + P + ' td{padding:4px 2px;border-top:1px dashed var(--line,#ddd);vertical-align:top}' + P + ' td.r{text-align:right;white-space:nowrap}' + P + ' ul{margin:2px 0 0;padding-left:18px;font-size:12.5px}' + P + ' .pbr{width:100%;min-height:40px;margin:6px 0;border-radius:10px;border:1px solid var(--acc,#2563eb);background:transparent;color:var(--acc,#2563eb);font-size:14px;font-weight:700;cursor:pointer}';
     document.head.appendChild(s); }
 
   function inp(k, lab, o) { o = o || {}; var val = V[k] == null ? '' : V[k];
@@ -138,7 +152,21 @@
       '<details><summary>📈 월급 오를 때마다 늘리기(선택)</summary><div class="g">' + inp('step', '월급이 오를 때마다 월 납입 늘리기 — 켜면 ② 칸 대신 이 계획으로 셈', { chk: 1, w: 1 }) + inp('m0', '지금 월 납입', { man: 1 }) + inp('mInc', '오를 때마다 월 증액', { man: 1 }) +
       inp('svc', '지난번 오른 뒤 지난 해(년)', { step: '0.5' }) + inp('promo', '다음 오름까지 해(쉼표 · 기본 3년마다 가정)', { text: 1 }) + inp('job', '오르는 방식', { sel: [['gen', '일반(몇 년마다)'], ['police', '경찰 계급(근속승진)']], w: 1 }) + '</div></details>' +
       '<details><summary>③ 노후 · 중도 해지 가정</summary><div class="g">' + inp('ret', '가정 연 수익률(%)', { step: '0.5' }) + inp('start', '연금 받기 시작 나이(55 이상)', {}) + inp('yrs', '나눠 받는 해 수', {}) + inp('quit', '중도 해지 가정(몇 년 뒤)', {}) +
-      inp('early', '55세 전에 꺼내 쓸 수도 있는 돈', { chk: 1, w: 1 }) + '</div></details>'; }
+      inp('early', '55세 전에 꺼내 쓸 수도 있는 돈', { chk: 1, w: 1 }) +
+      inp('retAge', '정년(퇴직) 나이', {}) + inp('pubAge', '공적연금 받는 나이(비우면 법대로)', {}) + inp('pub', '공적연금', { sel: [['nps', '국민연금'], ['gep10', '공무원연금 · 2010년 이후 임용'], ['gep96', '공무원연금 · 1996~2009년 임용'], ['gep95', '공무원연금 · 1995년 이전 임용'], ['none', '안 봄']], w: 1 }) + '</div></details>'; }
+
+  function brHtml(R) { var b = R.br; if (!b) return ''; var h = '<h4>🌉 정년 → 공적연금 사이</h4>';
+    if (b.pa == null) return h + '<div class="nt"><span class="no">⚠</span> 1995년 이전 임용자의 공무원연금 받는 나이는 이 계산기에 규칙이 없음(미확인) — ③의 「공적연금 받는 나이」에 직접 넣어 주세요</div>';
+    h += '<table><tr><td>정년(퇴직) 나이</td><td class="r">' + b.ra + '세</td></tr><tr><td>공적연금 받는 나이<br><span class="s">' + esc(b.why) + '</span></td><td class="r">' + b.pa + '세</td></tr><tr><td><b>월급 · 공적연금 둘 다 없는 해</b></td><td class="r"><b>' + (b.gap ? b.gap + '년' : '없음') + '</b></td></tr></table>';
+    if (!b.gap) return h;
+    h += '<div class="nt"><span class="' + (b.cov >= b.rem ? 'ok">✅' : 'no">⚠') + '</span> 지금 계획(' + R.st + '세부터 ' + R.yrs + '년 받기)이 ' + (b.past ? '남은 공백 ' + b.rem : '공백 ' + b.gap) + '년 중 ' + b.cov + '년을 메움' + (b.past ? ' (이미 지난 해는 셈하지 않음)' : '') + '</div>';
+    var a = b.alt; if (a) h += '<table><tr><td>공백에만 몰아 받으면 — ' + a.st + '세부터 ' + a.yrs + '년</td><td class="r"><b>해마다 ' + man(a.P) + '</b><br><span class="s">달 ' + man(a.P / 12) + '</span></td></tr><tr><td>받는 동안 세금 합계(어림)</td><td class="r">' + man(a.ptot) + '</td></tr></table>' +
+      (a.ny5 ? '<div class="nt"><span class="no">⚠</span> 지금 계좌를 열면 ' + a.st + '세에는 가입 5년이 안 됨 — 그때 받으면 연금수령이 아님(위 세금 합계는 연금수령으로 셈 · 실제는 16.5% 로 더 큼)</div>' : '') +
+      (a.ovY ? '<div class="nt"><span class="no">⚠</span> 짧게 몰아 받으면 ' + a.ovY + '개 해에 연금수령한도를 넘어 ' + man(a.ovSum) + '이 16.5% — 한도의 연차는 55세 · 가입 5년이 되는 해부터 쌓이므로(시행령 §40의2④) 계좌를 일찍 열수록 넉넉함</div>' : '<div class="nt"><span class="ok">✅</span> 공백에 몰아 받아도 해마다 연금수령한도 안</div>') +
+      (a.imax > 1500 ? '<div class="nt"><span class="no">⚠</span> 세금 붙는 연금 소득이 연 1,500만 넘는 해가 있음(많은 해 ' + man(a.imax) + ') — 그 해는 종합과세 또는 16.5% 분리과세 중 고름(공적연금은 이 1,500만에 안 셈)</div>' : '') +
+      (b.ra < 55 ? '<div class="nt"><span class="no">⚠</span> 55세 전(' + b.ra + '~54세)은 연금으로 받을 수 없음</div>' : '') +
+      '<button class="pbr" data-st="' + a.st + '" data-yrs="' + a.yrs + '">이 계획으로 바꾸기 — ' + a.st + '세부터 ' + a.yrs + '년</button>';
+    return h + '<div class="nt">공백 뒤에도 받으려면 나눠 받는 해를 늘리면 됨(해마다 금액은 줄어듦) · ' + (b.gov ? '공무원연금도 앞당겨 받는 조기퇴직연금이 있음 — 1년 앞당길 때마다 5%씩 줄어듦(최대 5년 · 75% · 공무원연금법 §43②)' : '국민연금도 앞당겨 받는 조기노령연금이 있음(줄어든 금액 · 국민연금법 §61② · 줄어드는 비율은 이 계산기에 안 넣음)') + '</div>'; }
 
   function out() {
     var R = calc(V), el = $('m2dPenOut'); if (!el) return; var ag = $('m2dPenAge'); if (ag) { var bd = bday(V.birth); ag.textContent = bd ? '만 ' + ageAt(V.birth) + '세 · ' + bd[0] + '.' + ('0' + bd[1]).slice(-2) + '.' + ('0' + bd[2]).slice(-2) : String(V.birth || '').replace(/\D/g, '') ? '날짜 확인' : '—'; }
@@ -159,6 +187,7 @@
         '<tr><td>받는 동안 세금 합계(어림)<br><span class="s">받는 해 나이로 5.5 · 4.4 · 3.3%(지방세 포함) · 공제받은 원금 + 수익에만' + (R.TF0 > 0 ? ' · 공제 안 받은 원금 ' + man(R.TF0) + '이 먼저 나가 앞 해는 세금이 적음' : '') + '</span></td><td class="r">' + man(R.ptot) + '<br><span class="s">첫해 ' + man(R.pt1) + ' · 많은 해 ' + man(R.ptmax) + '</span></td></tr></table>' +
         (R.ovY ? '<div class="nt"><span class="no">⚠</span> ' + R.ovY + '개 해에 연금수령한도(평가액 ÷ (11 − 연금수령연차) × 120%)를 넘어 모두 ' + man(R.ovSum) + '이 연금외수령(16.5%) — 나눠 받는 해를 늘리면 줄어듦 · 11년차부터는 한도 없음</div>' : '<div class="nt"><span class="ok">✅</span> 해마다 연금수령한도 안</div>') +
         (R.imax > 1500 ? '<div class="nt"><span class="no">⚠</span> 세금이 붙는 사적연금 소득이 연 1,500만 넘는 해가 있음(많은 해 ' + man(R.imax) + ') — 그 해는 종합과세 또는 16.5% 분리과세 중 고름(§64의4)</div>' : '<div class="nt"><span class="ok">✅</span> 세금이 붙는 사적연금 소득이 해마다 1,500만 이하 — 분리과세로 끝낼 수 있음(원하면 합산 · §14③9)</div>') +
+        brHtml(R) +
         '<h4>🚪 ' + R.q + '년 뒤 중도 해지하면' + (R.qCut ? ' <span class="s">(연금 받기 전까지로 줄임)</span>' : '') + '</h4><table><tr><td>그동안 돌려받은 공제(같은 조건 가정)</td><td class="r">' + man(R.qback) + '</td></tr><tr><td>해지 때 내는 세금<br><span class="s">공제받은 원금 + 수익 × 16.5%(기타소득)</span></td><td class="r">−' + man(R.qtax) + '</td></tr><tr><td><b>남는 효과</b></td><td class="r"><b>' + man(R.qback - R.qtax) + '</b></td></tr></table>' +
         '<div class="nt">천재지변 · 사망 · 해외이주 · 본인·부양가족 3개월 이상 요양 · 재난으로 15일 이상 입원 · 파산·개인회생 · 본인 의료비로 빼면 16.5% 대신 연금소득세(3.3~5.5%) — 사유가 확인된 날부터 6개월 안에 서류(시행령 §20의2)</div>';
     }
@@ -177,7 +206,8 @@
 
   function box() { var el = $('m2dPen'); if (el) return el; css(); el = document.createElement('div'); el.id = 'm2dPen'; el.setAttribute('aria-label', '세액공제 점검'); document.body.appendChild(el);
     el.innerHTML = '<button class="x">✕ 닫기</button><h3>🪙 연금저축 · IRP 세액공제</h3><div class="s">월급에서 얼마를 넣으면 연말정산에 얼마가 돌아오고, 노후에 얼마를 받는지 — 법령 원문 기준으로 따집니다</div><div class="stk" id="m2dPenTop"></div>' + form() + '<div id="m2dPenOut"></div><button class="x" style="position:static;width:100%;margin-top:8px">✕ 닫기</button>';
-    el.addEventListener('click', function (e) { e.stopPropagation(); if (e.target.closest('.x')) el.classList.remove('on'); else if (e.target.closest('#m2dPenTop')) $('m2dPenOut').scrollIntoView({ behavior: 'smooth' }); });
+    el.addEventListener('click', function (e) { e.stopPropagation(); var pb = e.target.closest('.pbr'); if (pb) { [['start', pb.getAttribute('data-st')], ['yrs', pb.getAttribute('data-yrs')]].forEach(function (q) { V[q[0]] = q[1]; var f = el.querySelector('[data-k="' + q[0] + '"]'); if (f) f.value = q[1]; }); save(); out(); return; }
+      if (e.target.closest('.x')) el.classList.remove('on'); else if (e.target.closest('#m2dPenTop')) $('m2dPenOut').scrollIntoView({ behavior: 'smooth' }); });
     function upd(e) { var t = e.target, k = t.getAttribute && t.getAttribute('data-k'); if (!k) return; if (k === 'job' && e.type === 'change') { var pr = el.querySelector('[data-k="promo"]'); if (pr && (V.promo === PROMO.gen || V.promo === PROMO.police || !V.promo)) { V.promo = PROMO[t.value] || PROMO.gen; pr.value = V.promo; } }
       V[k] = t.type === 'checkbox' ? (t.checked ? 1 : 0) : t.value; var m = el.querySelector('[data-man="' + k + '"]'); if (m) m.textContent = t.value !== '' ? '= ' + man(+t.value) : ''; save(); out(); }
     el.addEventListener('input', upd); el.addEventListener('change', upd);

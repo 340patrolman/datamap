@@ -415,6 +415,12 @@
       try { var s6 = LS(Object.assign({}, sb, { gcnt: 1, pub: '2025-09-01' })), s7 = LS(Object.assign({}, sb, { cPct: '', mPct: '', months: '' })), s8 = LS(Object.assign({}, sb, { region: 'metro', price: 200000, mode: 'buy' }));
         var sg2 = [s6.J, s6.jwhy.length, s6.jq.length, s7.cp, s7.mp, s7.J, Math.round(s7.it)].join(' ');
         ck('🏗 융자 분양 검수 반영 — 서울 2025-09-01 공고 · 보증 1건 → 막지 않고 ⚠(강남3·용산이면 1건) · 계약금·중도금·개월 빈칸 = 10·60·30', sg2 === '40000 0 1 10 60 40000 2000', sg2); } catch (e) { ck('융자 분양 검수 반영', false, e.message); }
+      try { var PC = function (o) { return window.TGPen.calc(o, new Date(2026, 11, 5)); }, pa = PC({ pay: 5000, ps: 600, irp: 300, tax: 300 }), pb = PC({ pay: 7000, ps: 800, irp: 300 }), pc2 = PC({ pay: 7000, ps: 600, tax: 50 }), pd = PC({ pay: 5000, ps: 600, irp: 300, isa: 3000 }), pe = PC({ birth: '1991-06-01', pay: 5000, ps: 600, irp: 300, ret: 0, start: 55, yrs: 20 });
+        var pg = [pa.back, Math.round(pb.back * 10) / 10, pc2.back, pd.back, pe.F, pe.P, pa.left].map(function (x) { return Math.round(x * 10) / 10; }).join(' ');
+        ck('🪙 세액공제(v2.395.0) — 세금 옆 단추 · 총급여 5천 연금저축 600 + IRP 300 → 148.5만(16.5%) · 7천 연금저축 800 + IRP 300 → 118.8만(13.2% · 600 넘는 몫 빠짐) · 결정세액 50만이면 55만까지 · ISA 3천 전환 → 한도 1,200 → 198만 · 35세 수익률 0 → 55세 1.8억 · 20년 해마다 900만 · 올해 남은 26일', pg === '148.5 118.8 55 198 18000 900 26' && !!document.querySelector('#m2dQC [data-qpen]'), pg); } catch (e) { ck('세액공제 검사', false, e.message); }
+      try { var qa = PC({ pay: 5000, ps: 600, irp: 300, tax: 50, lastPen: 135 }), qb = PC({ pay: '', ps: 600 }), qc = PC({ pay: 5000, ps: 0, irp: 0, isa: 3000, isaTo: 'ps' }), qd = PC({ birth: '1991-06-01', pay: 5000, ps: 600, ret: 0, start: 65, yrs: 20 });
+        var qg = [qa.back, qb.rate, qc.back, Math.round(qd.ptot * 10) / 10, qd.ovY].join(' ');
+        ck('🪙 세액공제 검수 반영 — 낼 세금 = 결정세액 + 작년 연금 공제 · 총급여 빈칸은 12%(⚠) · ISA 를 연금저축으로면 600+300 · 받는 해 나이 세율(65~69 5.5 · 70대 4.4 · 80~ 3.3)', qg === '148.5 12 148.5 792 0', qg); } catch (e) { ck('세액공제 검수 반영', false, e.message); }
       var er = window.__ERR || []; ck('화면 오류 0', er.length === 0, er.slice(0, 3).join(' | '));
       setTimeout(send, 80); }); }, function (e) { ck('길 자료(nav) 읽기', false, String(e)); send(); }); }, 3500);
     }

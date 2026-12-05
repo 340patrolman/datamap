@@ -17,7 +17,7 @@
   // 티북이 여는 주소 끝 tbk=… 이 있으면 통과·기억하고 주소에서 그 표시만 뗀다(복사한 주소로 새지 않게) · 코드는 평문으로 두지 않고 SHA-256 만 견준다 · 외부 통신 0
   (function () {
     var ok = false, H = location.hash || '', T = /[#&]tbk=796815f0c98a/;
-    try { var gv = localStorage.getItem('tg_map2d_gate'); ok = gv === '1' || gv === 'p'; if (gv === 'p') document.documentElement.classList.add('pilot'); } catch (e) {}
+    try { var gv = localStorage.getItem('tg_map2d_gate'); ok = gv === '1' || gv === 'p' || gv === 'g'; if (gv === 'p') document.documentElement.classList.add('pilot'); } catch (e) {}
     /* v2.367.0 지도 단독(소유자 2026-12-05 「지도만 링크·QR 을 받은 사람은 지도 안에서만 · 티북·게임·가르고와 연결되지 않게」) —
        이어 쓰는 기기(fam) = T-Book 이 연 주소(tbk)로 한 번이라도 들어왔거나 이 기기에서 T-Book 확인을 통과한 곳. 그 밖은 단독: 다른 앱으로 가는 단추·링크를 안 그리고, 남은 길도 여기서 막는다. */
     var fam = false; try { fam = localStorage.getItem('tg_map2d_fam') === '1' || localStorage.getItem('entry_gate_ok') === '1'; } catch (e) {}
@@ -29,6 +29,10 @@
     document.addEventListener('click', function (e) { var a = e.target && e.target.closest && e.target.closest('a[href]'); if (a && window.tgOut(a.getAttribute('href'))) { e.preventDefault(); e.stopPropagation(); } }, true);
     if (T.test(H)) { ok = true; try { localStorage.setItem('tg_map2d_gate', '1'); } catch (e) {}
       var h = H.replace(T, '').replace(/^&/, '#'); try { history.replaceState(null, '', location.pathname + location.search + (h.length > 1 ? (h.charAt(0) === '#' ? h : '#' + h) : '')); } catch (e) {} }
+    /* v2.368.0 일반 사용자 코드(gate 'g') — 기한이 지나면 다시 묻는다 · 기한은 data/guest.json(마지막으로 받은 값을 기기에 둔다) · 이어 쓰는 기기(fam)는 상관없다 */
+    window.tgGuest = { over: function (u, now) { return !/^\d{4}-\d\d-\d\d$/.test(u || '') || new Date((now || Date.now()) + 9 * 3600e3).toISOString().slice(0, 10) > u; },
+      ko: function (u) { var a = String(u || '').split('-'); return a.length === 3 ? a[0] + '년 ' + (+a[1]) + '월 ' + (+a[2]) + '일' : ''; } };
+    try { if (ok && !fam && localStorage.getItem('tg_map2d_gate') === 'g' && window.tgGuest.over(localStorage.getItem('tg_map2d_guest_until'))) ok = false; } catch (e) {}
     if (!ok) document.documentElement.classList.add('gated');
   })();
 </script>
@@ -1304,7 +1308,7 @@
 </style>
 </head>
 <body>
-<div id="m2dGate" role="dialog" aria-modal="true" aria-labelledby="m2dGateT"><form id="m2dGateF" autocomplete="off"><div style="font-size:34px">🗺</div><h1 id="m2dGateT">데이터 압축지도</h1><p>경찰 동료 · 시범 사용자용입니다.<br>받은 확인코드를 넣어 주십시오.</p><input id="m2dGateI" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="확인코드" placeholder="확인코드"><button type="submit">들어가기</button><p class="bad" id="m2dGateM" aria-live="polite"></p></form></div>
+<div id="m2dGate" role="dialog" aria-modal="true" aria-labelledby="m2dGateT"><form id="m2dGateF" autocomplete="off"><div style="font-size:34px">🗺</div><h1 id="m2dGateT">데이터 압축지도</h1><p>받은 확인코드를 넣어 주십시오.</p><input id="m2dGateI" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="확인코드" placeholder="확인코드"><button type="submit">들어가기</button><p class="bad" id="m2dGateM" aria-live="polite"></p><p id="m2dGateU" style="font-size:12px;opacity:.7"></p></form></div>
 <div id="m2dTop">
   <!-- v2.18.0 네이버·카카오 지도처럼 — 맨 위 찾기 칸 · 밤낮 · 레이어 단추 / 그 아래 날짜·시각·빠른 칩 한 줄(옆으로 민다) / 시각 칩을 누르면 시각 막대 -->
   <div class="row1">
@@ -1411,7 +1415,7 @@
 </div>
 <div id="m2dLoad">지도 자료를 읽는 중…</div>
 <script src="js/travel-time.js?v=5"></script>
-<script src="js/map2d.js?v=2.367.0"></script>
+<script src="js/map2d.js?v=2.368.0"></script>
 <script src="js/sim-ui.js?v=32" defer></script>
 <script src="js/sim-area.js?v=19" defer></script>
 <script src="js/sim-pick.js?v=1" defer></script>
@@ -1427,15 +1431,28 @@
 <script>
   (function () {   // 확인코드 관문 — 맞으면 이 기기에 기억(tg_map2d_gate) · 다음부터 안 묻는다
     var f = document.getElementById('m2dGateF'); if (!f) return;
-    var HX = { '3a1d43815df6e60d5f8673f05157b39f235d4893d17ecc36396bb1e3b047413b': '1', '2dff97fedb7a49ea16554e962a4ce9ddb6eb97990c29a860f1022bae2662e0dc': 'p', '58994a17bff45baf3c677c2096cbabea36962ae7a95f70e95e85a4ec898c5636': '1', '592334eb275db7680a74630cba3879fc115dfda4b13cdb1de435f96bcec9590f': '1', '1fe657b24d63039fe34a0ec609910b728afcd3acc9e5b4000629daf464b36511': '1' };   // 코드 둘(2026-10-06 소유자) — 경찰 동료용 · 시범 사용자용 · 평문은 어디에도 두지 않는다 · v2.282.0 경찰 동료용에 둘째 코드(T-Book v24.09 와 같게 · 2026-10-23 소유자 「권고대로」) + 한/영 안 바꾼 영문 자판 입력 둘(소문자로 맞춰 견줌)
+    var HX = { '44d0056c3d7850db37823fd2e0171f41fa5a1a2dc68af22715dac9c2c0eac777': 'g', '91ee06e8861f9f79ceb6cb20be644520b40c7962ab7700c6cce877e522832bae': 'g', '3a1d43815df6e60d5f8673f05157b39f235d4893d17ecc36396bb1e3b047413b': '1', '2dff97fedb7a49ea16554e962a4ce9ddb6eb97990c29a860f1022bae2662e0dc': 'p', '58994a17bff45baf3c677c2096cbabea36962ae7a95f70e95e85a4ec898c5636': '1', '592334eb275db7680a74630cba3879fc115dfda4b13cdb1de435f96bcec9590f': '1', '1fe657b24d63039fe34a0ec609910b728afcd3acc9e5b4000629daf464b36511': '1' };   // 코드 둘(2026-10-06 소유자) — 경찰 동료용 · 시범 사용자용 · 평문은 어디에도 두지 않는다 · v2.282.0 경찰 동료용에 둘째 코드(T-Book v24.09 와 같게 · 2026-10-23 소유자 「권고대로」) + 한/영 안 바꾼 영문 자판 입력 둘(소문자로 맞춰 견줌)
     if (document.documentElement.classList.contains('gated')) setTimeout(function () { try { document.getElementById('m2dGateI').focus(); } catch (e) {} }, 200);
     // 폰 자판은 비밀번호 칸에서 한글 조합을 막아 「ㄱㅛ34」처럼 낱자로 들어온다(2026-10-06 소유자 폰에서 안 들어가짐) → 일반 칸 + 낱자 모아 쓰기 + 빈칸 빼기
     var CH = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', JU = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
     function moa(t) { var o = '', i = 0; while (i < t.length) { var a = CH.indexOf(t.charAt(i)), b = JU.indexOf(t.charAt(i + 1)); if (a >= 0 && b >= 0) { o += String.fromCharCode(0xAC00 + (a * 21 + b) * 28); i += 2; } else { o += t.charAt(i); i++; } } return o; }
+    /* v2.368.0 일반 사용 기한 — 망에서 새로 받고, 못 받으면 기기에 둔 마지막 값 */
+    var G = window.tgGuest, KEY = 'tg_map2d_guest_until';
+    function last() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+    function until() { return fetch('data/guest.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var u = j && j.until; if (/^\d{4}-\d\d-\d\d$/.test(u || '')) { try { localStorage.setItem(KEY, u); } catch (e) {} return u; } return last(); }, last); }
+    G.apply = function (u) { var el = document.getElementById('m2dGateU'), D = document.documentElement, gv = ''; try { gv = localStorage.getItem('tg_map2d_gate') || ''; } catch (e) {}
+      if (el) el.textContent = u ? '일반 사용 기한 ' + G.ko(u) + '까지' : '';
+      if (gv !== 'g' || window.TG_FAM) return;
+      var M = document.getElementById('m2dGateM'), was = D.classList.contains('gated');
+      if (G.over(u)) { D.classList.add('gated'); M.textContent = '사용 기간이 끝났습니다. 링크를 준 분께 문의해 주십시오.'; }
+      else if (was) { D.classList.remove('gated'); M.textContent = ''; window.dispatchEvent(new Event('tggate')); window.dispatchEvent(new Event('resize')); } };
+    G.check = function () { return until().then(function (u) { G.apply(u); return u; }); };
+    G.check(); document.addEventListener('visibilitychange', function () { if (!document.hidden) G.check(); });
     f.addEventListener('submit', function (e) { e.preventDefault(); var raw = document.getElementById('m2dGateI').value || '', v = moa((raw.normalize ? raw.normalize('NFC') : raw).replace(/\s+/g, '')), M = document.getElementById('m2dGateM');
       if (!window.crypto || !crypto.subtle) { M.textContent = '이 브라우저에서는 확인할 수 없습니다(https 주소로 여십시오)'; return; }
       crypto.subtle.digest('SHA-256', new TextEncoder().encode(v.toLowerCase())).then(function (b) { var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
         if (!HX[h]) { M.textContent = '확인코드가 맞지 않습니다'; return; }
+        if (HX[h] === 'g' && !window.TG_FAM) { return until().then(function (u) { if (G.over(u)) { M.textContent = u ? '사용 기간이 끝났습니다. 링크를 준 분께 문의해 주십시오.' : '사용 기한을 확인하지 못했습니다. 통신이 되는 곳에서 다시 눌러 주십시오.'; return; } try { localStorage.setItem('tg_map2d_gate', 'g'); } catch (e3) {} document.documentElement.classList.remove('gated'); M.textContent = ''; window.dispatchEvent(new Event('tggate')); window.dispatchEvent(new Event('resize')); }); }
         try { localStorage.setItem('tg_map2d_gate', HX[h]); } catch (e2) {} if (HX[h] === 'p') document.documentElement.classList.add('pilot'); document.documentElement.classList.remove('gated'); M.textContent = ''; window.dispatchEvent(new Event('tggate')); window.dispatchEvent(new Event('resize')); }); });
   })();
 </script>

@@ -1,6 +1,6 @@
 {
  "schema": "tg-ai-catalog/1",
- "built": "2026-11-30",
+ "built": "2026-12-05",
  "guide": "https://340patrolman.github.io/datamap/data/ai.json",
  "fields": "files[{file, url, bytes, schema, date(만든 날·기준 해), source, fields(칸 설명), note, about{그 밖 설명 글}, top{맨 위 열쇠: {개수} 또는 [개수]}, sample{큰 묶음의 첫 항목 — 꼴 보기}, shape(칸 설명이 없는 파일의 꼴 — 저절로 적은 것: 열쇠·값 종류·보기)}]",
  "files": [
@@ -1134,6 +1134,16 @@
    }
   },
   {
+   "file": "guest.json",
+   "url": "https://340patrolman.github.io/datamap/data/guest.json",
+   "bytes": 302,
+   "top": {},
+   "about": {
+    "about": "일반 사용자용 확인코드의 사용 기한(그날 밤 12시까지 · 한국 시각). 연장·조기 마감은 until 만 바꿔 올리면 이미 들어온 기기에도 적용된다. 코드 자체는 여기에도 어디에도 평문으로 두지 않는다."
+   },
+   "shape": "{}"
+  },
+  {
    "file": "guide.json",
    "url": "https://340patrolman.github.io/datamap/data/guide.json",
    "bytes": 345860,
@@ -1494,9 +1504,9 @@
   {
    "file": "live-seocho.json",
    "url": "https://340patrolman.github.io/datamap/data/live-seocho.json",
-   "bytes": 1012567,
+   "bytes": 1021281,
    "schema": "tg-live/1",
-   "date": "2026-11-30 07:50",
+   "date": "2026-12-05 09:40",
    "source": "서울 열린데이터광장 「서울시 실시간 도시데이터」(OA-21285) · 장소 영역 「서울시 주요 121장소 영역」(OA-21778) — 받은 시각의 한 장(지도는 통신 0 · 다시 받으려면 tools/flow-bake.py live)",
    "note": "인구는 통신사 기지국 추정 범위 · 카드 결제는 신한카드 표본(최근 10분 · 장소 안 가맹점) · 도로 소통은 TOPIS 링크 속도. 예측(fcst)은 받은 시각부터 12시간.",
    "top": {
@@ -1627,7 +1637,7 @@
    "url": "https://340patrolman.github.io/datamap/data/ltrade-progress.json",
    "bytes": 840,
    "schema": "tg-ltrade-progress/1",
-   "date": "2026-11-30",
+   "date": "2026-12-05",
    "source": "국토교통부 토지 매매·공장 및 창고 등 매매 실거래가(공공데이터포털) — 받는 진행표",
    "fields": "sido = {시도 코드: [구 수, 토지 다 받은 구, 공장창고 다 받은 구, 권역 저장소에 올렸나 1|0]}",
    "note": "하루 호출 한도 때문에 날마다 이어 받는다 · 차례 = order · 덜 받은 구는 지도에서 「아직 받지 않았습니다」",
@@ -4640,18 +4650,18 @@
   {
    "file": "utic-ims.json",
    "url": "https://340patrolman.github.io/datamap/data/utic-ims.json",
-   "bytes": 27202,
+   "bytes": 41322,
    "schema": "tg-utic-ims/1",
-   "date": "2026-11-30 07:51",
+   "date": "2026-12-05 09:40",
    "source": "경찰청 도시교통정보센터(UTIC) 개방데이터 — 돌발정보(www.utic.go.kr/guide/imsOpenData.do · 인증키·등록 IP 로 받음) · 시내 도로의 사고·공사·행사·통제 등",
    "fields": "items[[id, kind 갈래(제목 글머리), lon, lat, title 제목(200자까지), road 도로 이름, start 시작, end 끝(예정), upd 고친 때, addr 지번 주소, tc 유형 코드, gc 등급 코드, rc 지역 코드, sc 출처 코드, lane]] · 때 = YYYY-MM-DD HH:MM · 고친 때가 새 것부터",
    "note": "실시간이 아니다 — made 시각에 이 PC 가 받아 구운 한 장이다(PC 가 꺼져 있으면 낡는다 · 끝 시각 end 가 지난 것은 이미 풀렸을 수 있다) · 자치단체 사정에 따라 일부 지역은 비어 있을 수 있다(UTIC 안내) · 코드 칸(tc·gc·rc·sc)은 UTIC 원문 값 그대로다 — 뜻은 UTIC 「개방데이터 세부내용」 문서에 있다(여기에 지어 적지 않았다) · 갈래(kind)는 제목 맨 앞 [ ] 안 글",
    "top": {
     "note": "[4]",
-    "items": "[71]"
+    "items": "[106]"
    },
    "sample": {
-    "items[0]": "[\"L90176521989\", \"사고\", 127.125045, 37.469688, \"[사고] 서울외곽순환고속도로 송파IC 에서 성남TG 방향 차로 차량사고 [차량사고] 수도권 제1순환고속도로 (일산방향) 송파IC → 성남T/G 갓길 통제 , 차량 사고\", \"서울외곽순환고속도로\", \"2026-11-30 07:15\", \"2026-11-30 07:55\", \"2026-11-30 07:50\", \"서울 송파구 장지동 697-13\", \"1 …(전문은 파일에)",
+    "items[0]": "[\"L93176713085\", \"공사\", 126.898834, 35.189985, \"[공사] 설죽로 오치동85010 에서 매곡동85010 방향 1차로 도로공사 도로공사 주의운전\", \"설죽로\", \"2026-12-05 09:32\", \"2026-12-05 18:00\", \"2026-12-05 09:33\", \"전남광주통합특별시 북구 매곡동 4-9\", \"2\", \"A0402\", \"31\", \"P000\", \"1차로\"]",
     "note[0]": "실시간이 아니다 — made 시각에 이 PC 가 받아 구운 한 장이다(PC 가 꺼져 있으면 낡는다 · 끝 시각 end 가 지난 것은 이미 풀렸을 수 있다)"
    }
   },

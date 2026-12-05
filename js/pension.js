@@ -8,7 +8,7 @@
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var KEY = 'tgPen1', BASE = '2026-12-05';
-  var DEF = { birth: '', pay: 5000, onlyWage: 1, gross: '', tax: '', lastPen: 0, ps: 600, irp: 0, isa: 0, isaTo: 'irp', done: 0, ret: 3, start: 55, yrs: 20, early: 0, quit: 5, gov: 1, step: 0, job: 'gen', m0: 10, mInc: 5, promo: '3,3,3,3', svc: 0, retAge: 60, pub: 'nps', pubAge: '', mpay: '', xps: 0, xirp: 300, cA: 600, cN: 5, aT: '' };
+  var DEF = { birth: '', pay: 5000, onlyWage: 1, gross: '', tax: '', lastPen: 0, ps: 600, irp: 0, isa: 0, isaTo: 'irp', done: 0, ret: 3, start: 55, yrs: 20, early: 0, quit: 5, gov: 1, step: 0, job: 'gen', m0: 10, mInc: 5, promo: '3,3,3,3', svc: 0, retAge: 60, pub: 'nps', pubAge: '', mpay: '', xps: 0, xirp: 300, cA: 600, cN: 5, aT: '', gM: 50, gY: '', gP: 'sp', gR: 5, gK: 4, gC: '' };
   var PROMO = { gen: '3,3,3,3', police: '4,5,6.5,8' };
   var RANK = ['순경', '경장', '경사', '경위', '경감'];
   /* 나이대별로 알아 둘 것 — 모두 법령 원문으로 확인한 것만(지식베이스/연금계좌_조건_20261205.md) · 권유가 아니라 규칙 */
@@ -154,7 +154,7 @@
       P + ' .inp{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding-right:12px}' + P + ' .inp:focus-within{border-color:var(--acc)}' + P + ' .inp input{flex:1 1 0;min-width:0;border:0;background:none;padding:11px 6px 11px 12px;font-size:19px;text-align:right;outline:0;font-variant-numeric:tabular-nums}' + P + ' .inp span{color:var(--ink2);font-size:15px}' +
       P + ' select{width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:11px 10px;min-height:48px}' + P + ' .hint{font-size:13.5px;color:var(--ink2);margin-top:4px}' +
       P + ' .chk{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15.5px;min-height:44px}' + P + ' .chk input{width:22px;height:22px;accent-color:var(--acc);flex:0 0 auto}' +
-      P + ' .btn{display:block;width:100%;background:var(--acc);color:var(--acc-ink);border:0;border-radius:12px;padding:13px 16px;font-weight:700;min-height:50px;cursor:pointer}' + P + ' .pbr{display:block;width:100%;background:var(--card);color:var(--acc);border:1.5px solid var(--acc);border-radius:12px;padding:11px 14px;font-weight:700;min-height:46px;margin:8px 0;cursor:pointer}' +
+      P + ' .btn{display:block;width:100%;background:var(--acc);color:var(--acc-ink);border:0;border-radius:12px;padding:13px 16px;font-weight:700;min-height:50px;cursor:pointer}' + P + ' .chs{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}' + P + ' .ch{min-height:40px;padding:6px 10px;font-size:14px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}' + P + ' .ch[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}' + P + ' .pbr{display:block;width:100%;background:var(--card);color:var(--acc);border:1.5px solid var(--acc);border-radius:12px;padding:11px 14px;font-weight:700;min-height:46px;margin:8px 0;cursor:pointer}' +
       P + ' .foot{flex:0 0 auto;background:var(--bg);padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}' + P + ' .foot .btn{max-width:720px;margin:0 auto}' + P + ' .foot p{margin:6px auto 0;max-width:720px;text-align:center;font-size:12.5px;color:var(--ink2)}' +
       P + ' .s{font-size:13px;color:var(--ink2)}' + P + ' .nt{font-size:14.5px;margin:6px 0}' + P + ' .ok{color:var(--ok)}' + P + ' .no{color:var(--warn)}' +
       P + ' table{width:100%;border-collapse:collapse;font-size:14.5px}' + P + ' td{padding:8px 2px;border-top:1px solid var(--line);vertical-align:top}' + P + ' tr:first-child td{border-top:0}' + P + ' td.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}' +
@@ -347,12 +347,51 @@
       '<div class="s">연금저축 · IRP 는 공제 한도(600 · 900) 안 · 낼 세금 안에서만 공제 · 55세 넘어 연금으로 받을 때 · ISA 는 한도(한 해 2천 · 총 1억) 안일 때 · <b>어느 상품을 권하는 것이 아님 — 판단은 본인</b></div>';
     return h; }
 
+  /* 🎯 고르기 — 2026-12-05 소유자 「간결하게 선택 · 정년까지 넣을 수 있는 금액 · 경찰공제회와 많이 고르는 넷 중 하나를 수익률로 비교 · 은퇴 때 나에게 남는 돈 · 13.2% 가 해마다 더해지고 복리가 되는 구조」
+     연금계좌: 해마다 넣은 돈(연금저축 + IRP 합 900 까지)의 공제율만큼 다음 해 돌려받아 다시 넣음 · 굴리는 동안 세금 0 · 받을 때 한 해 1,500만 이하로 나눠 5.5%(70세 전 세율 · 한 세율로 어림) · 마지막 해 돌려받는 돈은 현금
+     일반 계좌: 같은 상품(국내 상장)을 팔 때 이익에 15.4% 한 번(배당마다 떼는 것은 안 셈 — 실제는 조금 더 적음)
+     직장공제회: 소득세법 §63(초과반환금 − 40% − 납입연수 공제(30 · 150+50 · 400+80 · 1,200+120) → 연수로 나눠 §55① 기본세율 → 연수를 곱함) · 지방세 10% · 연 복리 가정
+     공제회 이율은 앱이 모름 — 공제회 공지로 고르게 함(고른 값은 가정) · 상품 수익률도 가정 · 권유 아님 */
+  var PIK = { tdf: 'TDF', sp: '미국 S&amp;P500', div: '미국 배당', nq: '나스닥100' };
+  var BR55 = [[1400, 0.06, 0, 0], [5000, 0.15, 84, 1400], [8800, 0.24, 624, 5000], [15000, 0.35, 1536, 8800], [30000, 0.38, 3706, 15000], [50000, 0.40, 9406, 30000], [100000, 0.42, 17406, 50000], [Infinity, 0.45, 38406, 100000]];
+  function tax55(x) { if (x <= 0) return 0; for (var i = 0; i < BR55.length; i++) if (x <= BR55[i][0]) return BR55[i][2] + (x - BR55[i][3]) * BR55[i][1]; return 0; }
+  function ded63(N) { return N <= 5 ? 30 * N : N <= 10 ? 150 + 50 * (N - 5) : N <= 20 ? 400 + 80 * (N - 10) : 1200 + 120 * (N - 20); }
+  function pkPen(A, Y, r, c, room) { var B = 0, rf = 0, tf = 0, mine = 0;
+    var r1 = null; for (var i = 0; i < Y; i++) { var D = A + rf, cr = Math.min(D, 900), crd = room == null ? cr : Math.min(cr, Math.max(0, room) / (c / 1.1)); tf += D - crd; rf = crd * c; if (r1 == null) r1 = rf; B = B * (1 + r) + D; mine += A; }
+    var tx = Math.max(0, B - tf) * 0.055; return { F: B, tx: tx, last: rf, r1: r1 || 0, net: B - tx + rf, mine: mine, yrs: Math.max(1, Math.ceil((B - tf) / 1500)) }; }
+  function pkGen(A, Y, r) { var F = 0; for (var i = 0; i < Y; i++) F = F * (1 + r) + A; var tx = Math.max(0, F - A * Y) * 0.154; return { F: F, tx: tx, net: F - tx }; }
+  function pkKyo(A, Y, rk) { var F = 0; for (var i = 0; i < Y; i++) F = F * (1 + rk) + A; var E = Math.max(0, F - A * Y), tx = tax55(Math.max(0, E * 0.6 - ded63(Y)) / Y) * Y * 1.1; return { F: F, tx: tx, net: F - tx }; }
+  function pkChips(k, L, cur) { return '<div class="chs">' + L.map(function (q) { return '<button class="ch" data-ch="' + k + ':' + q[0] + '"' + (String(cur) === String(q[0]) ? ' aria-pressed="true"' : '') + '>' + q[1] + '</button>'; }).join('') + '</div>'; }
+  function pickHtml(R) {
+    var M = n(V.gM, 50), A = M * 12, rk = n(V.gK, 4) / 100, r = n(V.gR, 5) / 100, cs = V.gC === '' || V.gC == null ? (R.rate === 15 ? 16.5 : 13.2) : n(V.gC, 13.2), c = cs / 100;
+    var auto = R.age0 != null ? Math.round(n(V.retAge, 60)) - R.age0 : null, Y = V.gY === '' || V.gY == null ? (auto != null && auto >= 1 ? auto : 25) : n(V.gY, 25), pk = PIK[V.gP] ? V.gP : 'sp';
+    var p = pkPen(A, Y, r, c, R.room), g = pkGen(A, Y, r), k = pkKyo(A, Y, rk), mx = Math.max(p.net, g.net, k.net, 1);
+    var lo = -0.2, hi = 0.4, beAll = pkPen(A, Y, lo, c, R.room).net >= k.net; if (beAll || pkPen(A, Y, hi, c, R.room).net < k.net) lo = hi = NaN; else for (var it = 0; it < 60; it++) { var md = (lo + hi) / 2; if (pkPen(A, Y, md, c, R.room).net >= k.net) hi = md; else lo = md; }
+    var c1 = p.r1, ce = c1 / A, gap = p.net - k.net;
+    var h = '<div class="card"><h4>🎯 고르면 바로 — 은퇴 때 나에게 남는 돈</h4>' +
+      '<h5>한 달에 넣을 돈</h5>' + pkChips('gM', [[10, '10만'], [25, '25만'], [50, '50만'], [75, '75만']], M) +
+      '<h5>넣는 기간</h5>' + pkChips('gY', [['', auto != null && auto >= 1 ? '정년까지 ' + auto + '년' : '25년'], [10, '10년'], [20, '20년'], [30, '30년']], V.gY == null ? '' : V.gY) +
+      '<h5>연금계좌에 담을 것 · 수익률(가정 — 상품 이름이 숫자를 바꾸지는 않음)</h5>' + pkChips('gP', [['tdf', 'TDF'], ['sp', 'S&amp;P500'], ['div', '미국 배당'], ['nq', '나스닥100']], pk) + pkChips('gR', [[3, '연 3%'], [5, '연 5%'], [7, '연 7%']], n(V.gR, 5)) +
+      '<h5>경찰공제회 이율 — 공제회 공지 이율로 고르세요</h5>' + pkChips('gK', [[3, '3%'], [4, '4%'], [5, '5%'], [6, '6%']], n(V.gK, 4)) +
+      '<h5>내 공제율</h5>' + pkChips('gC', [[13.2, '13.2%'], [16.5, '16.5%']], cs) + '</div>';
+    h += '<div class="card"><h4>💰 ' + Y + '년 · 한 달 ' + M + '만 · 내 돈 ' + man(A * Y) + '</h4><div class="s">' + PIK[pk] + ' 연 ' + pct(r) + '(가정) — 연금계좌 · 일반 계좌에 같은 것 · 공제회 ' + pct(rk) + '</div>' +
+      bar2('연금계좌', p.net, mx) + bar2('일반 계좌', g.net, mx, 'b2') + bar2('공제회', k.net, mx, 'b3') +
+      '<div class="nt"><b class="' + (gap >= 0 ? 'ok' : 'no') + '">' + (gap >= 0 ? '연금계좌가 공제회보다 +' + man(gap) + ' 더 남음' : '공제회가 연금계좌보다 +' + man(-gap) + ' 더 남음') + '</b> <span class="s">(' + PIK[pk] + ' 연 ' + pct(r) + ' 가정)</span></div>' +
+      (beAll ? '<div class="nt">⚖ 이 기간이면 <b>수익률과 상관없이</b>(연 −20%까지 봄) 연금계좌가 더 남음 — 돌려받는 돈이 큼</div>' : isFinite(hi) ? '<div class="nt">⚖ 갈림길: 담은 상품이 ' + (hi >= 0 ? '<b>연 ' + pct(hi) + ' 넘게</b> 벌면' : '손해가 <b>연 ' + pct(-hi) + '보다 작으면</b>') + ' 공제회(' + pct(rk) + ')보다 많이 남음</div>' : '<div class="nt">⚖ 이 조건이면 연 40%를 벌어도 공제회가 더 남음</div>') +
+      (Y < 5 ? '<div class="nt"><span class="no">⚠</span> ' + Y + '년이면 가입 5년이 안 됨 — 연금으로 받으려면 5년이 지날 때까지 둬야 함(그 전에 빼면 16.5%) · 이미 5년 넘은 계좌가 있으면 이 비교대로</div>' : '') +
+      '<div class="s">연금계좌 = 받을 때 세금 ' + man(p.tx) + '(5.5% · 한 해 1,500만 이하로 ' + p.yrs + '년 넘게 나눠 받는다고 봄) · 마지막 해 돌려받는 ' + man(p.last) + ' 포함 · 일반 계좌 세금 ' + man(g.tx) + '(15.4% · 한 해 금융소득 2천만 넘으면 종합과세라 실제는 더 적게 남음) · 공제회 세금 ' + man(k.tx) + '(§63 · 이익의 40% · 연수 공제 뒤 연수로 나눠 셈)</div></div>';
+    h += '<div class="card tip"><h4>🔁 ' + cs + '%가 해마다 붙는 구조</h4><div class="nt">① 한 해 ' + man(A) + ' 넣음 → 다음 해 초 <b>' + man(c1) + '</b> 돌려받음(' + (A > 900 ? '900까지의 ' : '') + cs + '%' + (R.room != null && c1 < Math.min(A, 900) * c - 0.05 ? ' · 낼 세금 ' + man(R.room) + '까지만' : '') + ')</div>' +
+      (c1 > 0.05 ? '<div class="nt">② 돌려받은 돈을 다시 넣음 → 내 돈 ' + man(A - c1) + '으로 ' + man(A) + '을 굴리는 셈 = <b>출발부터 +' + pct(ce / (1 - ce)) + '</b></div>' : '<div class="nt"><span class="no">⚠</span> 낼 세금이 없어 돌려받는 돈 없음 — 이 구조가 안 생김</div>') +
+      '<div class="nt">③ 굴리는 동안 세금 0 → 이익이 통째로 다시 불어남(복리) · ' + Y + '년 동안 해마다 ①②③</div>' +
+      '<div class="nt">④ 55세 넘어 연금으로 받을 때 한 번 3.3~5.5%</div>' +
+      '<div class="s"><span class="no">⚠</span> 55세 전에 빼면 공제받은 돈 · 이익에 16.5% · 공제는 연금저축 + IRP 합 900까지(넘는 돈은 공제회 · ISA 쪽) · 상품 값은 오르내림(손해 날 수 있음) · 공제회 이율은 공제회가 정함(연 복리로 가정) · 낼 세금이 있어야 돌려받음 · 공제회 대여 같은 다른 혜택은 안 셈 · 상품 이름은 담을 것의 예(미국 배당은 국내 상장 ETF) · <b>권유 아님 — 판단은 본인</b></div></div>';
+    return h; }
   /* 👀 한눈에 — 2026-12-05 소유자 「TDF · 미국 S&P500 · SCHD · 경찰공제회 · 공무원공제회 비교 · 왜 연금저축인지 간결하게 쉽고 확실하게 · 비교와 결론 식으로 · 지금은 너무 길어 지친다」
      법령 원문(국가법령정보 2026-12-05): 소득세법 §59의3(공제 12·15% · 600 · 900) · §129(이자·배당 14% · 연금 3~5%) · §16①10 · §63(직장공제회 초과반환금 — 40% 공제 + 납입연수 공제 뒤 연수로 나눠 기본세율 · §14 분리과세) · §94①3다 · §104①12나(외국 상장 주식 20%) · §118의7(국외자산 연 250만 공제)
      미국 배당 원천징수 15% 는 한미 조세조약 세율 — 원문 미대조 · 상품 이름은 소유자가 든 예시일 뿐 권유가 아님 */
   function glanceHtml(R) { var r = Math.max(-0.5, n(V.ret, 3) / 100), N = R.ny != null && R.ny >= 1 ? R.ny : 25, k = 0; for (var i = 0; i < N; i++) k += Math.pow(1 + r, N - 1 - i);
     var A = 600, F = A * k, c = A * R.rate / 100; if (R.room != null) c = Math.min(c, Math.max(0, R.room)); var back = c * 1.1 * N, gen = F - Math.max(0, F - A * N) * 0.154, pen = F + back - F * 0.055, yr15 = Math.max(1, Math.ceil(F / 1500));
-    var h = '<div class="card total"><p>결론 — 같은 걸 사도 <b>어느 통장에서</b> 사느냐로 세금이 갈립니다</p><strong>연금저축 · IRP</strong>' +
+    var h = pickHtml(R) + '<details class="gmore"><summary>더 보기 — 통장 비교 · 숫자 · 이유</summary><div class="card total"><p>결론 — 같은 걸 사도 <b>어느 통장에서</b> 사느냐로 세금이 갈립니다</p><strong>연금저축 · IRP</strong>' +
       '<div class="t3"><div><span>넣을 때 돌려받음</span><b>' + (R.rate * 1.1).toFixed(1) + '%</b></div><div><span>굴릴 때 세금</span><b>0</b></div><div><span>받을 때 세금</span><b>3.3~5.5%</b></div></div></div>';
     h += '<div class="card"><h4>💡 TDF · S&amp;P500 은 「통장」이 아니라 「담는 것」</h4><div class="nt">TDF · 미국 S&amp;P500 ETF(국내 상장) · 배당 ETF 는 <b>연금저축 · IRP 안에 담아 살 수 있음</b> — 그러면 위 세 가지 혜택을 같이 받음 · 같은 상품을 일반 계좌에서 사면 혜택 없음</div></div>';
     /* 비교 — 행마다 이름 줄 + 세 칸 */
@@ -378,7 +417,7 @@
       '<div class="s">월 75만(한 해 900)이 공제 끝 — 연금저축 600 + IRP 300 · 낼 세금(결정세액)만큼만 돌려받음 · 종합소득이 있으면 4,500만 기준</div></div>';
     /* 왜 */
     h += '<div class="card tip"><h4>✅ 해야 하는 이유 셋</h4><div class="nt">① 넣자마자 <b>' + (R.rate * 1.1).toFixed(1) + '%</b> — 수익률과 상관없이 확정</div><div class="nt">② 굴리는 동안 세금이 없어 복리가 그대로 붙음 — 일반 계좌는 이익마다 15.4%</div><div class="nt">③ 세금을 <b>소득이 낮은 노후(3.3~5.5%)</b>로 미룸</div>' +
-      '<div class="nt"><span class="no">⚠</span> 55세 전에 빼면 공제받은 돈 · 이익에 16.5% · IRP 는 사유가 있어야 뺌 — 곧 쓸 돈은 ISA · 일반 계좌 쪽</div><button class="pbr" data-go="1">내 숫자로 자세히 보기 →</button></div>';
+      '<div class="nt"><span class="no">⚠</span> 55세 전에 빼면 공제받은 돈 · 이익에 16.5% · IRP 는 사유가 있어야 뺌 — 곧 쓸 돈은 ISA · 일반 계좌 쪽</div><button class="pbr" data-go="1">내 숫자로 자세히 보기 →</button></div></details>';
     return h; }
 
   function card(t, body) { return body ? '<div class="card">' + (t ? '<h4>' + t + '</h4>' : '') + body + '</div>' : ''; }
@@ -444,6 +483,7 @@
       if (e.target.closest('[data-next]')) { go(pg < PG.length - 1 ? pg + 1 : 0); return; }
       var sv = e.target.closest('svg.pch'); if (sv && LR) { var rc = sv.getBoundingClientRect(), xx = (e.clientX - rc.left) / rc.width * CW; pinfo(Math.round((xx - CL) / (CW - CL - CR9) * (LR.BAL.length - 1))); return; }
       if (e.target.closest('[data-apply]')) { var aT0 = aTv(), al = alloc(calc(V), aT0); V.aT = String(aT0); [['ps', al.ps], ['irp', al.irp]].forEach(function (q) { V[q[0]] = String(Math.floor(q[1] + 1e-9)); var f = el.querySelector('[data-k="' + q[0] + '"]'), m = el.querySelector('[data-man="' + q[0] + '"]'); if (f) f.value = V[q[0]]; if (m) m.textContent = +V[q[0]] ? '= ' + man(+V[q[0]]) : ''; }); save(); out(); return; }
+      var chb = e.target.closest('[data-ch]'); if (chb) { var kv = chb.getAttribute('data-ch').split(':'); V[kv[0]] = kv[1]; save(); out(); return; }
       var pb = e.target.closest('.pbr'); if (pb) { [['start', pb.getAttribute('data-st')], ['yrs', pb.getAttribute('data-yrs')]].forEach(function (q) { V[q[0]] = q[1]; var f = el.querySelector('[data-k="' + q[0] + '"]'); if (f) f.value = q[1]; }); save(); out(); return; }
       if (e.target.closest('.x')) el.classList.remove('on'); });
     function upd(e) { var t = e.target, k = t.getAttribute && t.getAttribute('data-k'); if (!k) return;

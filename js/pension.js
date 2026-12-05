@@ -8,7 +8,7 @@
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var KEY = 'tgPen1', BASE = '2026-12-05';
-  var DEF = { birth: '', pay: 5000, onlyWage: 1, gross: '', tax: '', lastPen: 0, ps: 600, irp: 0, isa: 0, isaTo: 'irp', done: 0, ret: 3, start: 55, yrs: 20, early: 0, quit: 5, gov: 1, step: 0, job: 'gen', m0: 10, mInc: 5, promo: '3,3,3,3', svc: 0, retAge: 60, pub: 'nps', pubAge: '', mpay: '', xps: 0, xirp: 300, cA: 600, cN: 5, aT: '', gM: 50, gY: '', gP: 'sp', gR: 5, gK: 4, gC: '' };
+  var DEF = { birth: '', pay: 5000, onlyWage: 1, gross: '', tax: '', lastPen: 0, ps: 600, irp: 0, isa: 0, isaTo: 'irp', done: 0, ret: 3, start: 55, yrs: 20, early: 0, quit: 5, gov: 1, step: 0, job: 'gen', m0: 10, mInc: 5, promo: '3,3,3,3', svc: 0, retAge: 60, pub: 'nps', pubAge: '', mpay: '', xps: 0, xirp: 300, cA: 600, cN: 5, aT: '', gM: 50, gY: '', gP: 'sp', gR: 5, gK: 5.3, gC: '' };
   var PROMO = { gen: '3,3,3,3', police: '4,5,6.5,8' };
   var RANK = ['순경', '경장', '경사', '경위', '경감'];
   /* 나이대별로 알아 둘 것 — 모두 법령 원문으로 확인한 것만(지식베이스/연금계좌_조건_20261205.md) · 권유가 아니라 규칙 */
@@ -356,11 +356,12 @@
   var BR55 = [[1400, 0.06, 0, 0], [5000, 0.15, 84, 1400], [8800, 0.24, 624, 5000], [15000, 0.35, 1536, 8800], [30000, 0.38, 3706, 15000], [50000, 0.40, 9406, 30000], [100000, 0.42, 17406, 50000], [Infinity, 0.45, 38406, 100000]];
   function tax55(x) { if (x <= 0) return 0; for (var i = 0; i < BR55.length; i++) if (x <= BR55[i][0]) return BR55[i][2] + (x - BR55[i][3]) * BR55[i][1]; return 0; }
   function ded63(N) { return N <= 5 ? 30 * N : N <= 10 ? 150 + 50 * (N - 5) : N <= 20 ? 400 + 80 * (N - 10) : 1200 + 120 * (N - 20); }
-  function pkPen(A, Y, r, c, room) { var B = 0, rf = 0, tf = 0, mine = 0;
-    var r1 = null; for (var i = 0; i < Y; i++) { var D = A + rf, cr = Math.min(D, 900), crd = room == null ? cr : Math.min(cr, Math.max(0, room) / (c / 1.1)); tf += D - crd; rf = crd * c; if (r1 == null) r1 = rf; B = B * (1 + r) + D; mine += A; }
+  function pkMf(r) { var f = 0; for (var j = 0; j < 12; j++) f += Math.pow(1 + r, j / 12); return f / 12; }
+  function pkPen(A, Y, r, c, room) { var mf = pkMf(r); var B = 0, rf = 0, tf = 0, mine = 0;
+    var r1 = null; for (var i = 0; i < Y; i++) { var D = A + rf, cr = Math.min(D, 900), crd = room == null ? cr : Math.min(cr, Math.max(0, room) / (c / 1.1)); tf += D - crd; rf = crd * c; if (r1 == null) r1 = rf; B = (B + D - A) * (1 + r) + A * mf; mine += A; }
     var tx = Math.max(0, B - tf) * 0.055; return { F: B, tx: tx, last: rf, r1: r1 || 0, net: B - tx + rf, mine: mine, yrs: Math.max(1, Math.ceil((B - tf) / 1500)) }; }
-  function pkGen(A, Y, r) { var F = 0; for (var i = 0; i < Y; i++) F = F * (1 + r) + A; var tx = Math.max(0, F - A * Y) * 0.154; return { F: F, tx: tx, net: F - tx }; }
-  function pkKyo(A, Y, rk) { var F = 0; for (var i = 0; i < Y; i++) F = F * (1 + rk) + A; var E = Math.max(0, F - A * Y), tx = tax55(Math.max(0, E * 0.6 - ded63(Y)) / Y) * Y * 1.1; return { F: F, tx: tx, net: F - tx }; }
+  function pkGen(A, Y, r) { var F = 0, mf = pkMf(r); for (var i = 0; i < Y; i++) F = F * (1 + r) + A * mf; var tx = Math.max(0, F - A * Y) * 0.154; return { F: F, tx: tx, net: F - tx }; }
+  function pkKyo(A, Y, rk) { var F = 0, mf = pkMf(rk); for (var i = 0; i < Y; i++) F = F * (1 + rk) + A * mf; var E = Math.max(0, F - A * Y), tx = tax55(Math.max(0, E * 0.6 - ded63(Y)) / Y) * Y * 1.1; return { F: F, tx: tx, net: F - tx }; }
   function pkChips(k, L, cur) { return '<div class="chs">' + L.map(function (q) { return '<button class="ch" data-ch="' + k + ':' + q[0] + '"' + (String(cur) === String(q[0]) ? ' aria-pressed="true"' : '') + '>' + q[1] + '</button>'; }).join('') + '</div>'; }
   /* 🙆🙅 한 장 — 2026-12-05 소유자 「이걸 해야 할 이유 = 결과가 확 와닿게 · 나열 말고 · 한 달 얼마 넣으면 은퇴 때 얼마 · 공제회나 가장 좋다는 것과 해마다 · 한 장으로 한 사람과 안 한 사람의 차이」
      안 한 사람 = 같은 돈을 공제회 · 일반 계좌 중 더 많이 남는 쪽에 넣은 사람 · 해마다 값 = 그해에 끝낸다면 세금 뺀 뒤 남는 돈(같은 셈 pkPen · pkGen · pkKyo) */
@@ -368,7 +369,7 @@
   function pkInfo(t) { var S = PKS, el = $('m2dPkI'); if (!S || !el) return; t = Math.max(1, Math.min(S.Y, t)); var d = S.P[t] - S.K[t];
     el.innerHTML = '<b>' + t + '년 뒤' + (S.a0 != null ? '(' + (S.a0 + t) + '세)' : '') + '</b> · 내 돈 ' + man(S.A * t) + ' → 한 사람 <b>' + man(S.P[t]) + '</b> · 안 한 사람 ' + man(S.K[t]) + ' · <b class="' + (d >= 0 ? 'ok' : 'no') + '">' + (d >= 0 ? '+' : '−') + man(Math.abs(d)) + '</b>'; }
   function pickHtml(R) {
-    var M = n(V.gM, 50), A = M * 12, rk = n(V.gK, 4) / 100, r = n(V.gR, 5) / 100, cs = V.gC === '' || V.gC == null ? (R.rate === 15 ? 16.5 : 13.2) : n(V.gC, 13.2), c = cs / 100;
+    var M = n(V.gM, 50), A = M * 12, rk = n(V.gK, 5.3) / 100, r = n(V.gR, 5) / 100, cs = V.gC === '' || V.gC == null ? (R.rate === 15 ? 16.5 : 13.2) : n(V.gC, 13.2), c = cs / 100;
     var auto = R.age0 != null ? Math.round(n(V.retAge, 60)) - R.age0 : null, Y = V.gY === '' || V.gY == null ? (auto != null && auto >= 1 ? auto : 25) : n(V.gY, 25), pk = PIK[V.gP] ? V.gP : 'sp', a0 = V.gY === '' || V.gY == null ? (auto != null && auto >= 1 ? R.age0 : null) : R.age0;
     var p = pkPen(A, Y, r, c, R.room), g = pkGen(A, Y, r), k = pkKyo(A, Y, rk), useK = k.net >= g.net, alt = useK ? k : g, altN = useK ? '경찰공제회 ' + pct(rk) : '일반 계좌 ' + PIK[pk];
     var P = [0], K = [0], O = [0]; for (var t = 1; t <= Y; t++) { P.push(pkPen(A, t, r, c, R.room).net); var kt = pkKyo(A, t, rk).net, gt = pkGen(A, t, r).net; K.push(useK ? kt : gt); O.push(useK ? gt : kt); }
@@ -402,9 +403,9 @@
       '<h5>한 달에 넣을 돈</h5>' + pkChips('gM', [[10, '10만'], [25, '25만'], [50, '50만'], [75, '75만']], M) +
       '<h5>넣는 기간</h5>' + pkChips('gY', [['', auto != null && auto >= 1 ? '정년까지 ' + auto + '년' : '25년'], [10, '10년'], [20, '20년'], [30, '30년']], V.gY == null ? '' : V.gY) +
       '<h5>담을 것 · 수익률(가정 — 상품 이름이 숫자를 바꾸지는 않음)</h5>' + pkChips('gP', [['tdf', 'TDF'], ['sp', 'S&amp;P500'], ['div', '미국 배당'], ['nq', '나스닥100']], pk) + pkChips('gR', [[3, '연 3%'], [5, '연 5%'], [7, '연 7%']], n(V.gR, 5)) +
-      '<h5>경찰공제회 이율 — 공제회 공지 이율로 고르세요</h5>' + pkChips('gK', [[3, '3%'], [4, '4%'], [5, '5%'], [6, '6%']], n(V.gK, 4)) +
+      '<h5>경찰공제회 이율 — 지금 공지 5.3%(연복리 · 세전 · 변동)</h5>' + pkChips('gK', [[4, '4%'], [5, '5%'], [5.3, '5.3% 지금'], [6, '6%']], n(V.gK, 5.3)) +
       '<h5>내 공제율</h5>' + pkChips('gC', [[13.2, '13.2%'], [16.5, '16.5%']], cs) + '</div></details>';
-    h += '<details class="pkx"><summary>📐 셈한 방법 · 조건</summary><div class="card"><div class="s">세 곳 모두 세금 뺀 뒤 · 연금계좌 = 받을 때 세금 ' + man(p.tx) + '(5.5% · 한 해 1,500만 이하로 ' + p.yrs + '년 넘게 나눠 받는다고 봄) · 마지막 해 돌려받는 ' + man(p.last) + ' 포함 · 공제는 연금저축 + IRP 합 900까지 · 낼 세금이 있어야 돌려받음 · 일반 계좌 ' + man(g.net) + '(세금 ' + man(g.tx) + ' · 15.4% · 한 해 금융소득 2천만 넘으면 종합과세라 실제는 더 적게 남음) · 공제회 ' + man(k.net) + '(세금 ' + man(k.tx) + ' · 소득세법 §63 · 이익의 40% · 연수 공제 뒤 연수로 나눠 셈 · 연 복리로 가정 · 대여 같은 다른 혜택은 안 셈) · 안 한 사람 = 둘 중 더 많이 남는 쪽 · 점선 = 나머지 하나 · 55세 전에 빼면 공제받은 돈 · 이익에 16.5% · 상품 값은 오르내림(손해 날 수 있음) · 수익률 · 공제회 이율은 고른 가정 · <b>권유 아님 — 판단은 본인</b></div></div></details>';
+    h += '<details class="pkx"><summary>📐 셈한 방법 · 조건</summary><div class="card"><div class="s">세 곳 모두 세금 뺀 뒤 · 연금계좌 = 받을 때 세금 ' + man(p.tx) + '(5.5% · 한 해 1,500만 이하로 ' + p.yrs + '년 넘게 나눠 받는다고 봄) · 마지막 해 돌려받는 ' + man(p.last) + ' 포함 · 공제는 연금저축 + IRP 합 900까지 · 낼 세금이 있어야 돌려받음 · 일반 계좌 ' + man(g.net) + '(세금 ' + man(g.tx) + ' · 15.4% · 한 해 금융소득 2천만 넘으면 종합과세라 실제는 더 적게 남음) · 공제회 ' + man(k.net) + '(세금 ' + man(k.tx) + ' · 소득세법 §63 · 이익의 40% · 연수 공제 뒤 연수로 나눠 셈 · 퇴직급여 연복리 5.3%(세전 · 변동금리 · 경찰공제회 홈페이지 2026-12-05 확인) · 이율이 바뀌면 칩으로 · 중도 탈퇴하면 이자의 30%(1년 미만)~95%(15~20년)만 · 20년 이상 100% · 대여 같은 다른 혜택은 안 셈) · 세 곳 모두 매달 말에 넣는다고 셈(공제회 환급금 예시표와 0.1% 안) · 안 한 사람 = 둘 중 더 많이 남는 쪽 · 점선 = 나머지 하나 · 55세 전에 빼면 공제받은 돈 · 이익에 16.5% · 상품 값은 오르내림(손해 날 수 있음) · 수익률 · 공제회 이율은 고른 가정 · <b>권유 아님 — 판단은 본인</b></div></div></details>';
     return h; }
   /* 👀 한눈에 — 2026-12-05 소유자 「TDF · 미국 S&P500 · SCHD · 경찰공제회 · 공무원공제회 비교 · 왜 연금저축인지 간결하게 쉽고 확실하게 · 비교와 결론 식으로 · 지금은 너무 길어 지친다」
      법령 원문(국가법령정보 2026-12-05): 소득세법 §59의3(공제 12·15% · 600 · 900) · §129(이자·배당 14% · 연금 3~5%) · §16①10 · §63(직장공제회 초과반환금 — 40% 공제 + 납입연수 공제 뒤 연수로 나눠 기본세율 · §14 분리과세) · §94①3다 · §104①12나(외국 상장 주식 20%) · §118의7(국외자산 연 250만 공제)

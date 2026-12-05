@@ -1021,6 +1021,25 @@
    }
   },
   {
+   "file": "gargo-uturn.json",
+   "url": "https://340patrolman.github.io/datamap/data/gargo-uturn.json",
+   "bytes": 115305,
+   "schema": "tg-gargo-uturn/2",
+   "date": "2026-11-28",
+   "source": "국가교통정보센터(ITS) 전국 표준노드링크(2026-10-14 · 2026-10-18) TURNINFO 의 유턴 허용(회전 유형 011) — data/nav-six.json · data/nav-seoul.json",
+   "fields": "cell 칸 크기(도) · cells[「경도칸,위도칸」 글자] = 이 자료가 담은 넓이 · pts[[경도, 위도, 진입 방위(도 · 북 0 · 동 90)]] = 그 쪽에서 들어올 때 유턴이 허용된 자리",
+   "note": "표에 적힌 유턴 허용 자리만 — 현장에는 있는데 표에 없는 자리가 있을 수 있다 · cells 밖은 자료가 없는 곳이라 엔진이 유턴을 막지 않는다 · 긴급 출동(코드 0·1·소방)에는 적용하지 않는다",
+   "top": {
+    "note": "[3]",
+    "cells": "[2846]",
+    "pts": "[3174]"
+   },
+   "sample": {
+    "pts[0]": "[126.74627, 37.54776, 16]",
+    "cells[0]": "25348,7510"
+   }
+  },
+  {
    "file": "gen-trend.json",
    "url": "https://340patrolman.github.io/datamap/data/gen-trend.json",
    "bytes": 154962,

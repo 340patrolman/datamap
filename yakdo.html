@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>사고 약도</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root { --bg: #0f172a; --panel: #1e293b; --ink: #f8fafc; --ink2: #cbd5e1; --line: #334155; --acc: #2563eb; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Noto Sans KR", sans-serif; }
+  #app { display: flex; flex-direction: column; height: 100%; height: 100dvh; }
+  header { display: flex; align-items: center; gap: 6px; padding: calc(6px + env(safe-area-inset-top)) 8px 6px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 15px; font-weight: 800; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  button { min-height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: #273449; cursor: pointer; font-weight: 700; white-space: nowrap; }
+  button.on { background: var(--acc); border-color: #bfdbfe; }
+  button:disabled { opacity: .4; }
+  a.btn { display: inline-flex; align-items: center; min-height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: #273449; color: var(--ink); text-decoration: none; font-weight: 700; }
+  #stage { position: relative; flex: 1; min-height: 0; background: #fff; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  #hint { position: absolute; left: 8px; right: 8px; top: 8px; margin: auto; max-width: 460px; padding: 6px 10px; border-radius: 10px; background: rgba(15,23,42,.88); color: #fff; font-size: 13px; text-align: center; pointer-events: none; }
+  #hint:empty { display: none; }
+  #view { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 5px; }
+  #view button { width: 40px; height: 40px; min-height: 40px; padding: 0; background: rgba(30,41,59,.86); font-size: 17px; }
+  #selbar { display: none; gap: 5px; overflow-x: auto; padding: 6px 8px; background: #172033; border-top: 1px solid var(--line); }
+  #selbar.on { display: flex; }
+  #selbar b { align-self: center; white-space: nowrap; margin-right: 2px; color: #fde68a; }
+  nav { display: flex; gap: 5px; overflow-x: auto; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
+  nav button { flex: 1 1 0; min-width: 0; min-height: 50px; padding: 4px 2px; font-size: 12px; line-height: 1.2; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  nav button i { font-style: normal; font-size: 17px; }
+  #sheet { display: none; position: absolute; left: 0; right: 0; bottom: 0; max-height: 78%; overflow-y: auto; background: var(--panel); border-radius: 16px 16px 0 0; border-top: 1px solid #475569; box-shadow: 0 -8px 24px rgba(0,0,0,.35); padding: 10px 12px 16px; z-index: 3; }
+  #sheet.on { display: block; }
+  #sheet h2 { font-size: 15px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  #sheet h3 { font-size: 13px; margin: 10px 0 6px; color: #fde68a; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+  .grid button { min-height: 52px; white-space: normal; font-size: 12.5px; line-height: 1.25; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; }
+  .grid button canvas { width: 72px; height: 24px; background: #f8fafc; border-radius: 5px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .row label { font-size: 12.5px; color: var(--ink2); display: flex; align-items: center; gap: 4px; }
+  input, select, textarea { background: #0f172a; border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; min-height: 38px; }
+  textarea { width: 100%; min-height: 56px; }
+  input.wide { flex: 1; min-width: 160px; }
+  input.num { width: 72px; }
+  p.note { font-size: 12px; color: var(--ink2); margin: 6px 0; }
+  .ph { border: 1px solid var(--line); border-radius: 12px; padding: 8px; margin-bottom: 8px; }
+  .ph.now { border-color: #f87171; box-shadow: 0 0 0 1px #f87171; }
+  .ph .mv button { min-height: 34px; font-size: 12px; padding: 0 8px; }
+  .ph canvas { width: 96px; height: 96px; background: #fff; border-radius: 8px; flex: none; }
+  .ph .top { display: flex; gap: 8px; }
+  #out img { max-width: 100%; border: 1px solid var(--line); background: #fff; margin-top: 8px; }
+  @media print {
+    html, body { overflow: visible; background: #fff; }
+    #app { display: none; }
+    #printimg { display: block !important; width: 100%; }
+  }
+  #printimg { display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <a class="btn" id="back" href="index.html" aria-label="지도로">←</a>
+    <h1>🚓 사고 약도</h1>
+    <button id="bUndo" aria-label="되돌리기">↶</button>
+    <button id="bInfo">📝 사건</button>
+    <button id="bSave" class="on">💾 저장</button>
+  </header>
+  <div id="stage">
+    <canvas id="cv" aria-label="사고 약도 — 끌어서 옮기고 두 손가락이나 휠로 확대"></canvas>
+    <div id="hint"></div>
+    <div id="view">
+      <button id="vIn" aria-label="확대">＋</button>
+      <button id="vOut" aria-label="축소">－</button>
+      <button id="vL" aria-label="왼쪽으로 돌리기">⟲</button>
+      <button id="vR" aria-label="오른쪽으로 돌리기">⟳</button>
+      <button id="vUp" aria-label="가운데 도로를 세로로 세우기">⇧</button>
+      <button id="vN" aria-label="북쪽을 위로">N</button>
+    </div>
+    <div id="sheet"></div>
+  </div>
+  <div id="selbar"></div>
+  <nav>
+    <button id="nCar"><i>🚗</i>차·사람</button>
+    <button id="nMark"><i>💥</i>충격·흔적</button>
+    <button id="nSig"><i>🚦</i>신호·표지</button>
+    <button id="nPhase"><i>🔄</i>현시</button>
+    <button id="nBase"><i>🛣</i>도로</button>
+  </nav>
+</div>
+<img id="printimg" alt="">
+<input type="file" id="fIn" accept=".json,application/json" hidden>
+<script src="js/yakdo.js?v=1"></script>
+</body>
+</html>

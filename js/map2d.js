@@ -1163,12 +1163,12 @@
     runwLabels(dark);   /* 가출 신고 시도 이름표는 맨 위에(땅 이름·강 이름이 덮지 않게) */
     needRegions();
     // 축척
-    var mScale = [100, 200, 500, 1000, 2000].filter(function (m) { return m * view.s > 60; })[0] || 2000;
+    var mScale = [5, 10, 20, 50, 100, 200, 500, 1000, 2000].filter(function (m) { return m * view.s > 60; })[0] || 2000;
     ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a'; ctx.fillRect(12, H - 22, mScale * view.s, 4); ctx.font = '11px system-ui'; ctx.textAlign = 'left'; ctx.fillText(mScale >= 1000 ? mScale / 1000 + 'km' : mScale + 'm', 12, H - 30);
   }
 
   // ---------- 누름 · 끌기 · 확대 ----------
-  var ptrs = {}, drag = null, pinch = null;
+  var ptrs = {}, drag = null, pinch = null, ZMAX = 24;   /* v2.400.0 확대 한도 3 → 24(1m = 24점 · 차 한 대가 손가락 마디만 하게 — 사고 자리의 차로·노면표시를 본다) */
   cv.addEventListener('pointerdown', function (e) { cv.setPointerCapture(e.pointerId); ptrs[e.pointerId] = [e.offsetX, e.offsetY]; var ks = Object.keys(ptrs);
     if (ks.length === 1) drag = { x: e.offsetX, y: e.offsetY, cx: view.cx, cy: view.cy, moved: 0 };
     else if (ks.length === 2) { var a = ptrs[ks[0]], b = ptrs[ks[1]]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: view.s, m: M((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; drag = null; } });
@@ -1178,7 +1178,7 @@
   function up(e) { if (MOVING) moveEnd(); var wasTap = drag && drag.moved < 6 && !RPLP.fired; delete ptrs[e.pointerId]; if (Object.keys(ptrs).length < 2) pinch = null; if (wasTap) tap(e.offsetX, e.offsetY); if (!Object.keys(ptrs).length) drag = null; }
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', function (e) { delete ptrs[e.pointerId]; drag = null; pinch = null; if (MOVING) moveEnd(); });
   cv.addEventListener('wheel', function (e) { e.preventDefault(); MOVING = 1; moveEnd(); zoomAt(view.s * (e.deltaY < 0 ? 1.18 : 1 / 1.18), e.offsetX, e.offsetY); }, { passive: false });
-  function zoomAt(ns, sx, sy, anchor) { ns = Math.max(0.0008, Math.min(3, ns)); var m = anchor || M(sx, sy); view.s = ns; view.cx = m[0] - (sx - cv.clientWidth / 2) / ns; view.cy = m[1] - (sy - cv.clientHeight / 2) / ns; if (on.bld && ns > 0.12) loadBld(); drawSoon(); }
+  function zoomAt(ns, sx, sy, anchor) { ns = Math.max(0.0008, Math.min(ZMAX, ns)); var m = anchor || M(sx, sy); view.s = ns; view.cx = m[0] - (sx - cv.clientWidth / 2) / ns; view.cy = m[1] - (sy - cv.clientHeight / 2) / ns; if (on.bld && ns > 0.12) loadBld(); drawSoon(); }
   $('m2dIn').onclick = function () { zoomAt(view.s * 1.5, cv.clientWidth / 2, cv.clientHeight / 2); };
   $('m2dOut').onclick = function () { zoomAt(view.s / 1.5, cv.clientWidth / 2, cv.clientHeight / 2); };
   $('m2dFit').onclick = function () { fitAll = !fitAll; this.textContent = fitAll ? '격자' : '전체'; fit(); if (on.bld && view.s > 0.12) loadBld(); draw(); };
@@ -2055,14 +2055,14 @@
     }
     /* v2.375.0 노면 문자 — 글자 머리가 진행 방향(DRN)을 향하게 눕힌다 */
     if (s >= TGL_TZ) {
-      var tw9 = cv.clientWidth, th9 = cv.clientHeight, ta = M(-30, -30), tb = M(tw9 + 30, th9 + 30), nt = 0, fs = Math.max(8, Math.min(30, s * 1.7));
+      var tw9 = cv.clientWidth, th9 = cv.clientHeight, ta = M(-30, -30), tb = M(tw9 + 30, th9 + 30), nt = 0, fs = Math.max(8, Math.min(56, s * 1.7));
       ctx.save(); ctx.font = '800 ' + fs.toFixed(1) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, fs * 0.22); ctx.strokeStyle = dark ? '#111827' : '#4b5563'; ctx.fillStyle = dark ? '#e5e7eb' : '#ffffff';
       have.forEach(function (C) { C.t.forEach(function (a) { if (a[0] < ta[0] || a[0] > tb[0] || a[1] < ta[1] || a[1] > tb[1] || nt >= (PHONE ? 160 : 400)) return; nt++; var q = S([a[0], a[1]]); ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate((90 - a[2]) * Math.PI / 180); ctx.strokeText(a[3], 0, 0); ctx.fillText(a[3], 0, 0); ctx.restore(); }); });
       ctx.restore();
     }
     var nb9 = 0;
     if (have.some(function (C) { return C.r && C.r.length; })) {
-      var bw = cv.clientWidth, bh = cv.clientHeight, ba = M(-20, -20), bb = M(bw + 20, bh + 20), R9 = Math.max(6, Math.min(13, s * 4));
+      var bw = cv.clientWidth, bh = cv.clientHeight, ba = M(-20, -20), bb = M(bw + 20, bh + 20), R9 = Math.max(6, Math.min(13, s * 4), Math.min(22, s * 1.6));
       ctx.save(); ctx.setLineDash([]);
       have.forEach(function (C) { (C.r || []).forEach(function (a) { if ((s < 1.2 && (a[2] === '218' || a[2] === '219')) || a[0] < ba[0] || a[0] > bb[0] || a[1] < ba[1] || a[1] > bb[1] || nb9 >= (PHONE ? 220 : 600)) return; nb9++; var q = S([a[0], a[1]]); tglBan(q[0], q[1], a[2], R9); }); });
       ctx.restore();
@@ -2197,7 +2197,7 @@
     if (on.hot10 && D.hot10) D.hot10.spots.forEach(function (g) { var cnt = {}; g.rec.forEach(function (r) { cnt[r[0]] = (cnt[r[0]] || 0) + 1; }); var k = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0], q = P(g.lo, g.la);
       dot(q, 5 + Math.min(8, g.rec.length * 1.3), H10C[k] || '#475569', '#fff', { kind: 'hot10', g: g });
       if (view.s > 0.16) { var ys = g.rec.map(function (r) { return r[1]; }); label([q[0], q[1] + 18 / view.s], g.rec.length + '회 · ' + Math.min.apply(null, ys) + (ys.length > 1 ? '~' + Math.max.apply(null, ys) : ''), 10, dark ? '#e2e8f0' : '#1f2937', dark ? 'rgba(15,22,36,.75)' : 'rgba(255,255,255,.85)'); } });
-    if (on.spd && LINKS.length && view.s > 0.05) { LINKS.forEach(function (k) { path(k.pts); ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3, 7 * view.s); ctx.strokeStyle = IDXC[k.idx] || '#64748b'; ctx.globalAlpha = 0.9; ctx.stroke(); ctx.globalAlpha = 1;
+    if (on.spd && LINKS.length && view.s > 0.05) { LINKS.forEach(function (k) { path(k.pts); ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3, Math.min(24, 7 * view.s)); ctx.strokeStyle = IDXC[k.idx] || '#64748b'; ctx.globalAlpha = 0.9; ctx.stroke(); ctx.globalAlpha = 1;
       var m = k.pts[Math.floor(k.pts.length / 2)], s = S(m); hit.push({ x: s[0], y: s[1], r: 7, it: { kind: 'link', k: k } }); }); }
     if (on.crowd && LIVEP.length) LIVEP.forEach(function (Lp) {
       var cw = crowdAt(Lp); if (!cw) return; var col = LVC[cw.lvl] || '#64748b';
@@ -3194,7 +3194,7 @@
   function applyHash() {
     if (!cv.clientWidth || !cv.clientHeight) return true;   // v2.90.0 창 크기 0(숨은 탭)이면 자리를 잡지 않는다 — 0÷0 으로 화면 가운데가 NaN 이 됐다 · 크기가 생기면 ResizeObserver(v2.88.2)가 fit+applyHash 를 다시 부른다
     var vm = /[#&]v=(-?[\d.]+),(-?[\d.]+),(\d+)/.exec(location.hash);   // v2.44.0 💻 PC로 보내기 — 폰에서 보던 자리·넓이(반경 m)를 그대로 · &t= 누른 자리면 그 카드를 다시 연다 · 「보고 자리」 표시 없음
-    if (vm && +vm[1] > 33 && +vm[1] < 38.7 && +vm[2] > 124.5 && +vm[2] < 131.95) { var vq = P(+vm[2], +vm[1]); view.s = Math.min(cv.clientWidth, cv.clientHeight) / (2 * Math.max(50, +vm[3])); view.cx = vq[0]; view.cy = vq[1]; if (on.bld && view.s > 0.12) loadBld(); draw();
+    if (vm && +vm[1] > 33 && +vm[1] < 38.7 && +vm[2] > 124.5 && +vm[2] < 131.95) { var vq = P(+vm[2], +vm[1]); view.s = Math.min(ZMAX || 24, Math.min(cv.clientWidth, cv.clientHeight) / (2 * Math.max(5, +vm[3]))); view.cx = vq[0]; view.cy = vq[1]; if (on.bld && view.s > 0.12) loadBld(); draw();
       var tm = /[#&]t=(-?[\d.]+),(-?[\d.]+)/.exec(location.hash); if (tm) { var tq = P(+tm[2], +tm[1]), tn = 0; (function tt() { if (!dongAtM(tq) && ++tn < 20) { setTimeout(tt, 800); return; } var ts = S(tq); tap(ts[0], ts[1]); })(); } return true; }
     var m = /[#&]lat=(-?[\d.]+)/.exec(location.hash), n = /[#&]lon=(-?[\d.]+)/.exec(location.hash);
     if (!m || !n) return false;
@@ -3225,7 +3225,7 @@
     }, function (e) { var c = e && e.code; toast(c === 1 ? '위치 권한이 꺼져 있다 — 아이폰: 설정 › 개인정보 보호 및 보안 › 위치 서비스 › Safari 웹사이트 › 「앱을 사용하는 동안」 · 그리고 주소창의 「가가」 › 웹 사이트 설정 › 위치 › 허용' : c === 3 ? '위치를 잡는 데 시간이 너무 걸린다 — 하늘이 보이는 곳에서 다시 눌러 본다' : '위치를 잡지 못했다 — 잠시 뒤 다시 눌러 본다'); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 15000 }); }
   if ($('m2dHereB')) $('m2dHereB').onclick = hereAsk;
   /* v2.219.0 🧰 도구 모음 — 레이어 판 「근무별 한 번에」 안에 섞여 있던 도구와, 오른쪽 기둥에 있던 전체 보기·범례·지역 받기·전체화면을 한 곳에(오른쪽 단추 7 → 4). 옛 단추는 감춰 둔 채 그대로 누른다 */
-  var TOOLS = [['g', '일하는 도구'], ['dec', '🧭', '오늘의 결정', '어디 설까 · 음주 · 집회·행사 · 큰비 — 근거 모아 보기 · 한 일 기록'], ['live', '🏡', '여기 살면 얼마', '문답으로 — 매매·전세·월세·청년임대 가능 액수 · 세금·중개·대출 · 출퇴근 · 자동차 · 처음/매달/해마다 비용'], ['deal', '🏷', '최근 거래 찾기', '농지·임야·대지·상가·단독·아파트 매매와 전월세 — 이 리에 없으면 읍·면·구로 넓혀 · 목적별로 거래 잦은 곳'], ['guide', '📖', '사용설명서', '무엇을 알 수 있고 할 수 있나 · 레이어·자료 풀이'], ['pidx', '📊', '경찰서·시도청 지표표', '사건·사고·범죄를 주민·학생·자동차·주행·넓이·경찰관 대비 숫자로 · 검거율 · 엑셀 복사'], ['orc', '🧩', '엮어서 답 찾기', '질문을 고르면 흩어진 공개 자료를 엮어 답의 재료를 차례로 — 온톨로지를 몰라도 된다'], ['lnk', '🧩', '엮임 보기', '이어진 것 · 연결 이유·근거·결과·가능성 · 가설'], ['sim', '🧪', '시뮬 — 막히는 교차로 고르기', '평소·지금 막히는 신호 교차로를 골라 그 둘레의 신호값·통행량을 보고 시뮬(여섯 구)'], ['mrg', '🔀', '합류부 — IC·합류 사고 원인 시뮬', '연결로가 본선에 붙는 곳에서 억지 끼어들기·아슬아슬·급제동이 어디서 나는지 · 실제 사고와 나란히'], ['pstat', '👮', '경찰 통계 모음', '경찰관 1명당 주민 · 시도청 검거율 · 사건 처리기간 · 송치·불송치 · 수사관 1인당 사건(보도)'], ['rad', '📐', '반경 분석', '한 자리 둘레의 사람·가게·사고를 잰다'], ['biz', '🏪', '창업 자리 찾기', '업종을 골라 자리마다 견준다'], ['prd', '🚨', '신고 차량 예측', '신고 시각·방향으로 지금쯤 어디일지'], ['gdr', '🍺', '음주운전 흐름', '술자리에서 집으로 — 길목'], ['tax', '🧾', '세금 계산', '부동산 보유세·양도세 어림'], ['nav', '🧭', '네비 가르고', '신호를 아는 길 안내(서초 시험판)'],
+  var TOOLS = [['g', '일하는 도구'], ['dec', '🧭', '오늘의 결정', '어디 설까 · 음주 · 집회·행사 · 큰비 — 근거 모아 보기 · 한 일 기록'], ['yakdo', '🚓', '사고 약도 그리기', '화면 가운데 자리의 차로·노면표시 위에 차·사람·충격지점·신호 현시 — A4 그림·인쇄'], ['live', '🏡', '여기 살면 얼마', '문답으로 — 매매·전세·월세·청년임대 가능 액수 · 세금·중개·대출 · 출퇴근 · 자동차 · 처음/매달/해마다 비용'], ['deal', '🏷', '최근 거래 찾기', '농지·임야·대지·상가·단독·아파트 매매와 전월세 — 이 리에 없으면 읍·면·구로 넓혀 · 목적별로 거래 잦은 곳'], ['guide', '📖', '사용설명서', '무엇을 알 수 있고 할 수 있나 · 레이어·자료 풀이'], ['pidx', '📊', '경찰서·시도청 지표표', '사건·사고·범죄를 주민·학생·자동차·주행·넓이·경찰관 대비 숫자로 · 검거율 · 엑셀 복사'], ['orc', '🧩', '엮어서 답 찾기', '질문을 고르면 흩어진 공개 자료를 엮어 답의 재료를 차례로 — 온톨로지를 몰라도 된다'], ['lnk', '🧩', '엮임 보기', '이어진 것 · 연결 이유·근거·결과·가능성 · 가설'], ['sim', '🧪', '시뮬 — 막히는 교차로 고르기', '평소·지금 막히는 신호 교차로를 골라 그 둘레의 신호값·통행량을 보고 시뮬(여섯 구)'], ['mrg', '🔀', '합류부 — IC·합류 사고 원인 시뮬', '연결로가 본선에 붙는 곳에서 억지 끼어들기·아슬아슬·급제동이 어디서 나는지 · 실제 사고와 나란히'], ['pstat', '👮', '경찰 통계 모음', '경찰관 1명당 주민 · 시도청 검거율 · 사건 처리기간 · 송치·불송치 · 수사관 1인당 사건(보도)'], ['rad', '📐', '반경 분석', '한 자리 둘레의 사람·가게·사고를 잰다'], ['biz', '🏪', '창업 자리 찾기', '업종을 골라 자리마다 견준다'], ['prd', '🚨', '신고 차량 예측', '신고 시각·방향으로 지금쯤 어디일지'], ['gdr', '🍺', '음주운전 흐름', '술자리에서 집으로 — 길목'], ['tax', '🧾', '세금 계산', '부동산 보유세·양도세 어림'], ['nav', '🧭', '네비 가르고', '신호를 아는 길 안내(서초 시험판)'],
     ['g', '지도'], ['fit', '🗺', '', '구 전체를 한 화면에 ↔ 교차로 구역으로'], ['leg', '📖', '범례', '색과 표시가 무엇을 뜻하나'], ['get', '📥', '지역 받기', '통신이 안 되는 곳에서 쓰게 미리 받는다'], ['fs', '⛶', '전체화면', '주소 줄을 가리고 넓게'], ['ui', '⚙', '화면 설정', '지도를 만지면 위 메뉴·레이어 판을 접을지(폰) · 고정할지']];
   function toolPaint() { var el = $('m2dTool'); if (!el) return; el.innerHTML = '<div class="th"><b>🧰 도구</b><button data-tool="x" aria-label="닫기">닫기</button></div>' + TOOLS.map(function (t) { if (t[0] === 'nav' && !famOn()) return ''; if (t[0] === 'g') return '<div class="tg">' + t[1] + '</div>'; if ((t[0] === 'get' && !$('m2dGetB')) || (t[0] === 'fs' && !$('m2dFsB'))) return ''; var nm = t[0] === 'fit' ? ($('m2dFit') && $('m2dFit').textContent === '격자' ? '격자 보기로' : '전체 보기') : t[2]; return '<button data-tool="' + t[0] + '"><i>' + t[1] + '</i><span><b>' + nm + (t[0] === 'guide' && !guideSeen() ? ' <i class="newdot">새</i>' : '') + '</b><small>' + t[3] + '</small></span></button>'; }).join(''); }
   /* v2.301.3 ⚙ 화면 설정 — 위 빠른 메뉴·레이어 판을 지도를 만질 때 접을지(유동 · 폰 좁은 화면을 넓게 쓰는 종전 그대로) 그대로 둘지(고정) · 이 기기에만(tg_map2d_ui) · 실제 접고 펴기는 index.html(TGUi) */
@@ -3239,7 +3239,7 @@
   function toolOpen(v) { var el = $('m2dTool'); if (!el) return; if (v) toolPaint(); el.classList.toggle('on', !!v); var tb = $('m2dToolB'); if (tb) tb.setAttribute('aria-expanded', v ? 'true' : 'false'); }
   if ($('m2dToolB')) { document.body.classList.add('toolcol'); $('m2dToolB').onclick = function (e) { e.stopPropagation(); toolTried(); toolOpen(!$('m2dTool').classList.contains('on')); };
     $('m2dTool').addEventListener('click', function (e) { e.stopPropagation(); var b = e.target.closest('[data-tool]'); if (!b) return; var k = b.getAttribute('data-tool'); toolOpen(false);
-      if (k === 'lnk') lnkOpen(); else if (k === 'sim') { if (window.tgSimPick) window.tgSimPick.list(); else toast('시뮬 고르기를 아직 못 읽었다 — 잠시 뒤 다시'); } else if (k === 'mrg') { if (window.tgSimMerge) window.tgSimMerge.list(); else toast('합류부 시뮬을 아직 못 읽었다 — 잠시 뒤 다시'); } else if (k === 'rad') radOpen(null); else if (k === 'biz') bizOpen(); else if (k === 'prd') prdOpen(); else if (k === 'gdr') { sel = { it: { kind: 'gdr' } }; show({ kind: 'gdr' }); } else if (k === 'tax') { TX.pick = 'own'; taxOpen({ kind: 'land', cat: 'apt', name: '직접 넣기' }); } else if (k === 'nav') { if (famOn()) window.open('gargo/', '_blank', 'noopener'); } else if (k === 'guide') guideOpen(); else if (k === 'pidx') pidxOpen(); else if (k === 'pstat') pstatOpen(); else if (k === 'orc') { sel = { it: { kind: 'orch' } }; show({ kind: 'orch' }); } else if (k === 'dec' && window.tgDecide) window.tgDecide.open(); else if (k === 'live') { if (window.tgLive) window.tgLive.open(); else toast('여기 살면을 아직 못 읽었다 — 잠시 뒤 다시'); } else if (k === 'deal') { if (window.tgDeal) window.tgDeal.open(); else toast('최근 거래 찾기를 아직 못 읽었다 — 잠시 뒤 다시'); }   /* v2.242.0 사용설명서 */
+      if (k === 'yakdo') yakdoGo([view.cx, view.cy]); else if (k === 'lnk') lnkOpen(); else if (k === 'sim') { if (window.tgSimPick) window.tgSimPick.list(); else toast('시뮬 고르기를 아직 못 읽었다 — 잠시 뒤 다시'); } else if (k === 'mrg') { if (window.tgSimMerge) window.tgSimMerge.list(); else toast('합류부 시뮬을 아직 못 읽었다 — 잠시 뒤 다시'); } else if (k === 'rad') radOpen(null); else if (k === 'biz') bizOpen(); else if (k === 'prd') prdOpen(); else if (k === 'gdr') { sel = { it: { kind: 'gdr' } }; show({ kind: 'gdr' }); } else if (k === 'tax') { TX.pick = 'own'; taxOpen({ kind: 'land', cat: 'apt', name: '직접 넣기' }); } else if (k === 'nav') { if (famOn()) window.open('gargo/', '_blank', 'noopener'); } else if (k === 'guide') guideOpen(); else if (k === 'pidx') pidxOpen(); else if (k === 'pstat') pstatOpen(); else if (k === 'orc') { sel = { it: { kind: 'orch' } }; show({ kind: 'orch' }); } else if (k === 'dec' && window.tgDecide) window.tgDecide.open(); else if (k === 'live') { if (window.tgLive) window.tgLive.open(); else toast('여기 살면을 아직 못 읽었다 — 잠시 뒤 다시'); } else if (k === 'deal') { if (window.tgDeal) window.tgDeal.open(); else toast('최근 거래 찾기를 아직 못 읽었다 — 잠시 뒤 다시'); }   /* v2.242.0 사용설명서 */
       else if (k === 'fit') $('m2dFit').click(); else if (k === 'leg') $('m2dLegB').click(); else if (k === 'get') $('m2dGetB').click(); else if (k === 'fs') $('m2dFsB').click(); else if (k === 'ui') uiSetOpen(); });
     document.addEventListener('click', function () { if ($('m2dTool').classList.contains('on')) toolOpen(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') toolOpen(false); }); }
@@ -8106,7 +8106,7 @@
     var withV = confirm('지금 보는 자리·넓이도 같이 저장할까요?\n확인 = 자리까지(누르면 이 자리로 옮김) · 취소 = 레이어만');
     MY.push({ n: n, ly: myKeys(), v: withV ? myView() : null }); if (MY.length === 1 && MYST < 0 && confirm('「' + n + '」을 지도를 열 때 시작 보기(🏠)로 할까요?')) MYST = 0; mySaveLS(); paintPre(); }
   function myApply(i, go) { var m = MY[i]; if (!m) return; LAYERS.forEach(function (l) { on[l[0]] = false; }); on.dong = true; on.road = true; on.base = true; m.ly.forEach(function (k) { if (k in on) on[k] = true; }); HASHLY = false;
-    if (go && m.v) { var q = P(m.v[1], m.v[0]); view.s = Math.min(cv.clientWidth, cv.clientHeight) / (2 * Math.max(50, m.v[2])); view.cx = q[0]; view.cy = q[1]; }
+    if (go && m.v) { var q = P(m.v[1], m.v[0]); view.s = Math.min(24, Math.min(cv.clientWidth, cv.clientHeight) / (2 * Math.max(5, m.v[2]))); view.cx = q[0]; view.cy = q[1]; }
     if (on.bld && view.s > 0.12) loadBld(); unitKeep(); saveOn(); paintLayers(); paintPre(); draw(); summary(); }
   function myStart() { if (MYST < 0 || !MY[MYST] || /(^|[#&])(lat|ly|v|here)=/.test(location.hash)) return; myApply(MYST, true); }
   function myMgr() { var c = $('m2dCard'); sel = null; c.classList.remove('haslad');
@@ -10298,12 +10298,16 @@
       if (lab) { ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; var tx = sk === 'exkm' ? exNm(it).replace(/선(\(.*\))?$/, '') + ' ' + exKm(it) : String(it[0]).replace('_', ''); ctx.lineWidth = 3; ctx.strokeStyle = dark ? 'rgba(15,22,36,.9)' : 'rgba(255,255,255,.9)'; ctx.strokeText(tx, sx[0] + 5, sx[1]); ctx.fillStyle = dark ? '#fde68a' : '#92400e'; ctx.fillText(tx, sx[0] + 5, sx[1]); } }); });
   }
   function rpCopyBtn(p) { var ll = [p[0] / KX + LON0, LAT0 - p[1] / KY]; return '<button data-copy="' + ll[1].toFixed(6) + ', ' + ll[0].toFixed(6) + '">📋 좌표 복사 ' + ll[1].toFixed(5) + ', ' + ll[0].toFixed(5) + '</button>'; }
+  /* v2.400.0 🚓 사고 약도(yakdo.html) — 누른 자리(또는 지금 화면 가운데)를 주소 뒤에 실어 같은 창에서 연다 */
+  function yakdoGo(m) { try { hLastSave(); } catch (e) {} location.href = 'yakdo.html#lat=' + (LAT0 - m[1] / KY).toFixed(6) + '&lon=' + (m[0] / KX + LON0).toFixed(6); }
+  function yakdoBtn(m) { return '<button data-yakdo="' + Math.round(m[0] * 10) / 10 + ',' + Math.round(m[1] * 10) / 10 + '">🚓 여기 사고 약도</button>'; }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-yakdo]'); if (!b) return; var a = b.getAttribute('data-yakdo').split(','); yakdoGo([+a[0], +a[1]]); });
   function rpCard(it) {
     var L = RP && RP.sets.lamp, srcT = src((L ? L.source + ' · ' + L.license : '서울특별시 가로등 위치 정보') + ' · 기준일 2022-11-08 — 그 뒤 바뀐 번호는 다를 수 있다');
     if (it.kind === 'rpost') { var r = it.r; if (r.sk === 'exkm') return '<h3>🔢 ' + esc(exNm(r)) + ' ' + exKm(r) + 'km</h3>' + row('노선', esc(exNm(r)) + ' <small style="color:var(--ink2)">(노선번호 ' + esc((RP.sets.exkm.routes[r[0]] || [])[0]) + ')</small>') + row('이정', exKm(r) + 'km — 노선 기점에서 잰 거리(거리표 숫자)') + '<div class="lg-btns">' + rpCopyBtn(r.p) + '</div><p class="desc">⚠ 도로 중심선 위 점이라 실제 거리표 기둥과 수~수십 m 다르다 · 상·하행 구분 없음</p>' + src(RP.sets.exkm.source || '한국도로공사 도로중심선 이정 좌표');
       return '<h3>🔢 ' + esc(r[0]) + '</h3>' + row('도로', rpRoad(r[0])) + row('번호 꼴', '접두_구간-순번 (가로등주 관리번호)') + '<div class="lg-btns">' + rpCopyBtn(r.p) + '</div><p class="desc">' + esc((L && L.prefixNote) || '') + ' · 기둥에 붙은 번호와 다르면 현장 번호가 맞다.</p>' + srcT; }
-    if (!RP) { rpLoad(); return '<h3>📍 여기서 가장 가까운 번호</h3><p class="desc">도로 번호 목록을 받는 중…</p>'; }
-    var m = it.m, a = rpNear(m, 'lamp', 600), b = rpNear(m, 'exkm', 1500), h = '<h3>📍 여기서 가장 가까운 번호</h3>';
+    if (!RP) { rpLoad(); return '<h3>📍 여기서 가장 가까운 번호</h3><div class="lg-btns">' + yakdoBtn(it.m) + '</div><p class="desc">도로 번호 목록을 받는 중…</p>'; }
+    var m = it.m, a = rpNear(m, 'lamp', 600), b = rpNear(m, 'exkm', 1500), h = '<h3>📍 여기서 가장 가까운 번호</h3><div class="lg-btns">' + yakdoBtn(m) + '</div>';
     h += a ? row('가로등 번호', '<button class="lk" data-rpgo="lamp|' + esc(a[0][0]) + '"><b>' + esc(a[0][0]) + '</b></button> · ' + Math.round(a[1]) + 'm · ' + rpRoad(a[0][0])) : row('가로등 번호', '600m 안에 없다 <em>(서울 도시고속도로만 자료가 있다)</em>');
     if (RP.sets.exkm) h += b ? row('고속도로 거리표', '<button class="lk" data-exgo="' + RP.sets.exkm.items.indexOf(b[0]) + '">' + esc(exNm(b[0])) + ' <b>' + exKm(b[0]) + 'km</b></button> · ' + Math.round(b[1]) + 'm') : row('고속도로 거리표', '1.5km 안에 없다');
     else h += row('고속도로 거리표', '자료 대기 <em>(한국도로공사 이정 좌표를 받으면 붙는다)</em>');
@@ -11050,7 +11054,7 @@
     var deep = /(^|[#&])(lat|ly|v|here|gps|t|orc|dec|lnk|id|int|ll)=/.test(HASH0), sp = hGet('tg_map2d_startpos', 'last'), gated = document.documentElement.classList.contains('gated');
     if (!deep && !(MYST >= 0 && MY[MYST])) {
       if (sp === 'last') { var lv = null; try { lv = JSON.parse(hGet('tg_map2d_last', 'null')); } catch (e) {}
-        if (lv && lv.length === 3 && lv[0] >= 33 && lv[0] <= 38.7 && lv[1] >= 124.5 && lv[1] <= 131.95 && lv[2] >= 50 && lv[2] < 5e5 && cv.clientWidth > 50 && cv.clientHeight > 50) { var q = P(lv[1], lv[0]); view.s = Math.min(cv.clientWidth, cv.clientHeight) / (2 * lv[2]); view.cx = q[0]; view.cy = q[1]; draw(); } }
+        if (lv && lv.length === 3 && lv[0] >= 33 && lv[0] <= 38.7 && lv[1] >= 124.5 && lv[1] <= 131.95 && lv[2] >= 5 && lv[2] < 5e5 && cv.clientWidth > 50 && cv.clientHeight > 50) { var q = P(lv[1], lv[0]); view.s = Math.min(cv.clientWidth, cv.clientHeight) / (2 * lv[2]); view.cx = q[0]; view.cy = q[1]; draw(); } }
       else if (sp === 'here' && !gated) setTimeout(hereAsk, 400); }
     /* 이력 — 새로고침에도 state 는 남는다: 이미 지도 칸이면 그대로, 설정 칸이면 지도 칸으로, 홈 칸이면 그 위에(독립 검수 M1) */
     var st = hSt(), wantHome = hGet('tg_map2d_start', 'map') === 'home' && !deep;

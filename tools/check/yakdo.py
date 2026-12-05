@@ -1,0 +1,177 @@
+# -*- coding: utf-8 -*-
+"""사고 약도(yakdo.html) 검사 — 커밋 전에 돌린다. 하나라도 틀리면 끝 코드 1.
+
+    py -3.12 -X utf8 tools/check/yakdo.py
+
+보는 것
+  ① 신호 계획값이 지도(js/map2d.js 의 tgis*)와 같은 값 — 모든 교차로 × 닷새(평일·토·일·월·성탄절) × 30분마다
+     지도가 값을 안 보이는 때에는 약도도 안 낸다 · 보이는 때에는 주기 안의 현시 초와 방향이 같다
+  ② 교통과 현시도 5곳 = 자료의 TOD·패턴 그대로 · 시차제 시간대에는 주의가 붙는다 · 「소유자」 말은 약도에 안 실린다
+  ③ 차·보행자를 놓으면 노면 화살표·횡단보도 결에 맞는다 · 자료 밖은 틀 도로(우측통행) · 다시 열어도 남는다 · 화면 오류 0
+"""
+import sys, os, time, json, math, threading, functools, re, http.server
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+sys.path.insert(0, HERE)
+from cdp import Chrome
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+def serve():
+    s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=ROOT))
+    s.handle_error = lambda *a: None
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return s
+
+
+def map_funcs():
+    L = open(os.path.join(ROOT, 'js', 'map2d.js'), encoding='utf-8').read().split('\n')
+
+    def grab(name):
+        for i, ln in enumerate(L):
+            if ln.startswith('  function %s(' % name):
+                out = [ln]
+                j = i + 1
+                while j < len(L) and not re.match(r'^  (function |var |/\*|// )', L[j]):
+                    out.append(L[j]); j += 1
+                return '\n'.join(out)
+        raise SystemExit('지도에서 함수를 못 찾았다: ' + name)
+    tgmv = next(ln for ln in L if ln.startswith('  var TGMV = '))
+    return tgmv + '\n' + '\n'.join(grab(n) for n in ('tgisPlanFor', 'tgisNow', 'tgisFix', 'tgisSplit', 'tgisSp', 'tgisInAlt'))
+
+
+DIFF = r"""(async function () {
+  var plan = await (await fetch('data/sig-tgis-plan.json')).json(), days = (await (await fetch('data/sig-special.json')).json()).days;
+  var ymd = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+  function sgspDay(d) { return !!days[ymd(d)]; }
+  /*SRC*/
+  var M = { TGMV: TGMV, now: tgisNow, fix: tgisFix, split: tgisSplit, sp: tgisSp, inAlt: tgisInAlt };
+  /* 지도 카드가 그 시각에 보이는 값(없으면 null) — tgisHtml 의 차례 그대로 */
+  function mapSays(x, dt, t) {
+    var N = M.fix(x, M.now(x, dt, t)).N; if (!N) return null;
+    var b = x.blink; if (b) { var W = b.wins || []; if (b.all || !W.length || W.some(function (w) { return w[0] <= w[1] ? t >= w[0] && t < w[1] : t >= w[0] || t < w[1]; })) return null; }
+    var S = M.sp(x, dt, t); if (S) return { c: S.c, q: S, mv: x.mv };
+    var P = x.pat[String(N.row[2])]; if (P && P.c !== N.row[1]) return null;
+    var w = M.inAlt(x, N, t), al = !!(w && x.alt.pat[String(N.row[2])]), q = al ? x.alt.pat[String(N.row[2])] : P;
+    if (!q || q.c !== N.row[1]) return null;
+    return { c: N.row[1], q: q, mv: al ? x.alt.mv || null : x.mv };
+  }
+  function want(m) {
+    var sp = m.mv ? M.split(m.mv, m.q) : null, out = [], sec = function (a, b) { return a === b ? String(a) : a + '·' + b; };
+    if (sp) sp[0].forEach(function (a, k) { var b = sp[1][k]; if (!a && !b) return; var mm = {}; [0, 1].forEach(function (r) { if (sp[r][k]) m.mv.g[r][k].forEach(function (v) { if (M.TGMV[v]) mm[v] = 1; }); }); out.push(sec(a, b) + ':' + Object.keys(mm).sort().join('')); });
+    else (m.q.a || []).forEach(function (a, k) { var b = (m.q.b || [])[k] || 0; if (a || b) out.push(sec(a, b) + ':'); });
+    return out.join(',');
+  }
+  var DAYS = ['2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-25'], ksc = (await (await fetch('data/sig-ksc-seocho.json')).json()).items.map(function (x) { return String(x.no); });
+  var n = 0, shown = 0, bad = [];
+  var items = plan.items.filter(function (x) { return ksc.indexOf(String(x.no)) < 0; });
+  for (var d = 0; d < DAYS.length; d++) {
+    for (var h = 0; h < 48; h++) {
+      var t = ('0' + (h >> 1)).slice(-2) + (h % 2 ? '30' : '00'), when = DAYS[d] + 'T' + t.slice(0, 2) + ':' + t.slice(2), dt = new Date(DAYS[d] + 'T00:00:00');
+      var got = await window.tgYakdo.plans(items.map(function (x) { return 't' + x.c; }), when);
+      for (var i = 0; i < items.length; i++) {
+        var m = mapSays(items[i], dt, t), y = got[i]; n++;
+        var a = m ? want(m) : null, b = y.why ? null : y.list.map(function (p) { return p.sec + ':' + p.mv.slice().sort().join(''); }).join(',');
+        if (a != null) shown++;
+        if (a !== b && bad.length < 8) bad.push([items[i].no, items[i].nm, when, a, b, y.why || '']);
+      }
+    }
+  }
+  return { n: n, shown: shown, sites: items.length, bad: bad };
+})()"""
+
+fails = []
+
+
+def check(name, ok, more=''):
+    print(('  ok  ' if ok else '  실패 ') + name + (' — ' + str(more) if more else ''))
+    if not ok:
+        fails.append(name)
+
+
+srv = serve()
+BASE = 'http://127.0.0.1:%d/yakdo.html' % srv.server_address[1]
+c = Chrome(width=375, height=812)
+try:
+    c.cmd('Page.addScriptToEvaluateOnNewDocument', source="window.__ERR=[];addEventListener('error',function(e){__ERR.push(e.message+' @'+e.lineno)});addEventListener('unhandledrejection',function(e){__ERR.push('rej '+e.reason)});")
+    c.phone(375, 812)
+    q = c.ev
+
+    def press(sel):
+        assert q("(function(){var e=document.querySelector(%s);if(!e)return 0;e.click();return 1})()" % json.dumps(sel)) == 1, '단추가 없다 ' + sel
+        time.sleep(0.15)
+
+    def tap(wx, wz):
+        r = q("(function(){var r=document.getElementById('cv').getBoundingClientRect();return [r.left,r.top]})()")
+        s = q('tgYakdo.screen([%f,%f])' % (wx, wz))
+        for k in ('mousePressed', 'mouseReleased'):
+            c.cmd('Input.dispatchMouseEvent', type=k, x=r[0] + s[0], y=r[1] + s[1], button='left', clickCount=1)
+        time.sleep(0.25)
+
+    c.go(BASE + '#lat=37.49187&lon=127.00757', wait=3)
+
+    # ① 지도와 같은 값
+    r = q(DIFF.replace('/*SRC*/', map_funcs()))
+    if isinstance(r, str):
+        raise SystemExit('맞대기 실패: ' + r[:600])
+    check('T-GIS 계획값 = 지도 (%d교차로 · %d번 · 값 있는 때 %d)' % (r['sites'], r['n'], r['shown']), not r['bad'] and r['shown'] > r['n'] * 0.5, r['bad'])
+
+    # ② 교통과 현시도
+    ksc = json.load(open(os.path.join(ROOT, 'data', 'sig-ksc-seocho.json'), encoding='utf-8'))['items']
+    for x in ksc:
+        got = q("tgYakdo.plan(%s,'2026-12-04T16:30')" % json.dumps(str(x['no'])))
+        row = [z for z in x['tod']['2'] if z[0] <= '1630'][-1]
+        p = x['pat'][str(row[2])]
+        exp = [str(a) if a == b else '%s·%s' % (a, b) for a, b in zip(p['a'], p['b']) if a or b]
+        tw = [w for w in x.get('tw', []) if '2' in w['tod'] and w['from'] <= '1630' < w['to']]
+        words = ' '.join(got.get('warn', [])) + got.get('line', '')
+        check('교통과 %s %s 금 16:30' % (x['no'], x['nm']), [z['sec'] for z in got.get('list', [])] == exp and (not tw or '시차제 시간대' in words) and '소유자' not in words, [z['sec'] for z in got.get('list', [])])
+
+    # ③ 놓기
+    arr = q("(function(){var B=tgYakdo.base(),V=tgYakdo.view(),o=[];B.arrows.forEach(function(a){var s=tgYakdo.screen(a);if(s[0]>40&&s[0]<290&&s[1]>90&&s[1]<V.h-90&&a[3]==='S'&&!o.some(function(p){return Math.hypot(p[3]-s[0],p[4]-s[1])<60}))o.push([a[0],a[1],a[2],s[0],s[1]])});return o})()")
+    check('서초역 앞 직진 노면 화살표가 화면에 있다', len(arr) >= 2, len(arr))
+    for k, a in zip(('car', 'bus', 'moto'), arr):
+        press('#nCar'); press('[data-veh="%s"]' % k)
+        th = a[2] * math.pi / 180
+        tap(a[0] - math.cos(th) * 4, a[1] + math.sin(th) * 4)
+        o = q('tgYakdo.doc().objs')[-1]
+        diff = abs((o['a'] - math.atan2(-math.sin(th), math.cos(th)) + math.pi) % (2 * math.pi) - math.pi) * 180 / math.pi
+        check('%s 방향 = 노면 화살표' % k, o['k'] == k and diff < 15, '%.1f도' % diff)
+    cw = q("(function(){var B=tgYakdo.base(),V=tgYakdo.view(),o=[];B.cw.forEach(function(b){var m=[(b[0][0]+b[1][0])/2,(b[0][1]+b[1][1])/2],s=tgYakdo.screen(m);if(s[0]>60&&s[0]<280&&s[1]>120&&s[1]<V.h-120)o.push([m[0],m[1],Math.atan2(b[1][1]-b[0][1],b[1][0]-b[0][0])])});return o})()")
+    press('#nCar'); press('[data-veh="ped"]'); tap(cw[0][0], cw[0][1])
+    d = (q('tgYakdo.doc().objs')[-1]['a'] - cw[0][2]) % math.pi
+    check('보행자 = 횡단보도 결', min(d, math.pi - d) * 180 / math.pi < 3)
+    press('#bInfo')
+    q("(function(){var e=document.getElementById('iW');e.value='2026-12-04T16:30';e.dispatchEvent(new Event('input'))})()")
+    press('#sheet [data-x]'); press('#nPhase'); press('[data-pa="plan"]'); time.sleep(2); press('[data-pn]'); time.sleep(0.4)
+    F = q('tgYakdo.doc().phase')
+    check('화면에서 불러온 현시 · 출처 · 어느 현시인지는 안 고른다', len(F['list']) > 0 and F['at'] == -1 and F['ref']['src'], F['ref']['title'])
+    size = q('(function(){var c=tgYakdo.sheet();return [c.width,c.height]})()')
+    check('A4 그림', size == [1654, 2339], size)
+    n = len(q('tgYakdo.doc().objs'))
+    c.go(BASE + '#lat=37.49187&lon=127.00757', wait=2.5)
+    check('다시 열어도 남는다', len(q('tgYakdo.doc().objs')) == n and q('tgYakdo.doc().phase.ref.warn.length') > 0)
+    c.go('about:blank', wait=0.3)
+    c.go(BASE + '#lat=37.39430&lon=127.11120', wait=2.5)
+    check('다른 자리에서 열면 먼저 묻는다', '이어서' in q("document.getElementById('sheet').textContent"))
+    press('#oNew'); time.sleep(2)
+    check('자료 밖 = 틀 도로', q('tgYakdo.doc().base.mode') == 'tpl')
+    press('#nCar'); press('[data-veh="truck2"]'); tap(-1.9, 25)
+    o = q('tgYakdo.doc().objs')[-1]
+    check('틀 도로 남북 — 서쪽 차로는 남쪽으로', abs(o['a'] - math.pi / 2) < 0.1, o['a'])
+    press('#nCar'); press('[data-veh="excav"]'); tap(20, -1.8)
+    o = q('tgYakdo.doc().objs')[-1]
+    check('틀 도로 동서 — 북쪽 차로는 서쪽으로', abs(abs(o['a']) - math.pi) < 0.1, o['a'])
+    err = q('JSON.stringify(window.__ERR)')
+    check('화면 오류 0', err == '[]', err)
+finally:
+    c.close()
+    srv.shutdown()
+
+print('사고 약도 검사: ' + ('통과' if not fails else '실패 %d' % len(fails)))
+sys.exit(1 if fails else 0)

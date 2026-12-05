@@ -376,6 +376,15 @@ _K1205C = {6517: _w5('0100', '0400', '시간제 점멸신호 운영(01:00~04:00)
 _K1205C.update({c: {'wins': [], 'all': 1, 'read': 1, 'q': 1, 'txt': '본 교차로 참고란 「항시점멸운영(22.11)」 — 동측 30m 연등(B·C)까지인지 글에 없어 확인 안 됨'} for c in (6953, 7609)})
 assert not set(_K1205C) & set(SITEKID)
 SITEKID.update(_K1205C)
+# 2026-12-05 참고란에 점멸 「해제」가 적혔는데 시간대만 읽어 점멸로 숨기던 곳(원본 그림 확인) — 딸린 신호도 그 글을 따르지 않는다
+REL1205 = (1647, 1292, 1297, 1290, 3941, 6279, 4781, 181, 1278, 1753, 1362, 1646)
+assert not set(REL1205) & set(SITEPAR)
+SITEPAR.update({c: None for c in REL1205})
+# T-GIS 부모 코드가 옛것 — 압구정역(155) 현시도 「동측 연등 분리(2020.10)」: 압구정현대아파트(1695)는 딸린 신호로 싣지 않는다
+# 같은 까닭 — 난곡중(1361·6992): 미성초교(1362) 「서측 연등 2개 지점 분리(2023.08)」 · 장지공영차고지입구(8953): 특수전사령부앞(6279) 「남측 연등분리(2021.10)」(좌표로 맞춤)
+UNLINK = {1695, 1361, 6992, 8953}
+assert 2827 not in SITEPAR
+SITEPAR[2827] = _fw('2100', '0700', '참고란 「시간제점멸 운영(21:00~07:00)(황색점멸)」')
 # 옛 현시도만 있는 연등 — 같은 시설의 새 현시도가 부모 번호로 있어 옛 계획을 싣지 않고 딸린 신호로 둔다(6557 2013년 판 「전일제 적색 점멸」 ← 6558 2023년 판 「전일제 녹색 · 보행자 작동」 · 원본 확인 2026-12-05)
 OLDKID = {6557}
 # 최신 현시도 참고란 「제어기 철거」 — 신호가 아니므로 지도에 싣지 않는다(원본 확인)
@@ -515,6 +524,7 @@ def main():
             if site9 and '예비' not in raw9:
                 w8 = [] if re.search('항시|전일|상시', raw9) else wins_in(raw9)
                 KIDBL[c] = {'wins': w8, 'all': 0 if w8 else 1, 'txt': raw9.strip()[:120] + ' (연등·지점 점멸 표기 — 이 자리 해당 여부 확인 필요)', 'q': 1}
+            if c in REL1205: KIDBL.pop(c, None)
             if c in SITEPAR:
                 if SITEPAR[c]: it0['blink'] = dict(SITEPAR[c])
                 else: it0.pop('blink', None)
@@ -588,6 +598,7 @@ def main():
         if c in dropto: par = dropto[c]   # 같은 출력물 번호 — 남긴 쪽 계획으로 도는 자리
         elif (not par or par == c or par not in tg) and '연등' in nm and c not in byc: par = par_by_name(nm, la, lo) or par
         if c in PARFIX: assert PARFIX[c] in byc; par = PARFIX[c]
+        if c in UNLINK: par = 0
         if par and par != c and par in byc and c not in byc and (not cits or str(cits) not in nos) and '경보' not in nm:
             # 교차로 번호가 빈 연등(T-GIS 코드로) — 다른 자료의 신호가 50m 안에 있으면 같은 신호로 보고 겹쳐 그리지 않는다
             if not cits: kid0 += 1
@@ -623,6 +634,7 @@ def main():
         if c in REMOVED: continue
         w = why_f.get(str(c), '')
         if c in FIXWHY: why = FIXWHY[c]
+        elif c in UNLINK: why = 'T-GIS 에는 딸린 신호로 올라 있으나 옛 부모 현시도에 「분리」로 적힘 — 이 자리의 현시도 없음'
         elif c in files: why = '현시도는 받았으나 값을 확정하지 못함(판독 대기)' if '실측' not in w else '현시도와 실측 주기가 크게 달라 싣지 않음'
         elif inv.get(c): why = 'T-GIS 에 옛 현시도만 있어 싣지 않음 — 교통과 확인 필요'
         elif '경보' in nm: why = '경보(점멸) 신호 — 신호 계획표가 없는 곳'
@@ -677,7 +689,7 @@ def main():
     print('이동류 번호표 붙임', nmv, '(현시 안에서 나뉨', nsp, ') · 특수TOD', ns9, '/', len(SPECIAL), '· 번호표가 계획과 안 맞음', len(nmis), nmis[:30], '· 시차 시간표 붙임', na9, '/', len(SA), '· 시차 번호표', nalt)
     # 원본 그림 확인(2026-12-05 검수) — 참고란에 보행자 작동 신호기 「철거」가 적힌 곳(「철거 예정」은 그대로 둠) · 현시 그림(남·북)과 번호표(북 빠짐)가 어긋난 장은 방향 번호표를 싣지 않는다
     for x in items:
-        if x['c'] in (683, 926, 4902, 5277, 5437, 6307): x.pop('ped', None)
+        if x['c'] in (683, 926, 4902, 5277, 5437, 6307, 1832, 1830, 1997, 5395, 1137, 1646, 6074, 5915): x.pop('ped', None)
         if x['c'] == 8572: x.pop('mv', None); x.pop('mmfix', None)
     # 반포대교남단(연등)1(24032) — 2012년의 옛 현시도가 따로 남아 있어 교차로로 실렸으나 지금은 4032 현시도의 B·C 지점 → 딸린 신호로
     for x in [x for x in items if str(x['no']) == '24032']:

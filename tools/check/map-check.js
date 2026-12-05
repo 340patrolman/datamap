@@ -382,6 +382,7 @@
       try { var T0 = window.TGMap2D.tgp(), w0 = function (c) { var x = (typeof c === 'number' ? T0.items.filter(function (q) { return q.c === c; }) : (T0.kidL || []).filter(function (q) { return 'k' + q.c === c; }))[0], b = x && x.blink; return b ? (b.all ? (b.ok ? '항시' : '확인') : (b.wins || []).map(function (q) { return q.join('-'); }).join()) : '없음'; };
         var got0 = [8226, 8506, 9165, 6911, 5958, 1670, 7492, 1155, 6283, 6922, 1650, 5407, 4663, 1098, 6629, 'k6989', 'k1651', 'k2008', 4501, 1173, 4772].map(w0).join(' ');
         ck('⚠ 빠졌던 점멸 18자리(v2.380.0) — 시간·항시·확인 · 해제된 곳은 없음', got0 === '2200-0600 2200-0600 2200-0600 0100-0500 0000-0500 0000-0500 0000-0500 0000-0500 0000-0500 0000-0500 0000-0400 0000-0500 0000-0400 항시 항시 0000-0400 0000-0400 확인 없음 없음 없음', got0); } catch (e) { ck('빠진 점멸 검사', false, e.message); }
+      try { var M9 = window.TGMap2D; M9.setHour(12); var u9 = M9.tgisHtml('T1011') || '', r9 = M9.tgisHtml('33973') || ''; M9.setHour(null); ck('🔗 값 못 읽은 딸린 신호(v2.381.0) — 부모의 방향별 녹색을 그리지 않고 「없습니다」 · 부모 이름은 남음', /방향별 녹색은 없습니다/.test(u9) && /남성초교/.test(u9) && /T-GIS 등록/.test(u9) && u9.indexOf('class="sd tgd"') < 0 && !/동→서/.test(u9) && !/아래는 <b>부모 교차로/.test(u9 + r9), u9.length); } catch (e) { ck('값 못 읽은 딸린 신호 검사', false, e.message); }
       var er = window.__ERR || []; ck('화면 오류 0', er.length === 0, er.slice(0, 3).join(' | '));
       setTimeout(send, 80); }); }, function (e) { ck('길 자료(nav) 읽기', false, String(e)); send(); }); }, 3500);
     }

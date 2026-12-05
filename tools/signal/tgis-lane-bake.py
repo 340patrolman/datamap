@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-# 🛣 서초구 도로 모양(차선·횡단보도·노면 화살표) — 서울시 교통안전시설물 공개 자료 → data/tgis-lane/
+# 🛣 서초·주변 구 도로 모양(차선·횡단보도·노면 화살표) — 서울시 교통안전시설물 공개 자료 → data/tgis-lane/
 #   py -3.12 -I -X utf8 -W ignore tools/signal/tgis-lane-bake.py
 #   재료(저장소 밖) = 07_API키/tgis_open/ — 서울 열린데이터광장(이용허락범위 제한 없음 · 출처 표시)
 #     차선 A058_L(OA-15537) · 횡단보도 A004_A(OA-15554) · 방향표시 A055_P(OA-15536) · 좌표 EPSG:5186 · EUC-KR
-#   서초구(GU_CDE 650)에서 화면에 보이는 것(VIEW_CDE 002) · 지상·고가(EVE_CDE 001·002). 시설 상태(STAT: 양호·파손·도색·노후)는 모두 그려진 길이라 싣고, CAE_YMD 는 「교체일」이라 거르지 않는다.
+#   GU 목록의 구(서초 650 · 강남 680 · 동작 590 · 관악 620 — 넓힐 때는 GU 에 한 줄)에서 화면에 보이는 것(VIEW_CDE 002) · 지상·고가(EVE_CDE 001·002). 시설 상태(STAT: 양호·파손·도색·노후)는 모두 그려진 길이라 싣고, CAE_YMD 는 「교체일」이라 거르지 않는다.
 #   500m 칸마다 한 파일(크게 확대했을 때만 받는다). 좌표 = 지도 세계좌표(m · x 동, z 남)를 칸 원점에서 0.1m 정수 · 선은 차이값.
 #   2026-12-05 소유자 「데이터지도의 도로 모양도 T-GIS 를 참고해 주면 좋겠어」
 import sys, os, site, json, math, collections, datetime
@@ -27,6 +27,7 @@ RAW = find_raw()
 OUT = os.path.join(ROOT, 'data', 'tgis-lane')
 LON0, LAT0, KX, KY = 127.01, 37.49, 88800.0, 111000.0
 CELL = 500.0
+GU = {'650': '서초', '680': '강남', '590': '동작', '620': '관악'}
 tr = Transformer.from_crs('EPSG:5186', 'EPSG:4326', always_xy=True)
 # 차선 종류 → 지도 갈래
 LANE = {'001': 'm', '002': 'v', '003': 'l', '004': 's', '005': 'b', '006': 'l', '007': 'e', '008': 'n', '009': 'p', '010': 'q', '012': 'g', '014': 'x', '017': 'b'}
@@ -40,7 +41,7 @@ def world(pts):
 
 
 def keep(d):
-    return str(d.get('GU_CDE')) == '650' and d.get('VIEW_CDE') == '002' and d.get('EVE_CDE') in ('001', '002')
+    return str(d.get('GU_CDE')) in GU and d.get('VIEW_CDE') == '002' and d.get('EVE_CDE') in ('001', '002')
 
 
 def read(rel):
@@ -150,7 +151,8 @@ def main():
     meta = {'schema': 'tg-tgis-lane/1', 'made': datetime.date.today().isoformat(), 'cell': CELL, 'unit': 0.1,
             'fields': {'cells': '칸 이름 → 파일 크기', '칸 파일 o': '칸 원점(지도 세계좌표 m)', '칸 파일 k': 'm 중앙선 · v 가변 · l 차선 · e 길가장자리 · s 정지선 · b 버스전용 · n 진로변경제한 = 선 [dx,dz,…](0.1m 차이값) · p 주차금지선 · q 주정차금지선 · g 주행유도선 · x 정차금지지대 선 · c 횡단보도 테두리 · z 노란 안전지대 · w 흰 안전지대 테두리 · a 화살표 [x,z,방향각(동 0°·반시계),S/L/R/SL/SR/U/LU]'},
             'note': '크게 확대했을 때만 칸 단위로 받아 그린다. 공개 자료의 기록 시점은 newest 칸 — 그 뒤 바뀐 길은 다를 수 있다. 새 도로(tgis-road-seocho)와 겹치는 선은 뺐다.',
-            'source': '서울특별시 교통안전시설물(서울 열린데이터광장 · 차선 OA-15537 · 횡단보도 OA-15554 · 방향표시 OA-15536 · 안전지대 OA-15533 공공누리 1유형) · 서초구',
+            'source': '서울특별시 교통안전시설물(서울 열린데이터광장 · 차선 OA-15537 · 횡단보도 OA-15554 · 방향표시 OA-15536 · 안전지대 OA-15533 공공누리 1유형) · ' + '·'.join(GU.values()) + ' 구',
+            'area': '·'.join(GU.values()),
             'newest': newest, 'counts': dict(n), 'cells': idx}
     open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8', newline='\n').write(json.dumps(meta, ensure_ascii=False, separators=(',', ':')))
     print('cells', len(idx), 'bytes', sum(idx.values()), 'max', max(idx.values()), dict(n), 'newest', newest)

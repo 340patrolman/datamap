@@ -1,0 +1,150 @@
+# -*- coding: utf-8 -*-
+# 🛣 서초구 도로 모양(차선·횡단보도·노면 화살표) — 서울시 교통안전시설물 공개 자료 → data/tgis-lane/
+#   py -3.12 -I -X utf8 -W ignore tools/signal/tgis-lane-bake.py
+#   재료(저장소 밖) = 07_API키/tgis_open/ — 서울 열린데이터광장(이용허락범위 제한 없음 · 출처 표시)
+#     차선 A058_L(OA-15537) · 횡단보도 A004_A(OA-15554) · 방향표시 A055_P(OA-15536) · 좌표 EPSG:5186 · EUC-KR
+#   서초구(GU_CDE 650)에서 화면에 보이는 것(VIEW_CDE 002) · 지상·고가(EVE_CDE 001·002). 시설 상태(STAT: 양호·파손·도색·노후)는 모두 그려진 길이라 싣고, CAE_YMD 는 「교체일」이라 거르지 않는다.
+#   500m 칸마다 한 파일(크게 확대했을 때만 받는다). 좌표 = 지도 세계좌표(m · x 동, z 남)를 칸 원점에서 0.1m 정수 · 선은 차이값.
+#   2026-12-05 소유자 「데이터지도의 도로 모양도 T-GIS 를 참고해 주면 좋겠어」
+import sys, os, site, json, math, collections, datetime
+sys.path.append(site.getusersitepackages())
+import shapefile
+from pyproj import Transformer
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def find_raw():
+    d = os.path.dirname(ROOT)
+    for _ in range(3):
+        p = os.path.join(d, '07_API키', 'tgis_open')
+        if os.path.isdir(p): return p
+        d = os.path.dirname(d)
+    raise SystemExit('원자료 폴더(07_API키/tgis_open)를 못 찾음')
+
+
+RAW = find_raw()
+OUT = os.path.join(ROOT, 'data', 'tgis-lane')
+LON0, LAT0, KX, KY = 127.01, 37.49, 88800.0, 111000.0
+CELL = 500.0
+tr = Transformer.from_crs('EPSG:5186', 'EPSG:4326', always_xy=True)
+# 차선 종류 → 지도 갈래
+LANE = {'001': 'm', '002': 'v', '003': 'l', '004': 's', '005': 'b', '006': 'l', '007': 'e', '008': 'n', '017': 'b'}
+ARROW = {'005': 'L', '006': 'R', '007': 'S', '008': 'SL', '009': 'SR', '010': 'U', '011': 'LU'}
+
+
+def world(pts):
+    xs, ys = zip(*pts)
+    lo, la = tr.transform(xs, ys)
+    return [((o - LON0) * KX, -(a - LAT0) * KY) for o, a in zip(lo, la)]
+
+
+def keep(d):
+    return str(d.get('GU_CDE')) == '650' and d.get('VIEW_CDE') == '002' and d.get('EVE_CDE') in ('001', '002')
+
+
+def read(rel):
+    r = shapefile.Reader(os.path.join(RAW, rel), encoding='cp949')
+    names = [f[0] for f in r.fields[1:]]
+    for i, rec in enumerate(r.iterRecords()):
+        d = dict(zip(names, rec))
+        if keep(d): yield d, r.shape(i)
+
+
+def simplify(P, tol=0.15):
+    if len(P) < 3: return P
+    a, b = P[0], P[-1]; L = math.dist(a, b); best, bi = 0, 0
+    for i in range(1, len(P) - 1):
+        p = P[i]
+        d = math.dist(p, a) if L == 0 else abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / L
+        if d > best: best, bi = d, i
+    if best <= tol: return [a, b]
+    return simplify(P[:bi + 1], tol)[:-1] + simplify(P[bi:], tol)
+
+
+def cell_of(x, z): return (int(math.floor(x / CELL)), int(math.floor(z / CELL)))
+
+
+def enc(P, ox, oz):
+    out, px, pz = [], 0, 0
+    for k, (x, z) in enumerate(P):
+        qx, qz = round((x - ox) * 10), round((z - oz) * 10)
+        out += [qx - px, qz - pz]; px, pz = qx, qz
+    return out
+
+
+def new_road_cells():
+    # v2.348.0 새 도로 층(data/tgis-road-seocho.json — T-GIS 화면에서 읽은 새 길)이 그리는 자리는 여기서 빼 두 번 그리지 않는다
+    f = os.path.join(ROOT, 'data', 'tgis-road-seocho.json'); H = collections.defaultdict(list)
+    if not os.path.exists(f): return H
+    d = json.load(open(f, encoding='utf-8'))
+    for l in d.get('lanes', []):
+        a = l[1]; P = [((a[i] - LON0) * KX, -(a[i + 1] - LAT0) * KY) for i in range(0, len(a), 2)]
+        for p, q in zip(P, P[1:]):
+            n = max(1, int(math.dist(p, q) // 5))
+            for i in range(n + 1):
+                x, z = p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n; H[(int(x // 20), int(z // 20))].append((x, z))
+    return H
+
+
+NEW = new_road_cells()
+
+
+def on_new(P):
+    def near(p):
+        i, j = int(p[0] // 20), int(p[1] // 20)
+        return any(math.dist(p, q) < 8 for di in (-1, 0, 1) for dj in (-1, 0, 1) for q in NEW.get((i + di, j + dj), []))
+    return bool(NEW) and all(near(p) for p in P)
+
+
+def main():
+    cells = collections.defaultdict(lambda: collections.defaultdict(list))
+    n = collections.Counter(); newest = {'lane': '', 'cross': '', 'arrow': ''}
+    def stamp(k, d):
+        for y in (str(d.get('ESB_YMD') or '')[:8], str(d.get('CAE_YMD') or '')[:8]):
+            if y.isdigit() and '19000000' < y <= datetime.date.today().strftime('%Y%m%d') and y > newest[k]: newest[k] = y
+    for d, s in read(os.path.join('A058_L', 'A058_L')):
+        k = LANE.get(str(d.get('A058_KND_C')))
+        if not k or not s.points: continue
+        stamp('lane', d)
+        parts = list(s.parts) + [len(s.points)]
+        for a, b in zip(parts, parts[1:]):
+            if b - a < 2: continue
+            P = simplify(world(s.points[a:b]))
+            if on_new(P): n['dup_new'] += 1; continue
+            m = P[len(P) // 2] if len(P) > 2 else ((P[0][0] + P[-1][0]) / 2, (P[0][1] + P[-1][1]) / 2)
+            c = cell_of(*m); cells[c][k].append(enc(P, c[0] * CELL, c[1] * CELL)); n[k] += 1
+    for d, s in read(os.path.join('A004_A_횡단보도', 'A004_A')):
+        if not s.points: continue
+        stamp('cross', d)
+        parts = list(s.parts) + [len(s.points)]
+        P = simplify(world(s.points[parts[0]:parts[1]]), 0.3)
+        if len(P) < 3: continue
+        c = cell_of(sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P))
+        cells[c]['c'].append(enc(P, c[0] * CELL, c[1] * CELL)); n['c'] += 1
+    for d, s in read(os.path.join('A055', 'A055_P')):
+        k = ARROW.get(str(d.get('A055_KND_C')))
+        if not k or not s.points: continue
+        stamp('arrow', d)
+        x, z = world(s.points[:1])[0]
+        # DRN = 수학 각(동 0°·반시계) → 지도(z 남쪽 +)에서의 진행 방향 각(도)
+        c = cell_of(x, z); cells[c]['a'].append([round((x - c[0] * CELL) * 10), round((z - c[1] * CELL) * 10), int(round(float(d.get('DRN') or 0))) % 360, k]); n['a'] += 1
+    os.makedirs(OUT, exist_ok=True)
+    for f in os.listdir(OUT):
+        if f.endswith('.json'): os.remove(os.path.join(OUT, f))
+    idx = {}
+    for c, kinds in cells.items():
+        name = '%d_%d' % c
+        s = json.dumps({'o': [c[0] * CELL, c[1] * CELL], 'k': {k: v for k, v in kinds.items()}}, separators=(',', ':'))
+        open(os.path.join(OUT, name + '.json'), 'w', encoding='utf-8', newline='\n').write(s)
+        idx[name] = len(s)
+    meta = {'schema': 'tg-tgis-lane/1', 'made': datetime.date.today().isoformat(), 'cell': CELL, 'unit': 0.1,
+            'fields': {'cells': '칸 이름 → 파일 크기', '칸 파일 o': '칸 원점(지도 세계좌표 m)', '칸 파일 k': 'm 중앙선 · v 가변 · l 차선 · e 길가장자리 · s 정지선 · b 버스전용 · n 진로변경제한 = 선 [dx,dz,…](0.1m 차이값) · c 횡단보도 테두리 · a 화살표 [x,z,방향각(동 0°·반시계),S/L/R/SL/SR/U/LU]'},
+            'note': '크게 확대했을 때만 칸 단위로 받아 그린다. 공개 자료의 기록 시점은 newest 칸 — 그 뒤 바뀐 길은 다를 수 있다. 새 도로(tgis-road-seocho)와 겹치는 선은 뺐다.',
+            'source': '서울특별시 교통안전시설물(서울 열린데이터광장 · 차선 OA-15537 · 횡단보도 OA-15554 · 방향표시 OA-15536) · 서초구',
+            'newest': newest, 'counts': dict(n), 'cells': idx}
+    open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8', newline='\n').write(json.dumps(meta, ensure_ascii=False, separators=(',', ':')))
+    print('cells', len(idx), 'bytes', sum(idx.values()), 'max', max(idx.values()), dict(n), 'newest', newest)
+
+
+main()

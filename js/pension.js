@@ -8,17 +8,24 @@
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var KEY = 'tgPen1', BASE = '2026-12-05';
-  var DEF = { birth: '', pay: 5000, onlyWage: 1, gross: '', tax: '', lastPen: 0, ps: 600, irp: 0, isa: 0, isaTo: 'irp', done: 0, ret: 3, start: 55, yrs: 20, early: 0, quit: 5, gov: 1 };
+  var DEF = { birth: '', pay: 5000, onlyWage: 1, gross: '', tax: '', lastPen: 0, ps: 600, irp: 0, isa: 0, isaTo: 'irp', done: 0, ret: 3, start: 55, yrs: 20, early: 0, quit: 5, gov: 1, step: 0, m0: 10, mInc: 5, promo: '4,5,6.5,8', svc: 0 };
+  var RANK = ['순경', '경장', '경사', '경위', '경감'];
   function n(x, d) { x = +x; return isFinite(x) ? x : d; }
   function man(v) { if (v == null || !isFinite(v)) return '—'; var a = Math.abs(v); if (a >= 10000) { var e = v / 10000; return (Math.abs(e) >= 100 ? Math.round(e) : e.toFixed(2).replace(/\.?0+$/, '')) + '억'; } return (a < 100 && Math.round(v * 10) / 10 !== Math.round(v) ? (Math.round(v * 10) / 10).toLocaleString() : Math.round(v).toLocaleString()) + '만'; }
   function ageAt(b, d) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b || ''); if (!m) return null; var t = d || new Date(), a = t.getFullYear() - +m[1]; if (t.getMonth() + 1 < +m[2] || (t.getMonth() + 1 === +m[2] && t.getDate() < +m[3])) a--; return a; }
   function fv(c, r, yrs) { return r ? c * (Math.pow(1 + r, yrs) - 1) / r : c * yrs; }
 
   function calc(v0, today) {
-    var v = {}, k; for (k in DEF) v[k] = !v0 || v0[k] == null ? DEF[k] : v0[k] === '' ? (k === 'birth' || k === 'gross' || k === 'tax' || k === 'pay' ? '' : k === 'ret' || k === 'start' || k === 'yrs' || k === 'quit' || k === 'isaTo' ? DEF[k] : 0) : v0[k];
+    var v = {}, k; for (k in DEF) v[k] = !v0 || v0[k] == null ? DEF[k] : v0[k] === '' ? (k === 'birth' || k === 'gross' || k === 'tax' || k === 'pay' ? '' : k === 'ret' || k === 'start' || k === 'yrs' || k === 'quit' || k === 'isaTo' || k === 'promo' ? DEF[k] : 0) : v0[k];
+    /* 계급별 증액(경찰공무원법 §16 근속승진 — 순경→경장 4년 · 경장→경사 5년 · 경사→경위 6년 6개월 · 경위→경감 8년) · 승진 때마다 월 납입을 늘림 · 해마다 그해 평균 월 납입 */
+    var step = !!+v.step, m0 = Math.max(0, n(v.m0, 10)), mInc = Math.max(0, n(v.mInc, 5)), svc = Math.max(0, n(v.svc, 0)), gaps = String(v.promo).split(/[,\s]+/).map(Number).filter(function (x) { return x > 0; }).slice(0, 4), T = [];
+    gaps.reduce(function (a, g) { a += g; T.push(a); return a; }, 0);
+    function mon(y) { var a = svc + y, c = 0; T.forEach(function (x) { c += Math.min(1, Math.max(0, a + 1 - x)); }); return m0 + mInc * c; }
     var t = today || new Date(), age = ageAt(v.birth, t), pay = v.pay === '' ? NaN : n(v.pay, NaN), only = !!+v.onlyWage, gross = v.gross === '' ? NaN : n(v.gross, NaN),
       ps = Math.max(0, n(v.ps, 0)), irp = Math.max(0, n(v.irp, 0)), isa = Math.max(0, n(v.isa, 0)), done = Math.max(0, n(v.done, 0)), toPs = v.isaTo === 'ps',
       taxK = v.tax !== '' && isFinite(+v.tax), tax = taxK ? Math.max(0, +v.tax) : null, last = Math.max(0, n(v.lastPen, 0)), room = taxK ? tax + last : null, R = { checks: [], notes: [] };
+    if (step) { var a0 = mon(0) * 12; ps = Math.min(a0, 600); irp = a0 - ps; R.stepNote = 1; }
+    R.T = T; R.step = step; R.ps = ps; R.irp = irp;
     /* ① 공제율 — 근로소득만: 총급여 5,500 이하 15% · 그 밖: 종합소득금액 4,500 이하 15% · 아니면 12% (지방소득세 10% 따로) · 칸이 비면 12% 로 보고 ⚠ */
     var low = only ? (isFinite(pay) ? pay <= 5500 : null) : isFinite(gross) ? gross <= 4500 : null, rate = low == null ? 12 : low ? 15 : 12;
     R.rate = rate; R.eff = rate * 1.1; R.low = low;
@@ -48,8 +55,12 @@
     R.st = st; R.yrs = yrs;
     if (age != null) {
       var ny = Math.max(0, st - age); R.ny = ny;
-      var F = isa * Math.pow(1 + r, ny) + fv(put, r, ny); R.F = F;
-      var crY = Math.min(Math.min(ps, 600) + irp, 900), backY = Math.min(crY * rate / 100, room == null ? Infinity : room) * 1.1, paid = isa + put * ny, crTot = cr + crY * Math.max(0, ny - 1); R.paid = paid;
+      var C = [], CR = [], BK = []; for (var yy = 0; yy < ny; yy++) { var cy = step ? mon(yy) * 12 : put, cry = yy === 0 ? cr : step ? Math.min(cy, 900) : Math.min(Math.min(ps, 600) + irp, 900); C.push(cy); CR.push(cry); BK.push(yy === 0 ? R.back : Math.min(cry * rate / 100, room == null ? Infinity : room) * 1.1); }
+      function acc(m) { var f = isa * Math.pow(1 + r, m); for (var i = 0; i < m; i++) f += C[i] * Math.pow(1 + r, m - 1 - i); return f; }
+      function sum(A, m) { var x = 0; for (var i = 0; i < m && i < A.length; i++) x += A[i]; return x; }
+      var F = acc(ny); R.F = F;
+      var paid = isa + sum(C, ny), crTot = sum(CR, ny); R.paid = paid; R.backTot = sum(BK, ny);
+      if (step) { R.ph = []; var bd = [0].concat(T); for (var pi = 0; pi < bd.length; pi++) { var y0 = Math.max(0, bd[pi] - svc), y1b = pi + 1 < bd.length ? Math.max(0, bd[pi + 1] - svc) : ny; if (y1b > ny) y1b = ny; if (y1b > y0) R.ph.push([RANK[pi] || '', y0, y1b, m0 + mInc * pi]); } }
       R.P = r ? F * r / (1 - Math.pow(1 + r, -yrs)) : F / yrs;
       var y1 = Math.max(1, st - Math.max(55, age + 5) + 1); R.y1 = y1;
       var B = F, TF = Math.max(0, paid - Math.min(crTot, paid)), tot = 0, t1 = null, tmax = 0, imax = 0, ovY = 0, ovSum = 0;
@@ -64,8 +75,8 @@
       R.ptot = tot; R.pt1 = t1; R.ptmax = tmax; R.imax = imax; R.ovY = ovY; R.ovSum = ovSum; R.TF0 = Math.max(0, paid - Math.min(crTot, paid));
       R.ny5 = ny < 5;
       /* 중도 해지 — quit 년 뒤(연금 받기 전까지만) · 공제받은 원금 + 수익에 16.5%(기타소득 15% + 지방세) */
-      var q0 = Math.max(1, Math.round(n(v.quit, 5))), q = ny >= 1 ? Math.min(q0, ny) : q0, Fq = isa * Math.pow(1 + r, q) + fv(put, r, q), pq = isa + put * q, gq = Math.max(0, Fq - pq);
-      R.q = q; R.qCut = q !== q0; R.Fq = Fq; R.qtax = (Math.min(cr + crY * (q - 1), pq) + gq) * 0.165; R.qback = R.back + backY * (q - 1);
+      var q0 = Math.max(1, Math.round(n(v.quit, 5))), q = ny >= 1 ? Math.min(q0, ny) : q0, Fq = ny >= 1 ? acc(q) : isa * Math.pow(1 + r, q) + fv(put, r, q), pq = ny >= 1 ? isa + sum(C, q) : isa + put * q, gq = Math.max(0, Fq - pq);
+      R.q = q; R.qCut = q !== q0; R.Fq = Fq; R.qtax = (Math.min(ny >= 1 ? sum(CR, q) : cr * q, pq) + gq) * 0.165; R.qback = ny >= 1 ? sum(BK, q) : R.back * q;
     }
     return R;
   }
@@ -85,6 +96,7 @@
 
   function inp(k, lab, o) { o = o || {}; var val = V[k] == null ? '' : V[k];
     if (o.sel) return '<label' + (o.w ? ' class="w"' : '') + '>' + lab + '<select data-k="' + k + '" style="height:38px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--chip,#f3f4f6);color:var(--ink,#111);font-size:15px;padding:0 8px">' + o.sel.map(function (q) { return '<option value="' + q[0] + '"' + (String(val) === q[0] ? ' selected' : '') + '>' + esc(q[1]) + '</option>'; }).join('') + '</select></label>';
+    if (o.text) return '<label' + (o.w ? ' class="w"' : '') + '>' + lab + '<input type="text" data-k="' + k + '" value="' + esc(val) + '" style="height:38px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--chip,#f3f4f6);color:var(--ink,#111);font-size:15px;padding:0 8px"></label>';
     if (o.chk) return '<label class="c' + (o.w ? ' w' : '') + '"><input type="checkbox" data-k="' + k + '"' + (+val ? ' checked' : '') + '>' + lab + '</label>';
     return '<label' + (o.w ? ' class="w"' : '') + '>' + lab + (o.man ? ' <i data-man="' + k + '">' + (val !== '' ? '= ' + man(+val) : '') + '</i>' : '') + '<input type="' + (o.date ? 'date' : 'number') + '" inputmode="decimal" data-k="' + k + '" value="' + esc(val) + '"' + (o.step ? ' step="' + o.step + '"' : '') + '></label>'; }
 
@@ -94,6 +106,8 @@
       inp('onlyWage', '근로소득만 있음(월급쟁이)', { chk: 1, w: 1 }) + inp('gross', '종합소득금액(근로소득 말고 다른 소득도 있으면)', { man: 1, w: 1 }) + '</div></details>' +
       '<details open><summary>② 한 해에 넣을 돈 (만 원)</summary><div class="g">' + inp('ps', '연금저축', { man: 1 }) + inp('irp', 'IRP(개인형 퇴직연금)', { man: 1 }) +
       inp('done', '올해 벌써 넣은 돈(둘 합계)', { man: 1 }) + inp('isa', 'ISA 만기 자금을 연금계좌로(올해)', { man: 1 }) + inp('isaTo', 'ISA 돈을 옮길 곳', { sel: [['irp', 'IRP'], ['ps', '연금저축']] }) + '</div></details>' +
+      '<details open><summary>👮 계급 따라 늘리기(선택)</summary><div class="g">' + inp('step', '승진할 때마다 월 납입 늘리기 — 켜면 ② 칸 대신 이 계획으로 셈', { chk: 1, w: 1 }) + inp('m0', '지금 월 납입', { man: 1 }) + inp('mInc', '승진마다 월 증액', { man: 1 }) +
+      inp('svc', '지금 계급에서 지난 해(년)', { step: '0.5' }) + inp('promo', '승진까지 해(쉼표 · 근속승진 4,5,6.5,8)', { text: 1 }) + '</div></details>' +
       '<details><summary>③ 노후 · 중도 해지 가정</summary><div class="g">' + inp('ret', '가정 연 수익률(%)', { step: '0.5' }) + inp('start', '연금 받기 시작 나이(55 이상)', {}) + inp('yrs', '나눠 받는 해 수', {}) + inp('quit', '중도 해지 가정(몇 년 뒤)', {}) +
       inp('early', '55세 전에 꺼내 쓸 수도 있는 돈', { chk: 1, w: 1 }) + inp('gov', '공무원(IRP 가입 가능 · 근퇴법 시행령 §17)', { chk: 1, w: 1 }) + '</div></details>'; }
 
@@ -107,9 +121,11 @@
       (R.lost > 0 ? '<tr><td>낼 세금보다 커서 못 쓰는 몫</td><td class="r">−' + man(R.lost) + '</td></tr>' : '') +
       '<tr><td><b>돌려받는 돈</b><br><span class="s">지방소득세 10% 포함</span></td><td class="r"><b>' + man(R.back) + '</b></td></tr></table>' +
       (R.over > 0 ? '<div class="nt">공제 한도 밖으로 넣은 ' + man(R.over) + '은 올해 세액공제는 없음 — 다음 해 이후 금융회사에 「그해 납입액으로 전환」을 신청하면 그해 한도 안에서 공제받을 수 있고(시행령 §118의3), 그냥 두면 뺄 때 그 원금에는 세금이 없음(시행령 §40의3 — 공제 안 받은 돈이 먼저 나감)</div>' : '');
+    if (R.step) h += '<div class="nt">👮 계급 따라 늘리기 켬 — 올해 월 ' + man(R.month) + '(연금저축 ' + man(R.ps) + (R.irp > 0 ? ' + 600 넘는 몫 IRP ' + man(R.irp) : '') + ') · 월급이 오르면 공제율이 바뀔 수 있음(지금 공제율로 셈)</div>';
+    if (R.ph && R.ph.length) h += '<h4>👮 계급별 월 납입</h4><table>' + R.ph.map(function (p) { return '<tr><td>' + esc(p[0]) + ' · ' + (Math.round(p[1] * 10) / 10) + '~' + (Math.round(p[2] * 10) / 10) + '년째</td><td class="r">월 ' + man(p[3]) + '</td></tr>'; }).join('') + '</table>';
     if (R.F != null) {
       h += '<h4>🧓 노후 — ' + R.st + '세부터 받기(가정 수익률 ' + n(V.ret, 3) + '%)</h4>' + (R.ny5 ? '<div class="nt"><span class="no">⚠</span> 가입 5년이 안 된 채로 받기 시작하면 연금수령이 아님 — 5년 지나서부터</div>' : '') +
-        '<table><tr><td>' + R.ny + '년 동안 넣은 원금</td><td class="r">' + man(R.paid) + '</td></tr><tr><td>' + R.st + '세 때 쌓인 돈(어림)</td><td class="r"><b>' + man(R.F) + '</b></td></tr>' +
+        '<table><tr><td>' + R.ny + '년 동안 넣은 원금</td><td class="r">' + man(R.paid) + '</td></tr><tr><td>그동안 연말정산에서 돌려받는 돈 합계<br><span class="s">지금 공제율 · 낼 세금 그대로 가정</span></td><td class="r">' + man(R.backTot) + '</td></tr><tr><td>' + R.st + '세 때 쌓인 돈(어림)</td><td class="r"><b>' + man(R.F) + '</b></td></tr>' +
         '<tr><td>' + R.yrs + '년 나눠 받으면 해마다</td><td class="r"><b>' + man(R.P) + '</b><br><span class="s">달 ' + man(R.P / 12) + '</span></td></tr>' +
         '<tr><td>받는 동안 세금 합계(어림)<br><span class="s">받는 해 나이로 5.5 · 4.4 · 3.3%(지방세 포함) · 공제받은 원금 + 수익에만' + (R.TF0 > 0 ? ' · 공제 안 받은 원금 ' + man(R.TF0) + '이 먼저 나가 앞 해는 세금이 적음' : '') + '</span></td><td class="r">' + man(R.ptot) + '<br><span class="s">첫해 ' + man(R.pt1) + ' · 많은 해 ' + man(R.ptmax) + '</span></td></tr></table>' +
         (R.ovY ? '<div class="nt"><span class="no">⚠</span> ' + R.ovY + '개 해에 연금수령한도(평가액 ÷ (11 − 연금수령연차) × 120%)를 넘어 모두 ' + man(R.ovSum) + '이 연금외수령(16.5%) — 나눠 받는 해를 늘리면 줄어듦 · 11년차부터는 한도 없음</div>' : '<div class="nt"><span class="ok">✅</span> 해마다 연금수령한도 안</div>') +

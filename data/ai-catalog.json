@@ -3403,7 +3403,7 @@
   {
    "file": "sig-tgis-plan.json",
    "url": "https://340patrolman.github.io/datamap/data/sig-tgis-plan.json",
-   "bytes": 1846109,
+   "bytes": 1849409,
    "schema": "tg-sig-tgis/2",
    "date": "2026-12-05",
    "source": "서울시 교통안전시설물관리시스템(T-GIS) 교차로별 신호현시도 — 표준신호제어기데이터베이스 출력물 판독(서초·강남·동작·관악·용산·송파구와 둘레)",

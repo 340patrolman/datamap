@@ -1194,7 +1194,7 @@
     var F = DOC.phase, ph = F.list.slice(0, 8);
     var warnT = ph.length && F.ref && (F.ref.warn || []).length ? '⚠ ' + F.ref.warn.join(' · ') : '', warnN = 0;
     if (warnT) { g.font = '500 20px system-ui, sans-serif'; warnN = wrap(g, warnT, 0, -999, W - 2 * M, 26, 5); }
-    var phH = ph.length ? 300 + (F.ref ? 70 : 0) + warnN * 26 : 0, legH = legRows ? legRows * 36 + 30 : 0, footH = 172;
+    var phH = ph.length ? 300 + (F.ref ? 70 : 0) + (warnN ? warnN * 26 + 16 : 0) : 0, legH = legRows ? legRows * 36 + 30 : 0, footH = 172;
     var boxY = y + 24, boxH = H - M - footH - phH - legH - boxY - 16, boxW = W - 2 * M;
     var k = Math.min(boxW / V.w, boxH / V.h);
     var v = { cx: V.cx, cz: V.cz, s: V.s * k, rot: V.rot, w: boxW, h: boxH, dpr: 1, ox: M, oy: boxY, u: Math.max(1.5, k) };
@@ -1212,7 +1212,7 @@
     if (ph.length) {
       g.font = '700 26px system-ui, sans-serif'; g.fillText('신호 현시' + (F.ref ? ' — 계획값(참고)' : ' — 작성자가 정리') + (F.list.length > 8 ? ' (앞 8개만 · 모두 ' + F.list.length + '개)' : ''), M, yy + 34);
       if (F.ref) { g.font = '500 21px system-ui, sans-serif'; wrap(g, F.ref.title + ' · ' + F.ref.line + ' · 사고 당시 실제 신호를 확인한 것이 아닙니다.', M, yy + 66, boxW, 28, 2); yy += 70; }
-      if (warnT) { g.font = '500 20px system-ui, sans-serif'; g.fillStyle = '#b91c1c'; wrap(g, warnT, M, yy + 40, boxW, 26, 5); g.fillStyle = '#111827'; yy += warnN * 26; }
+      if (warnT) { g.font = '500 20px system-ui, sans-serif'; g.fillStyle = '#b91c1c'; wrap(g, warnT, M, yy + 58, boxW, 26, 5); g.fillStyle = '#111827'; yy += warnN * 26 + 16; }
       var cw = Math.min(184, (boxW - (ph.length - 1) * 12) / ph.length);
       ph.forEach(function (p, n) {
         var x = M + n * (cw + 12), pc = document.createElement('canvas'); pc.width = 192; pc.height = 192; phaseCanvas(pc, p, V.rot);

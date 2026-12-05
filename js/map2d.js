@@ -1092,14 +1092,19 @@
     // 구 경계(서초·동작·관악·강남)
     GU.forEach(function (g) { path(g.pts); ctx.lineWidth = 2.4; ctx.setLineDash([8, 5]); ctx.strokeStyle = dark ? '#9fb3d1' : '#475569'; ctx.stroke(); ctx.setLineDash([]); });
     // 도로 — 바탕 지도가 있으면 OSM 도로 전부(종류별 폭·색 · 지하차도 점선 · 다리 테), 없으면 간선 10개
+    /* v2.390.0 건물 — 차선이 보일 만큼 확대했을 때는 차선보다 먼저 칠한다: 건물 밑을 지나는 길(신반포로 강남터미널고가밑 · OSM 건물 윤곽이 길을 덮는다)의 차선이 건물에 깔리지 않게(2026-12-05 소유자 폰 화면) */
+    var bldFirst = !!(on.road && OSM && view.s >= TGL_Z), drawBldNow = function () {
+      if (on.bld && BLD.length && view.s > 0.12) { var k9 = view.s, ox9 = W / 2 - view.cx * k9, oy9 = H / 2 - view.cy * k9, cnt9 = 0, edg9 = BASE && !dark && view.s > 0.5 && !MOVING;   /* v2.208.0 화면에 걸친 건물만 · 16채씩 묶어 칠한다(1px 안 되는 건물은 뺀다). 한 길에 다 넣으면 오히려 느리다 — 4,336채 한 길 65ms · 16채씩 1.3ms(실측) */
+        ctx.fillStyle = dark ? 'rgba(200,210,225,.28)' : (BASE ? 'rgba(206,209,215,.92)' : 'rgba(90,100,115,.30)'); ctx.lineWidth = 0.6; ctx.strokeStyle = 'rgba(148,155,166,.6)'; ctx.beginPath();
+        for (var i9 = 0; i9 < BLD.length; i9++) { var b9 = BLD[i9], x9 = b9.bx; if (x9[1] < vA[0] || x9[0] > vB[0] || x9[3] < vA[1] || x9[2] > vB[1] || (x9[1] - x9[0] + x9[3] - x9[2]) * k9 < 1.2) continue; ringAdd(b9.p, k9, ox9, oy9); if (++cnt9 >= 16) { ctx.fill(); if (edg9) ctx.stroke(); ctx.beginPath(); cnt9 = 0; } }
+        if (cnt9) { ctx.fill(); if (edg9) ctx.stroke(); } }
+    };
     if (on.road && OSM) { drawBaseRoads(dark); drawTgisRoad(dark); }
+    if (bldFirst) drawBldNow();
     drawTgisLane(dark, !!(on.road && OSM));
     drawUnits(dark); drawJrs(dark); drawRone(dark); drawTaxL(dark); drawRunw(dark); drawAccr(dark); drawAcad(dark); drawMed(dark); drawLpop(dark); drawFdong(dark); drawRnet(dark); drawSgg(dark); drawVols(dark); drawExv(dark); drawMsub(dark); drawBusd(dark); drawFlodge(dark); drawMinbak(dark); drawStay(dark); drawRpost(dark); drawJiga(dark); drawLand(dark);   // v0.10.90 시·군·구 경계(서울·경기·인천)
     // 건물
-    if (on.bld && BLD.length && view.s > 0.12) { var k9 = view.s, ox9 = W / 2 - view.cx * k9, oy9 = H / 2 - view.cy * k9, cnt9 = 0, edg9 = BASE && !dark && view.s > 0.5 && !MOVING;   /* v2.208.0 화면에 걸친 건물만 · 16채씩 묶어 칠한다(1px 안 되는 건물은 뺀다). 한 길에 다 넣으면 오히려 느리다 — 4,336채 한 길 65ms · 16채씩 1.3ms(실측) */
-      ctx.fillStyle = dark ? 'rgba(200,210,225,.28)' : (BASE ? 'rgba(206,209,215,.92)' : 'rgba(90,100,115,.30)'); ctx.lineWidth = 0.6; ctx.strokeStyle = 'rgba(148,155,166,.6)'; ctx.beginPath();
-      for (var i9 = 0; i9 < BLD.length; i9++) { var b9 = BLD[i9], x9 = b9.bx; if (x9[1] < vA[0] || x9[0] > vB[0] || x9[3] < vA[1] || x9[2] > vB[1] || (x9[1] - x9[0] + x9[3] - x9[2]) * k9 < 1.2) continue; ringAdd(b9.p, k9, ox9, oy9); if (++cnt9 >= 16) { ctx.fill(); if (edg9) ctx.stroke(); ctx.beginPath(); cnt9 = 0; } }
-      if (cnt9) { ctx.fill(); if (edg9) ctx.stroke(); } }
+    if (!bldFirst) drawBldNow();
     if ((on.road || on.jcnm) && OSM) drawBaseLabels(dark);
     // 도로(OSM 간선 10개)
     if (on.road && !OSM) ROADS.forEach(function (r) { path(r.pts); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, 26 * view.s); ctx.strokeStyle = dark ? '#3b4a63' : '#ffffff'; ctx.stroke(); ctx.lineWidth = Math.max(1, 3 * view.s); ctx.strokeStyle = dark ? '#8aa0c0' : '#f59e0b'; ctx.stroke(); });

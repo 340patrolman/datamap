@@ -31,6 +31,10 @@ GU = {'650': '서초', '680': '강남', '590': '동작', '620': '관악', '710':
 tr = Transformer.from_crs('EPSG:5186', 'EPSG:4326', always_xy=True)
 # 차선 종류 → 지도 갈래
 LANE = {'001': 'm', '002': 'v', '003': 'l', '004': 's', '005': 'b', '006': 'l', '007': 'e', '008': 'n', '009': 'p', '010': 'q', '012': 'g', '014': 'x', '017': 'b'}
+# 금지 표지(안전표지 A064_P · OA-15540 · MRK_NUM = 도로교통법 시행규칙 별표6 규제표지 번호) — 이름에 「금지」가 든 것만 · 서초구 안만(이 자료에는 구 칸이 없어 구 경계로 가른다)
+#   2026-12-05 소유자 「서초구 관내 금지 표시판은 표시를 해줘 · 확대를 했을 때만」 · 번호·이름은 별표6(2026-12-03 시행본 첨부 hwp)과 대조
+BAN = ('201', '202', '203', '204', '205', '205-2', '206', '206-2', '207', '210', '211', '212', '213', '214', '216', '217', '218', '219', '230', '231')
+BAN_GU = '서초구'
 ARROW = {'005': 'L', '006': 'R', '007': 'S', '008': 'SL', '009': 'SR', '010': 'U', '011': 'LU'}
 
 
@@ -98,9 +102,24 @@ def on_new(P):
     return bool(NEW) and all(near(p) for p in P)
 
 
+def ban_area():
+    d = json.load(open(os.path.join(ROOT, 'data', 'base', 'sgg.json'), encoding='utf-8'))
+    g = [x for x in d['sgg'] if x.get('sido') == '서울특별시' and x.get('name') == BAN_GU]
+    assert len(g) == 1, BAN_GU
+    return g[0]['rings']
+
+
+def inside(rings, lo, la):
+    n = 0
+    for R in rings:
+        for (x1, y1), (x2, y2) in zip(R, R[1:] + R[:1]):
+            if (y1 > la) != (y2 > la) and lo < x1 + (la - y1) * (x2 - x1) / (y2 - y1): n += 1
+    return n % 2 == 1
+
+
 def main():
     cells = collections.defaultdict(lambda: collections.defaultdict(list))
-    n = collections.Counter(); newest = {'lane': '', 'cross': '', 'arrow': '', 'zone': '', 'text': ''}
+    n = collections.Counter(); newest = {'lane': '', 'cross': '', 'arrow': '', 'zone': '', 'text': '', 'sign': ''}
     def stamp(k, d):
         for y in (str(d.get('ESB_YMD') or '')[:8], str(d.get('CAE_YMD') or '')[:8]):
             if y.isdigit() and '19000000' < y <= datetime.date.today().strftime('%Y%m%d') and y > newest[k]: newest[k] = y
@@ -146,6 +165,22 @@ def main():
         stamp('text', d)
         x, z = world(s.points[:1])[0]
         c = cell_of(x, z); cells[c]['t'].append([round((x - c[0] * CELL) * 10), round((z - c[1] * CELL) * 10), int(round(float(d.get('DRN') or 0))) % 360, t]); n['t'] += 1
+    # 금지 표지 — [x, z, 번호] · 같은 자리(1m 안)·같은 번호는 한 번만(앞뒤 두 면 등)
+    rings = ban_area(); seen = set()
+    r9 = shapefile.Reader(os.path.join(RAW, 'A040', 'x', 'A064_P'), encoding='cp949')
+    nm9 = [f[0] for f in r9.fields[1:]]
+    for i, rec in enumerate(r9.iterRecords()):
+        d = dict(zip(nm9, rec)); k = str(d.get('MRK_NUM') or '').strip()
+        if k not in BAN or d.get('VIEW_CDE') != '002': continue
+        sh = r9.shape(i)
+        if not sh.points: continue
+        lo, la = tr.transform(*sh.points[0])
+        if not inside(rings, lo, la): continue
+        x, z = (lo - LON0) * KX, -(la - LAT0) * KY
+        key = (round(x), round(z), k)
+        if key in seen: n['r_dup'] += 1; continue
+        seen.add(key); stamp('sign', d)
+        c = cell_of(x, z); cells[c]['r'].append([round((x - c[0] * CELL) * 10), round((z - c[1] * CELL) * 10), k]); n['r'] += 1
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
         if f.endswith('.json'): os.remove(os.path.join(OUT, f))
@@ -156,9 +191,9 @@ def main():
         open(os.path.join(OUT, name + '.json'), 'w', encoding='utf-8', newline='\n').write(s)
         idx[name] = len(s)
     meta = {'schema': 'tg-tgis-lane/1', 'made': datetime.date.today().isoformat(), 'cell': CELL, 'unit': 0.1,
-            'fields': {'cells': '칸 이름 → 파일 크기', '칸 파일 o': '칸 원점(지도 세계좌표 m)', '칸 파일 k': 'm 중앙선 · v 가변 · l 차선 · e 길가장자리 · s 정지선 · b 버스전용 · n 진로변경제한 = 선 [dx,dz,…](0.1m 차이값) · p 주차금지선 · q 주정차금지선 · g 주행유도선 · x 정차금지지대 선 · c 횡단보도 테두리 · z 노란 안전지대 · w 흰 안전지대 테두리 · a 화살표 [x,z,방향각(동 0°·반시계),S/L/R/SL/SR/U/LU] · t 노면 문자 [x,z,방향각,글]'},
+            'fields': {'cells': '칸 이름 → 파일 크기', '칸 파일 o': '칸 원점(지도 세계좌표 m)', '칸 파일 k': 'm 중앙선 · v 가변 · l 차선 · e 길가장자리 · s 정지선 · b 버스전용 · n 진로변경제한 = 선 [dx,dz,…](0.1m 차이값) · p 주차금지선 · q 주정차금지선 · g 주행유도선 · x 정차금지지대 선 · c 횡단보도 테두리 · z 노란 안전지대 · w 흰 안전지대 테두리 · a 화살표 [x,z,방향각(동 0°·반시계),S/L/R/SL/SR/U/LU] · t 노면 문자 [x,z,방향각,글] · r 금지 표지(서초구만) [x,z,도로교통법 시행규칙 별표6 규제표지 번호 — 205-2 = 205의2]'},
             'note': '크게 확대했을 때만 칸 단위로 받아 그린다. 공개 자료의 기록 시점은 newest 칸 — 그 뒤 바뀐 길은 다를 수 있다. 새 도로(tgis-road-seocho)와 겹치는 선은 뺐다.',
-            'source': '서울특별시 교통안전시설물(서울 열린데이터광장 · 차선 OA-15537 · 횡단보도 OA-15554 · 방향표시 OA-15536 · 안전지대 OA-15533 공공누리 1유형 · 노면 문자 OA-15535) · ' + '·'.join(GU.values()) + ' 구',
+            'source': '서울특별시 교통안전시설물(서울 열린데이터광장 · 차선 OA-15537 · 횡단보도 OA-15554 · 방향표시 OA-15536 · 안전지대 OA-15533 공공누리 1유형 · 노면 문자 OA-15535 · 안전표지 OA-15540) · ' + '·'.join(GU.values()) + ' 구',
             'area': '·'.join(GU.values()),
             'newest': newest, 'counts': dict(n), 'cells': idx}
     open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8', newline='\n').write(json.dumps(meta, ensure_ascii=False, separators=(',', ':')))

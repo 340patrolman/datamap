@@ -1973,6 +1973,7 @@
     out.zl = []; ['z', 'w'].forEach(function (t) { (k[t] || []).forEach(function (a) { var P = tglPts(a, o), B = [1e12, 1e12, -1e12, -1e12], A = new Path2D(); P.forEach(function (q, i) { if (i) A.lineTo(q[0], q[1]); else A.moveTo(q[0], q[1]); B[0] = Math.min(B[0], q[0]); B[1] = Math.min(B[1], q[1]); B[2] = Math.max(B[2], q[0]); B[3] = Math.max(B[3], q[1]); }); A.closePath(); out.zl.push([t, A, B]); }); });
     (k.a || []).forEach(function (a) { out.a.push([o[0] + a[0] / 10, o[1] + a[1] / 10, a[2], a[3]]); });
     out.t = (k.t || []).map(function (a) { return [o[0] + a[0] / 10, o[1] + a[1] / 10, a[2], a[3]]; });
+    out.r = (k.r || []).map(function (a) { return [o[0] + a[0] / 10, o[1] + a[1] / 10, a[2]]; });
     return out;
   }
   function tglCells() {
@@ -1994,6 +1995,26 @@
   }
   var TGLCR = null;
   function tglCred(t) { if (!TGLCR) { if (!t) return; var f = $('m2dFoot'); if (!f) return; TGLCR = document.createElement('div'); TGLCR.id = 'm2dLaneCred'; f.insertBefore(TGLCR, f.firstChild); } if (TGLCR.textContent !== t) TGLCR.textContent = t; TGLCR.style.display = t ? '' : 'none'; }
+  /* v2.389.0 ⛔ 금지 표지(서초구 · 안전표지 OA-15540 · 번호 = 도로교통법 시행규칙 별표6 규제표지) — 차선이 보일 만큼 확대했을 때만 · 정차·주차금지(218·219 · 전체의 6할)는 주정차금지선과 같이 더 확대(1.2)해야 · 그림은 표지의 꼴을 줄인 것(글은 줄임말) */
+  var TGL_BAN = { '201': '통행', '202': '차', '203': '화물', '204': '승합', '205': '이륜', '205-2': 'PM', '206': '차·이륜', '206-2': '이륜·PM', '207': '경운', '210': '자전거', '217': '앞지르기', '230': '보행', '231': '위험물' };
+  function tglBan(x, y, k, R) {
+    var blue = k === '218' || k === '219', lw = Math.max(1.4, R * 0.26);
+    ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.fillStyle = k === '211' ? '#dc2626' : blue ? '#1d4ed8' : '#ffffff'; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = k === '211' ? '#ffffff' : '#dc2626'; ctx.stroke();
+    if (k === '211') { ctx.fillStyle = '#ffffff'; ctx.fillRect(x - R * 0.62, y - R * 0.17, R * 1.24, R * 0.34); return; }
+    var r = R - lw / 2, sl = function () { ctx.beginPath(); ctx.moveTo(x - r * 0.7, y - r * 0.7); ctx.lineTo(x + r * 0.7, y + r * 0.7); ctx.stroke(); };
+    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = lw * 0.9;
+    if (blue) { sl(); if (k === '218') { ctx.beginPath(); ctx.moveTo(x + r * 0.7, y - r * 0.7); ctx.lineTo(x - r * 0.7, y + r * 0.7); ctx.stroke(); } return; }
+    var u = r * 0.62; ctx.save(); ctx.strokeStyle = '#111827'; ctx.lineWidth = Math.max(1.2, R * 0.2); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (k === '212' || k === '213' || k === '214') {
+      var d = k === '213' ? 1 : k === '214' ? -1 : 0; ctx.beginPath(); ctx.moveTo(x, y + u);
+      if (!d) { ctx.lineTo(x, y - u); ctx.moveTo(x - u * 0.45, y - u * 0.5); ctx.lineTo(x, y - u); ctx.lineTo(x + u * 0.45, y - u * 0.5); }
+      else { ctx.lineTo(x, y - u * 0.15); ctx.lineTo(x + d * u, y - u * 0.15); ctx.moveTo(x + d * u * 0.55, y - u * 0.6); ctx.lineTo(x + d * u, y - u * 0.15); ctx.lineTo(x + d * u * 0.55, y + u * 0.3); }
+      ctx.stroke(); ctx.restore(); sl(); return;
+    }
+    if (k === '216') { ctx.beginPath(); ctx.moveTo(x + u * 0.45, y + u); ctx.lineTo(x + u * 0.45, y - u * 0.2); ctx.arc(x, y - u * 0.2, u * 0.45, 0, Math.PI, true); ctx.lineTo(x - u * 0.45, y + u * 0.4); ctx.moveTo(x - u * 0.85, y + u * 0.05); ctx.lineTo(x - u * 0.45, y + u * 0.5); ctx.lineTo(x - u * 0.05, y + u * 0.05); ctx.stroke(); ctx.restore(); sl(); return; }
+    ctx.restore(); var t = TGL_BAN[k] || k, fs = Math.max(6, r * (t.length > 3 ? 0.62 : t.length > 2 ? 0.75 : 0.95));
+    ctx.font = '800 ' + fs.toFixed(1) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#111827'; ctx.fillText(t, x, y + fs * 0.05); sl();
+  }
   function drawTgisLane(dark, roadOn) {
     if (!roadOn || view.s < TGL_Z) { tglCred(''); return; }
     if (TGL === undefined) { tglIdx(); return; }
@@ -2034,8 +2055,15 @@
       have.forEach(function (C) { C.t.forEach(function (a) { if (a[0] < ta[0] || a[0] > tb[0] || a[1] < ta[1] || a[1] > tb[1] || nt >= (PHONE ? 160 : 400)) return; nt++; var q = S([a[0], a[1]]); ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate((90 - a[2]) * Math.PI / 180); ctx.strokeText(a[3], 0, 0); ctx.fillText(a[3], 0, 0); ctx.restore(); }); });
       ctx.restore();
     }
+    var nb9 = 0;
+    if (have.some(function (C) { return C.r && C.r.length; })) {
+      var bw = cv.clientWidth, bh = cv.clientHeight, ba = M(-20, -20), bb = M(bw + 20, bh + 20), R9 = Math.max(6, Math.min(13, s * 4));
+      ctx.save(); ctx.setLineDash([]);
+      have.forEach(function (C) { (C.r || []).forEach(function (a) { if ((s < 1.2 && (a[2] === '218' || a[2] === '219')) || a[0] < ba[0] || a[0] > bb[0] || a[1] < ba[1] || a[1] > bb[1] || nb9 >= (PHONE ? 220 : 600)) return; nb9++; var q = S([a[0], a[1]]); tglBan(q[0], q[1], a[2], R9); }); });
+      ctx.restore();
+    }
     var yr = String((TGL.newest || {}).lane || '').slice(0, 4);
-    tglCred('🛣 차선·안전지대·노면 글자: 서울시 교통안전시설물(' + (String(TGL.area || '').split('·').length > 3 ? '서울 ' + TGL.area.split('·').length + '개 구' : TGL.area || '서초') + (yr ? ' · 차선 ' + yr + '년까지' : '') + ')');
+    tglCred((nb9 ? '⛔ 금지 표지(서초구 · 서울시 안전표지 ' + String((TGL.newest || {}).sign || '').slice(0, 4) + '년까지 기록) · ' : '') + '🛣 차선·안전지대·노면 글자: 서울시 교통안전시설물(' + (String(TGL.area || '').split('·').length > 3 ? '서울 ' + TGL.area.split('·').length + '개 구' : TGL.area || '서초') + (yr ? ' · 차선 ' + yr + '년까지' : '') + ')');
   }
   function drawBaseLabels(dark) {
     if (!OSM) return; var boxes = LOCC, seen = {}, W = cv.clientWidth,   /* v2.276.0 바탕 강·지명도 같은 자리 장부 — 자료·시군구 이름표를 피한다 */

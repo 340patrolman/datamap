@@ -507,6 +507,9 @@
     'spd', 'm_pop', 'm_move', 'm_life', 'm_care', 'm_traf', 'm_local', 'm_safety', 'm_spend', 'm_estate', 'm_now', 'm_season', 'm_live', 'm_map',
     'try', 'fav', 'ai', 'win', 'sstart', 'sview', 'skey'];
   SC = SC.map(function (s) { var x = OLDX[s[0]] || {}; return { k: s[0], c: x.c || 'x', cov: x.cov || '', t: s[2], d: s[3], wy: s[4], a: s[5], g: s[6], st: x.st || [], go: x.go || '' }; }).concat(NEW);
+  if (!window.TG_FAM) { SC = SC.filter(function (s) { return s.k !== 'nav'; });   /* v2.367.0 지도 단독 */
+    var RP = [['자주 쓰는 도구와 T-Book·네비 가르고·게임 바로가기가 한곳에', '자주 쓰는 도구가 한곳에'], ['📕 T-Book · 🧭 가르고 · 🎮 게임', ''], ['🧭 네비 가르고', '📐 반경 분석'], ['위반이 T-Book 항목과 이어지면 ⚖ 단추로 그 법령을 연다', '위반 갈래의 이름을 함께 보인다'], ['⚖ T-Book', '⚖ 위반 갈래']];
+    SC.forEach(function (s) { ['t', 'd', 'wy', 'a', 'g'].forEach(function (f) { if (typeof s[f] === 'string') RP.forEach(function (r) { s[f] = s[f].split(r[0]).join(r[1]); }); }); if (s.st) s.st = s.st.map(function (x) { return typeof x === 'string' ? RP.reduce(function (y, r) { return y.split(r[0]).join(r[1]); }, x) : x; }); }); }
   SC.sort(function (a, b) { var i = ORDER.indexOf(a.k), j = ORDER.indexOf(b.k); return (i < 0 ? 999 : i) - (j < 0 ? 999 : j); });
   var CAT = [['all', '전부'], ['h', '🏠 홈·경찰 전용'], ['b', '🌟 기본 조작'], ['c', '👆 누르면'], ['t', '🧰 도구'], ['l', '🗂 레이어'], ['x', '💡 숨은 기능'], ['s', '⚙ 설정']], CUR = 'all', Q = '';
   var CATN = {}; CAT.forEach(function (c) { CATN[c[0]] = c[1]; });

@@ -18,6 +18,15 @@
   (function () {
     var ok = false, H = location.hash || '', T = /[#&]tbk=796815f0c98a/;
     try { var gv = localStorage.getItem('tg_map2d_gate'); ok = gv === '1' || gv === 'p'; if (gv === 'p') document.documentElement.classList.add('pilot'); } catch (e) {}
+    /* v2.367.0 지도 단독(소유자 2026-12-05 「지도만 링크·QR 을 받은 사람은 지도 안에서만 · 티북·게임·가르고와 연결되지 않게」) —
+       이어 쓰는 기기(fam) = T-Book 이 연 주소(tbk)로 한 번이라도 들어왔거나 이 기기에서 T-Book 확인을 통과한 곳. 그 밖은 단독: 다른 앱으로 가는 단추·링크를 안 그리고, 남은 길도 여기서 막는다. */
+    var fam = false; try { fam = localStorage.getItem('tg_map2d_fam') === '1' || localStorage.getItem('entry_gate_ok') === '1'; } catch (e) {}
+    if (T.test(H)) { fam = true; try { localStorage.setItem('tg_map2d_fam', '1'); } catch (e) {} }
+    window.TG_FAM = fam; if (fam) document.documentElement.classList.add('fam');
+    var OUT = /340patrolman\.github\.io\/(?!datamap\/(?!gargo))|(^|\/)gargo\//;
+    window.tgOut = function (u) { return !window.TG_FAM && OUT.test(String(u || '')); };
+    var wo = window.open; window.open = function (u) { if (window.tgOut(u)) return null; return wo.apply(window, arguments); };
+    document.addEventListener('click', function (e) { var a = e.target && e.target.closest && e.target.closest('a[href]'); if (a && window.tgOut(a.getAttribute('href'))) { e.preventDefault(); e.stopPropagation(); } }, true);
     if (T.test(H)) { ok = true; try { localStorage.setItem('tg_map2d_gate', '1'); } catch (e) {}
       var h = H.replace(T, '').replace(/^&/, '#'); try { history.replaceState(null, '', location.pathname + location.search + (h.length > 1 ? (h.charAt(0) === '#' ? h : '#' + h) : '')); } catch (e) {} }
     if (!ok) document.documentElement.classList.add('gated');
@@ -28,6 +37,8 @@
   :root { --bg: #f3f5f8; --panel: #ffffff; --ink: #111827; --ink2: #4b5563; --line: #e2e7ee; --acc: #2563eb; --chip: #f3f5f8; --chipOn: #2563eb; --chipOnInk: #fff; --sh: 0 2px 10px rgba(15,23,42,.10); --sh2: 0 10px 34px rgba(15,23,42,.20); }
   :root.dark { --bg: #0f1624; --panel: #172033; --ink: #e5ebf3; --ink2: #a3b3c9; --line: #2b3a55; --acc: #7cb5fb; --chip: #1f2b44; --chipOn: #2563eb; --chipOnInk: #fff; --sh: 0 2px 10px rgba(0,0,0,.35); --sh2: 0 10px 34px rgba(0,0,0,.5); }
   * { box-sizing: border-box; }
+  /* v2.367.0 지도 단독 — 다른 앱으로 가는 링크·단추는 이어 쓰는 기기(.fam)에서만 보인다 */
+  :root:not(.fam) a[href*="340patrolman.github.io/traffic-"], :root:not(.fam) a[href*="340patrolman.github.io/tbook-"], :root:not(.fam) a[href^="gargo/"], :root:not(.fam) [data-game], :root:not(.fam) [data-rep], :root:not(.fam) [data-nav], :root:not(.fam) [data-hm="tool|nav"], :root:not(.fam) [data-fam] { display: none !important; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; overflow: hidden; }
   #m2dTop { position: fixed; left: 0; right: 0; top: 0; z-index: 5; background: var(--panel); box-shadow: var(--sh); padding: calc(7px + env(safe-area-inset-top)) 10px 7px; }
   .row1 { display: flex; align-items: center; gap: 6px; }
@@ -1400,7 +1411,7 @@
 </div>
 <div id="m2dLoad">지도 자료를 읽는 중…</div>
 <script src="js/travel-time.js?v=5"></script>
-<script src="js/map2d.js?v=2.366.0"></script>
+<script src="js/map2d.js?v=2.367.0"></script>
 <script src="js/sim-ui.js?v=32" defer></script>
 <script src="js/sim-area.js?v=19" defer></script>
 <script src="js/sim-pick.js?v=1" defer></script>
@@ -1409,7 +1420,7 @@
 <script src="js/decide.js?v=9"></script>
 <script src="js/link.js?v=25"></script>
 <script src="js/icons.js?v=1"></script>
-<script src="js/show.js?v=4" defer></script>
+<script src="js/show.js?v=5" defer></script>
 <script src="js/live.js?v=5" defer></script>
 <script src="js/deals.js?v=5" defer></script>
 <script src="js/estate.js?v=4" defer></script>

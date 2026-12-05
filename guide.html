@@ -58,7 +58,12 @@
   function path(a) { return '<div class="path">' + a.map(function (x, i) { return (i ? '<u>›</u>' : '') + '<i>' + esc(x) + '</i>'; }).join('') + '</div>'; }
   var ok = false; try { ok = localStorage.getItem('tg_map2d_gate') === '1'; } catch (e) {}
   if (!ok) { main.innerHTML = '<div class="gate"><p>이 설명서는 데이터 압축지도를 쓰는 사람을 위한 것이다.</p><p><a href="./">지도에서 확인코드를 넣고 들어온 뒤</a> 🧰 도구 › 📖 사용설명서로 다시 연다.</p></div>'; return; }
-  fetch('data/guide.json').then(function (r) { return r.json(); }).then(function (j) { G = j; TAB = G.cats[0][0]; paint(); if (location.hash) { var go = function () { var el = document.getElementById(location.hash.slice(1)), hd = document.querySelector('header'); if (el) window.scrollTo(0, el.getBoundingClientRect().top + scrollY - (hd ? hd.offsetHeight + 8 : 0)); }; setTimeout(go, 60); setTimeout(go, 600); } }).catch(function () { main.innerHTML = '<p class="empty">설명서 자료(data/guide.json)를 읽지 못했다.</p>'; });
+  /* v2.367.0 지도 단독 — T-Book 을 거치지 않은 기기에는 다른 앱(네비 가르고 등) 안내를 싣지 않는다(지도 index.html 과 같은 판정) */
+  var FAM = false; try { FAM = localStorage.getItem('tg_map2d_fam') === '1' || localStorage.getItem('entry_gate_ok') === '1'; } catch (e) {} window.TG_FAM = FAM;
+  function solo(G) { var R = [['(T-Book 에서 열면 묻지 않는다)', ''], [' · 네비 가르고', ''], [' 길 안내는 「네비 가르고」.', '']];
+    ['howto', 'life'].forEach(function (k) { (G[k] || []).forEach(function (a) { for (var i = 0; i < a.length; i++) if (typeof a[i] === 'string') R.forEach(function (r) { a[i] = a[i].split(r[0]).join(r[1]); }); }); });
+    ['tasks', 'tools'].forEach(function (k) { if (G[k]) G[k] = G[k].filter(function (a) { return JSON.stringify(a).indexOf('가르고') < 0; }); }); }
+  fetch('data/guide.json').then(function (r) { return r.json(); }).then(function (j) { G = j; if (!FAM) solo(G); TAB = G.cats[0][0]; paint(); if (location.hash) { var go = function () { var el = document.getElementById(location.hash.slice(1)), hd = document.querySelector('header'); if (el) window.scrollTo(0, el.getBoundingClientRect().top + scrollY - (hd ? hd.offsetHeight + 8 : 0)); }; setTimeout(go, 60); setTimeout(go, 600); } }).catch(function () { main.innerHTML = '<p class="empty">설명서 자료(data/guide.json)를 읽지 못했다.</p>'; });
   function hit(t, w) { if (!w) return true; t = t.toLowerCase(); return w.split(/\s+/).every(function (x) { return t.indexOf(x) >= 0; }); }
   function paint() {
     var w = (q.value || '').trim().toLowerCase(), h = '';
@@ -151,6 +156,6 @@
 })();
 </script>
 <style>.card.tap{cursor:pointer}.card .shg{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;margin-top:8px;min-height:40px;border:1px solid rgba(29,78,216,.35);background:rgba(29,78,216,.07);color:inherit;border-radius:12px;padding:6px 10px;font-size:14px;font-weight:800;cursor:pointer;text-align:left}.card .shg small{font-weight:500;opacity:.8}</style>
-<script src="js/show.js?v=4"></script>
+<script src="js/show.js?v=5"></script>
 </body>
 </html>

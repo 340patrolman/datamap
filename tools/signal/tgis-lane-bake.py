@@ -36,6 +36,19 @@ LANE = {'001': 'm', '002': 'v', '003': 'l', '004': 's', '005': 'b', '006': 'l', 
 BAN = ('201', '202', '203', '204', '205', '205-2', '206', '206-2', '207', '210', '211', '212', '213', '214', '216', '217', '218', '219', '230', '231')
 BAN_GU = '서초구'
 ARROW = {'005': 'L', '006': 'R', '007': 'S', '008': 'SL', '009': 'SR', '010': 'U', '011': 'LU'}
+# 현장 고침(소유자가 현장에서 본 것만 · 공개 자료가 그 뒤 바뀐 길) — 점 둘레 r m 안의 화살표 갈래를 바꾸거나(arrow) 금지 표지를 뺀다(drop_sign)
+#   2026-12-05 소유자 「서초역 반포대로 도심방향 1차로 좌회전이 생겼음」 — 남쪽 접근로(북행) 정지선 앞 1차로 직진 → 좌회전 · 그 앞 좌회전금지(214) 표지 뺌
+#   교통과 현시도 4039 서초역사거리(2026.01.28)에 이미 「반포대로 좌회전(남북 동시)」 현시가 있다 — 화살표 자료(2021)·표지 자료(2024)가 그 전 것
+#   좌회전 전용으로 그렸다(직좌 겸용이면 'SL' 로)
+FIELD = [
+    {'what': 'arrow', 'lat': 37.4915826, 'lon': 127.0078229, 'r': 2.0, 'to': 'L', 'why': '서초역 반포대로 북행 1차로 좌회전 신설(소유자 현장 2026-12-05)'},
+    {'what': 'drop_sign', 'lat': 37.4917402, 'lon': 127.0077824, 'r': 2.0, 'no': '214', 'why': '같은 자리 좌회전금지 표지 — 좌회전 신설로 뺌(소유자 현장 2026-12-05)'},
+]
+
+
+def field_hit(f, x, z):
+    fx, fz = (f['lon'] - LON0) * KX, -(f['lat'] - LAT0) * KY
+    return math.hypot(x - fx, z - fz) <= f['r']
 
 
 def world(pts):
@@ -156,6 +169,8 @@ def main():
         if not k or not s.points: continue
         stamp('arrow', d)
         x, z = world(s.points[:1])[0]
+        for f in FIELD:
+            if f['what'] == 'arrow' and field_hit(f, x, z): k = f['to']; n['field_arrow'] += 1
         # DRN = 수학 각(동 0°·반시계) → 지도(z 남쪽 +)에서의 진행 방향 각(도)
         c = cell_of(x, z); cells[c]['a'].append([round((x - c[0] * CELL) * 10), round((z - c[1] * CELL) * 10), int(round(float(d.get('DRN') or 0))) % 360, k]); n['a'] += 1
     # 노면 문자(A054_P · OA-15535) — 「30」「천천히」「어린이」「보호구역」「일방통행」… 한 점에 한 낱말 · DRN 은 화살표와 같은 수학 각
@@ -177,6 +192,7 @@ def main():
         lo, la = tr.transform(*sh.points[0])
         if not inside(rings, lo, la): continue
         x, z = (lo - LON0) * KX, -(la - LAT0) * KY
+        if any(f['what'] == 'drop_sign' and f['no'] == k and field_hit(f, x, z) for f in FIELD): n['field_sign'] += 1; continue
         key = (round(x), round(z), k)
         if key in seen: n['r_dup'] += 1; continue
         seen.add(key); stamp('sign', d)
@@ -195,7 +211,7 @@ def main():
             'note': '크게 확대했을 때만 칸 단위로 받아 그린다. 공개 자료의 기록 시점은 newest 칸 — 그 뒤 바뀐 길은 다를 수 있다. 새 도로(tgis-road-seocho)와 겹치는 선은 뺐다.',
             'source': '서울특별시 교통안전시설물(서울 열린데이터광장 · 차선 OA-15537 · 횡단보도 OA-15554 · 방향표시 OA-15536 · 안전지대 OA-15533 공공누리 1유형 · 노면 문자 OA-15535 · 안전표지 OA-15540) · ' + '·'.join(GU.values()) + ' 구',
             'area': '·'.join(GU.values()),
-            'newest': newest, 'counts': dict(n), 'cells': idx}
+            'newest': newest, 'counts': dict(n), 'field': [{'what': f['what'], 'lat': f['lat'], 'lon': f['lon'], 'why': f['why']} for f in FIELD], 'cells': idx}
     open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8', newline='\n').write(json.dumps(meta, ensure_ascii=False, separators=(',', ':')))
     print('cells', len(idx), 'bytes', sum(idx.values()), 'max', max(idx.values()), dict(n), 'newest', newest)
 

@@ -210,7 +210,9 @@
       var al = 0, tot = 0; rq.es.forEach(function (e2) { var q2 = G.S[G.eS[e2]]; tot += q2[2]; if (q2[4] >= 6) al += q2[2]; }); var alp = tot ? al / tot * 100 : 0, turns = rq.mans.length - 1, det = rq.dist / line;
       /* 2026-10-14 큰길로만 돌아가는 길(골목 5% 이하 · 꺾음 4번 이하)은 에움 2.0 까지 — 교대역→예술의전당이 12:10 소통 값에서 서초대로 › 반포대로 › 우면산로(2.9km · 꺾음 2 · 골목 0%)로 1.75 가 나왔다. v0.5.1 판도 같은 값 → 길 찾기 탓이 아니라 그 시각 소통 탓. 1.7 은 골목·지그재그를 잡으려는 기준이다 */
       /* 고속터미널→방배역은 떠나는 자리가 중앙분리된 큰길의 동쪽행 차로에 붙어 한 번 돌아야 하는 구간이다(큰길 유턴 자리가 길 자료에 없다 — 알려진 한계) → 에움은 2.0 까지 */
-      ck(o[0] + ' · 골목으로 돌지 않는다(20% 아래) · 꺾음 9번 아래 · 에움 1.7 아래', line < 600 || (alp <= 20 && turns <= 9 && det <= (/고속터미널→방배역/.test(o[0]) || (alp <= 5 && turns <= 4) ? 2.0 : 1.7)), '골목 ' + Math.round(alp) + '% · 꺾음 ' + turns + ' · 에움 ' + det.toFixed(2) + (turns > 9 ? ' · ' + rq.mans.map(function (m) { return Math.round(m.d) + m.k + (m.nm || ''); }).join(' ') : ''));
+      /* 2026-12-05 소유자 「큰길 OK, 공개」 — 방배경찰서→서초경찰서만: 방향별 녹색(v0.57.0)을 넣으니 이수역 좌회전 → 서초소방서 → 반포대로 큰길(4.6km · 에움 1.78)이 골 쪽 길(3.7km)보다 앞선다. 이 구간만 골목 5% 이하 · 꺾음 5번 이하일 때 에움 2.0 까지(다른 구간 기준은 그대로) */
+      var bb = /방배경찰서→서초경찰서/.test(o[0]) && alp <= 5 && turns <= 5;
+      ck(o[0] + ' · 골목으로 돌지 않는다(20% 아래) · 꺾음 9번 아래 · 에움 1.7 아래', line < 600 || (alp <= 20 && turns <= 9 && det <= (bb || /고속터미널→방배역/.test(o[0]) || (alp <= 5 && turns <= 4) ? 2.0 : 1.7)), '골목 ' + Math.round(alp) + '% · 꺾음 ' + turns + ' · 에움 ' + det.toFixed(2) + (turns > 9 ? ' · ' + rq.mans.map(function (m) { return Math.round(m.d) + m.k + (m.nm || ''); }).join(' ') : ''));
       ck(o[0] + ' · 회전 금지·지정 방향을 어기지 않는다', ban === 0, '어긴 곳 ' + ban);
       var over = [], odd = [];
       r.sigs.forEach(function (s) { if (!(s.lim > 0)) odd.push(s.nm + ' 제한속도 없음');
@@ -438,7 +440,7 @@
       /* v0.39.1 말소리 따라 달리기 — 서초 길 다섯을 5m 씩 밀며 안내 말을 모두 듣는다(형님 「상용네비급으로」): 우회전·오른쪽에 「1차로」가 없고 · 200m 안 짧은 정체를 말하지 않고 · 꺾는 곳마다 「곧」이 한 번씩 */
       try { var AR = [[127.00764, 37.49182, 126.98193, 37.48141], [127.0049, 37.5049, 127.0141, 37.4934], [126.9976, 37.4815, 127.0344, 37.4846], [127.0276, 37.4979, 127.0058, 37.4956]], SD = [], spA = speechSynthesis.speak, cnA = speechSynthesis.cancel, badA = [], nA = 0;
         speechSynthesis.speak = function (u) { SD.push(u.text); }; speechSynthesis.cancel = function () {}; var vbA = document.getElementById('gVoice'); if (!vbA.classList.contains('on')) vbA.click();
-        AR.forEach(function (q, ri) { var pa = g.P(q[0], q[1]), pb = g.P(q[2], q[3]); g.setMe(pa[0], pa[1], 5, null, 0); g.setDest(pb[0], pb[1], '시험' + ri, false, true); g.plan(true); var rA = g.state().route; if (!rA) { badA.push(ri + ' 길 없음'); return; } nA++; g.guideStart(); SD.length = 0; var said = [];
+        AR.forEach(function (q, ri) { var pa = g.P(q[0], q[1]), pb = g.P(q[2], q[3]); g.setMe(pa[0], pa[1], 5, null, 0); g.setDest(pb[0], pb[1], '시험' + ri, false, true); g.plan(true); var rA = g.state().route; if (!rA) { badA.push(ri + ' 길 없음'); return; } nA++; rA.sigs.forEach(function (x) { if (!x.tg || !x.tg.dir) return; var S9 = window.__TGS || (window.__TGS = { si: 0, xs: 0, bad: [] }), q9 = x.unk ? (g.state().G.XS || []).filter(function (z) { return z.x === x.x && z.y === x.y; })[0] : g.state().G.sig.filter(function (z) { return String(z.no) === String(x.no); })[0]; S9[x.unk ? 'xs' : 'si']++; var e9 = q9 && g.tgExp('re' + x.nm + x.side + x.mv, q9, rA.T0 + (x.eta || 0), x.mv, 3, x.side); if (!e9 || !e9.dir) S9.bad.push(x.nm + ' ' + x.side + ' ' + x.mv); }); g.guideStart(); SD.length = 0; var said = [];
           for (var pA = 0; pA < rA.dist - 26; pA += 5) { rA.pos = pA; var k0 = SD.length; g.paint(); for (var k = k0; k < SD.length; k++) said.push(SD[k]); }
           said.forEach(function (t) { if (/(우회전|오른쪽 방향)[^.]*\. 1차로/.test(t)) badA.push(ri + ' ' + t); var mz = /정체, 약 (\d+)미터/.exec(t); if (mz && +mz[1] < 200) badA.push(ri + ' ' + t); });
           rA.mans.forEach(function (m) { if (m.k === 'E' || m.d < 90) return; var soon = said.filter(function (t) { return t.indexOf('곧 ') === 0 && t.indexOf('목적지') < 0; }).length; if (!soon) badA.push(ri + ' 곧 없음 ' + m.k); }); g.guideStop(false); });
@@ -450,6 +452,20 @@
         var sx = g.tgItem(8829), s8 = sx && g.tgNow(sx, new Date(2026, 11, 1, 8, 0, 0).getTime() / 1000), s9 = sx && g.tgNow(sx, new Date(2026, 11, 5, 8, 0, 0).getTime() / 1000);
         ck('🚦 특수TOD(v0.55.0) — 신반포어린이집 평일 08:00 = 170초 · 토요일 08:00 은 아님', s8 && s8.c === 170 && s9 && s9.c !== 170, JSON.stringify([s8, s9]));
         ck('🚦 T-GIS 계획 — GATE2 평일 12시 160초 · 큰길 직진 어림 24초 · 항시 점멸 연등은 점멸 · 적색 점멸(삼호가든상가 02시)은 일시정지 (v0.54.0)', tn && tn.c === 160 && te && Math.round(te.w) === 24 && fn && fn.blink && re && re.blink && re.red && re.stop && re.w > 0, JSON.stringify([tn, te && Math.round(te.w), fn, re])); } catch (eT) { ck('🚦 T-GIS 계획', false, eT.message); }
+      /* v0.57.0 현시도 번호표의 방향별 녹색 — 정답은 현시값에서 손으로 셈(녹색 = 이어진 현시 합 − 끝 황색 − 첫 전적색). 청담사거리(580) 평일 12:00 160초: 북→남 직진 51−4−1 = 46 · 남→서 좌회전 32−4−1 = 27 · 동→서 직진 48−4−1 = 43 */
+      try { var T12 = new Date(2026, 11, 1, 12, 0, 0).getTime() / 1000, q5 = function (c, nm) { var x = g.tgItem(c); var p = g.P(x.lon, x.lat); return { k: nm, q: { c: c, x: p[0], y: p[1] } }; };
+        var a = q5(580, 'd580'), e1 = g.tgExp(a.k, a.q, T12, 'St', 3, 'nt'), e2 = g.tgExp(a.k, a.q, T12, 'Lt', 3, 'st'), e3 = g.tgExp(a.k, a.q, T12, 'St', 3, 'et');
+        ck('🚦 방향별 녹색(v0.57.0) — 청담사거리 북쪽 직진 46초 · 남쪽 좌회전 27초 · 동쪽 직진 43초 · 평균 대기 114²÷320', e1 && e1.dir && e1.g === 46 && Math.abs(e1.w - 114 * 114 / 320) < 0.01 && e2 && e2.g === 27 && e3 && e3.g === 43, JSON.stringify([e1, e2 && e2.g, e3 && e3.g]));
+        var k = q5(995, 'd995'), k1 = g.tgExp(k.k, k.q, T12, 'St', 3, 'wt');
+        ck('🚦 연등 지점 번호표 — 효령아파트(연등)2 서쪽 직진 103초(4·1·2현시 이어짐) / 150초', k1 && k1.dir && k1.g === 103 && k1.C === 150, JSON.stringify(k1));
+        var s = q5(1036, 'd1036'), s1 = g.tgExp(s.k, s.q, T12, 'St', 3, 'nt'), s0 = g.tgExp(s.k, s.q, T12, 'St', 3), n1 = g.tgExp(a.k, a.q, T12, 'St', 3, null);
+        ck('🚦 가릴 수 없으면 종전 가정 — 현시 안에서 나뉘는 장(정금마을)·방향 모름은 큰길 45%', s1 && !s1.dir && s0 && s1.w === s0.w && n1 && !n1.dir && Math.abs(n1.red - 88) < 0.01, JSON.stringify([s1, n1]));
+        var h = g.tgItem(2653), hn = h && g.tgNow(h, new Date(2026, 9, 9, 2, 0, 0).getTime() / 1000), wn = h && g.tgNow(h, new Date(2026, 9, 16, 2, 0, 0).getTime() / 1000);
+        ck('🚦 특수일(wd 7) — 이촌역 한글날(금) 02시는 특수일 창(옵셋 100) · 다음 금요일은 평일 창(옵셋 28)', hn && hn.sp && hn.sp.off === 100 && wn && wn.sp && wn.sp.off === 28, JSON.stringify([hn && hn.sp && hn.sp.off, wn && wn.sp && wn.sp.off]));
+        var S8 = window.__TGS || { si: 0, xs: 0, bad: [] }; ck('🚦 길 셈이 번호표를 쓴다 — 서초 길 넷 · 값 있는 신호 마디와 값 없는 신호 두 부름 자리 모두 · 들어오는 방향이 번호표에 있는 방향', S8.si > 0 && S8.xs > 0 && S8.bad.length <= (S8.si + S8.xs) * 0.2, JSON.stringify(S8));
+        var nb = g.tgExp(a.k, a.q, T12, 'St', 3, 'ne'), kw = q5(1084, 'd1084'), w1 = g.tgExp(kw.k, kw.q, T12, 'St', 3, 'et'), ka = q5(1807, 'd1807'), w2 = g.tgExp(ka.k, ka.q, T12, 'St', 3, 'nt');
+        ck('🚦 비스듬한 방향 — 청담사거리 북동(북·동 둘 다 있음)은 가리지 않고 종전 가정', nb && !nb.dir, JSON.stringify(nb));
+        ck('🚦 번호표 경고 — 서초소방서(연등) 119 적색 말 · 강남프라자 앞막힘 검지기', w1 && w1.dir && /119/.test(w1.warn) && w2 && w2.dir && /앞막힘/.test(w2.warn), JSON.stringify([w1 && w1.warn, w2 && w2.warn])); } catch (eM) { ck('🚦 방향별 녹색 검사', false, eM.message); }
       try { var xl = window.GARGO.state().G.XS || [], got = {}; xl.forEach(function (q) { got[q.c] = q.nm; }); var dh = [4604, 9225, 9226, 9227, 9228, 9230, 9231].map(function (c) { return c + ':' + (got[c] || '-'); }); ck('🚦 디에이치 방배 새 신호(v0.55.0) — 128동(옛 수경약국 경보)·도구로 쪽 신호가 값 없는 신호 목록에 붙는다', got[4604] && got[4604].indexOf('디에이치방배') === 0 && got[9226] && got[9227] && got[9228], dh.join(' ')); } catch (eD) { ck('디에이치 방배 신호 검사', false, eD.message); }
       ck('⤵ 유턴 자료가 안 와도 지도 짓기는 2.5초 안팎에 넘어간다', !!window.__UTHANG && window.__UTHANG[0] >= 2400 && window.__UTHANG[1] === '먼저', window.__UTHANG ? window.__UTHANG.join('ms · 4초 타이머보다 ') : '안 풀림'); ck('⤵ 지도 짓기가 유턴 자료를 끝없이 기다리지 않는다(load 가 utWait 를 쓴다)', g.ut.waits(), String(g.ut.waits()));
       var er = window.__ERR || []; ck('화면 오류 0', er.length === 0, er.slice(0, 3).join(' | '));

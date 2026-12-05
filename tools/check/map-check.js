@@ -424,7 +424,11 @@
       try { var ra = PC({ birth: '1999-01-01', pay: 4000, step: 1, m0: 10, mInc: 5, promo: '4,5,6.5,8', svc: 0, ret: 0, start: 55 }), mb = document.querySelector('#m2dQC [data-qmoney]'), hid = getComputedStyle(document.querySelector('#m2dQC [data-qpen]')).display === 'none';
         var rg = [ra.put, ra.paid, ra.ph.map(function (p) { return p[3]; }).join('/'), !!mb, hid].join(' ');
         ck('🧮 내 돈 계산 묶음(v2.396.0) — 접힌 채로 네 계산기 숨김 · 👮 계급 따라 늘리기: 순경 월 10만 → 승진마다 +5만(근속 4·5·6.5·8년) · 27세 → 55세 28년 원금 합계', rg === '120 ' + (10 * 12 * 4 + 15 * 12 * 5 + 20 * 12 * 6.5 + 25 * 12 * 8 + 30 * 12 * 4.5) + ' 10/15/20/25/30 true true', rg); } catch (e) { ck('내 돈 계산 묶음', false, e.message); }
-      var er = window.__ERR || []; ck('화면 오류 0', er.length === 0, er.slice(0, 3).join(' | '));
+      try { TGPen.open(); var po = document.getElementById('m2dPenOut'), pd = po ? po.querySelectorAll('details') : [], pt = po ? po.textContent : '';
+        var pq = [pt.indexOf('📖 나이대별로 알아 둘 것') >= 0, Array.prototype.filter.call(pd, function (d) { return /^(👉 )?(20|30|40|50)대|^모든 나이 공통/.test(d.querySelector('summary').textContent); }).length, pt.indexOf('§118의3') >= 0, pt.indexOf('미확인') >= 0].join(' ');
+        var pb = po && po.closest('.on'); if (pb) pb.classList.remove('on');
+        ck('📖 나이대별로 알아 둘 것(v2.397.0) — 20·30·40·50대·공통 접이 다섯 · 전환 신청(§118의3) · 건보료 미확인', pq === 'true 5 true true', pq); } catch (e) { ck('나이대별 안내', false, e.message); }
+      var er =window.__ERR || []; ck('화면 오류 0', er.length === 0, er.slice(0, 3).join(' | '));
       setTimeout(send, 80); }); }, function (e) { ck('길 자료(nav) 읽기', false, String(e)); send(); }); }, 3500);
     }
   }

@@ -8,7 +8,7 @@
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var KEY = 'tgPen1', BASE = '2026-12-05';
-  var DEF = { birth: '', pay: 5000, onlyWage: 1, gross: '', tax: '', lastPen: 0, ps: 600, irp: 0, isa: 0, isaTo: 'irp', done: 0, ret: 3, start: 55, yrs: 20, early: 0, quit: 5, gov: 1, step: 0, job: 'gen', m0: 10, mInc: 5, promo: '3,3,3,3', svc: 0, retAge: 60, pub: 'nps', pubAge: '', mpay: '', xps: 0, xirp: 300, cA: 600, cN: 5 };
+  var DEF = { birth: '', pay: 5000, onlyWage: 1, gross: '', tax: '', lastPen: 0, ps: 600, irp: 0, isa: 0, isaTo: 'irp', done: 0, ret: 3, start: 55, yrs: 20, early: 0, quit: 5, gov: 1, step: 0, job: 'gen', m0: 10, mInc: 5, promo: '3,3,3,3', svc: 0, retAge: 60, pub: 'nps', pubAge: '', mpay: '', xps: 0, xirp: 300, cA: 600, cN: 5, aT: '' };
   var PROMO = { gen: '3,3,3,3', police: '4,5,6.5,8' };
   var RANK = ['순경', '경장', '경사', '경위', '경감'];
   /* 나이대별로 알아 둘 것 — 모두 법령 원문으로 확인한 것만(지식베이스/연금계좌_조건_20261205.md) · 권유가 아니라 규칙 */
@@ -161,7 +161,9 @@
       P + ' details{border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:2px 12px;background:var(--card)}' + P + ' summary{cursor:pointer;font-weight:700;min-height:44px;line-height:44px}' + P + ' ul{margin:2px 0 8px;padding-left:18px;font-size:14.5px}' + P + ' li{margin:3px 0}' +
       P + ' .bar{display:grid;grid-template-columns:76px 1fr auto;gap:8px;align-items:center;margin:6px 0;font-size:14px}' + P + ' .bar i{display:block;height:14px;border-radius:7px;background:var(--acc);min-width:2px}' + P + ' .bar i.b2{background:var(--ink2);opacity:.45}' + P + ' .bar b{font-variant-numeric:tabular-nums;white-space:nowrap}' +
       P + ' .gauge{position:relative;height:22px;border-radius:11px;background:var(--line);margin:24px 0 8px}' + P + ' .gauge span{position:absolute;top:0;bottom:0}' + P + ' .gauge span:first-child{border-radius:11px 0 0 11px}' +
-      P + ' .hz{background:repeating-linear-gradient(45deg,var(--over) 0 3px,transparent 3px 7px)}' + P + ' .mk{position:absolute;top:-5px;bottom:-5px;border-left:2px dashed var(--ink)}' + P + ' .mk em{position:absolute;bottom:100%;left:0;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:700;white-space:nowrap;color:var(--ink)}' + P + ' .mk.rt em{transform:translateX(-100%);padding-right:4px}' +
+      P + ' .hz{background:repeating-linear-gradient(45deg,var(--over) 0 3px,transparent 3px 7px)}' + P + ' .mk{position:absolute;top:-5px;bottom:-5px;border-left:2px dashed var(--ink)}' + P + ' .mk em{position:absolute;bottom:100%;left:0;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:700;white-space:nowrap;color:var(--ink)}' + P + ' .mk.rt em{transform:translateX(-100%);padding-right:4px}' + P + ' .rng{width:100%;height:36px;accent-color:var(--acc);margin:2px 0}' + P + ' .rl{position:relative;height:16px;font-size:11.5px;color:var(--ink2)}' + P + ' .rl span{position:absolute;transform:translateX(-50%);white-space:nowrap}' + P + ' .gauge.stk{margin:10px 0 6px}' +
+      P + ' .big{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}' + P + ' .big div{background:var(--acc-soft);border-radius:10px;padding:7px 8px;min-width:0}' + P + ' .big span{display:block;font-size:12px;color:var(--ink2)}' + P + ' .big b{font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}' +
+      P + ' table.sc td{padding:6px 3px;font-size:13.5px}' + P + ' td.hi{background:var(--acc-soft);border-radius:8px}' + P + ' td.rh{padding-top:10px}' + P + ' .bar i.b3{background:var(--warn)}' +
       P + ' .lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13.5px;margin:4px 0 6px}' + P + ' .lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}' + P + ' .lg i.ds{background:none;border-top:2.5px dashed var(--acc);height:0;vertical-align:3px;border-radius:0}' +
       P + ' svg.pch{display:block;width:100%;height:auto;cursor:pointer;touch-action:manipulation}' + P + ' .pinfo{background:var(--acc-soft);border-radius:10px;padding:8px 10px;min-height:44px}' + P + ' details>h4{margin-top:6px}';
     document.head.appendChild(s); }
@@ -178,6 +180,7 @@
       '<div class="card"><h4>소득</h4><div class="g">' + inp('mpay', '월급(대략)', { man: 1, hint: '넣으면 총급여 = 월급 × 12' }) + inp('pay', '총급여(연봉 · 비과세 뺀 것)', { man: 1 }) +
         inp('tax', '작년 결정세액(소득세)', { man: 1, hint: '원천징수영수증 「결정세액」 · 비우면 모름' }) + inp('lastPen', '작년에 받은 연금계좌 세액공제', { man: 1, hint: '없으면 0' }) +
         inp('onlyWage', '근로소득만 있음(월급쟁이)', { chk: 1, w: 1 }) + inp('gross', '종합소득금액(다른 소득도 있으면)', { man: 1, w: 1 }) + '</div></div>',
+      '<div class="card"><h4>⚡ 한 해 얼마를, 어디에 — 움직이는 대로 계산</h4><div class="fld"><label>한 해 넣을 돈 합계<span class="man" data-man="aT">= ' + man(aTv()) + '</span></label><input type="range" class="rng" min="0" max="3000" step="10" data-k="aT" value="' + aTv() + '"><div class="rl">' + [[0, '0'], [600, '600'], [900, '900'], [1800, '1,800'], [3000, '3,000만']].map(function (q, i) { return '<span style="left:' + (q[0] / 30) + '%' + (i === 0 ? ';transform:none' : i === 4 ? ';transform:translateX(-100%)' : '') + '">' + q[1] + '</span>'; }).join('') + '</div></div><div id="m2dPenAl"></div></div>' +
       '<div class="card"><h4>한 해에 넣을 돈</h4><div class="g">' + inp('ps', '연금저축', { man: 1, hint: '공제 한도 600' }) + inp('irp', 'IRP(개인형 퇴직연금)', { man: 1, hint: '연금저축과 합쳐 900' }) + inp('done', '올해 벌써 넣은 돈(둘 합계)', { man: 1, w: 1 }) + '</div></div>' +
       '<div class="card"><h4>더 넣어 보기</h4><div class="g">' + inp('xps', '연금저축 더(한 해)', { man: 1 }) + inp('xirp', 'IRP 더(한 해)', { man: 1 }) + '</div><div class="hint">「결과」 탭에 지금 계획과 나란히 5년마다 비교가 나옵니다</div></div>' +
       '<div class="card"><h4>ISA 만기 돈을 연금계좌로(올해)</h4><div class="g">' + inp('isa', '옮길 돈', { man: 1 }) + inp('isaTo', '옮길 곳', { sel: [['irp', 'IRP'], ['ps', '연금저축']] }) + '</div></div>' +
@@ -297,6 +300,53 @@
     R.pre.forEach(function (p, i) { h += bar2(p[0] + '~' + p[1] + '세', p[3], mx) + (Q && Q.pre[i] ? bar2('', Q.pre[i][3], mx, 'b2') : ''); });
     return h + '<div class="nt">' + R.ny + '년 합계 <b>' + man(R.backTot) + '</b>' + (Q ? ' → 더 넣으면 <b>' + man(Q.backTot) + '</b> (<span class="ok">+' + man(Q.backTot - R.backTot) + '</span>)' : '') + '</div>'; }
 
+  /* ⚡ 나누는 차례 — 2026-12-05 소유자 「납입금액을 바꿀 때마다 즉시 계산 · 최소기간 최대기간으로 최대수익 몇 평균치 · 어디다 넣을지 어디가 더 효과적일지 추천 시뮬」
+     차례는 세금 계산으로만 정한다(상품 권유 아님): ① 연금저축 600(공제) ② IRP 300(합쳐 900) — 단 낼 세금 안에서 공제가 되는 만큼만 ③ 남는 돈은 ISA(한 해 2천 · 총 1억 · 수익 200(서민형 400) 비과세 · 넘는 몫 9.9%) ④ 그 밖은 일반 계좌(수익 15.4%)
+     연금계좌는 받을 때 70세 전 5.5%(공제받은 원금 + 수익)로 셈 · 55세 이후 · 가입 5년 · 수익률은 가정(실제 아님) · 같은 계산 trio() 와 같은 세율 */
+  function aTv() { var x = V.aT; x = x === '' || x == null || !isFinite(+x) ? n(V.ps, 0) + n(V.irp, 0) : +x; return Math.max(0, Math.min(3000, x)); }
+  function alloc(R, T) { var rate = R.rate / 100, use = R.room == null ? Infinity : R.room / rate, ps = Math.min(T, 600), irp = Math.min(T - ps, 300), cut = Math.max(0, ps + irp - use), mv = Math.min(cut, irp);
+    irp -= mv; ps -= cut - mv; if (cut > 0) { ps = Math.floor(ps + 1e-9); irp = Math.floor(irp + 1e-9); } return { T: T, ps: ps, irp: irp, rest: T - ps - irp, cut: cut, use: use, back: (ps + irp) * rate * 1.1 }; }
+  function lowOf() { var only = !!+V.onlyWage, pay = V.pay === '' ? NaN : +V.pay, gross = V.gross === '' ? NaN : +V.gross; return only ? isFinite(pay) && pay <= 5000 : isFinite(gross) && gross <= 3800; }
+  /* 연금계좌는 55세 넘어 · 가입 5년 지나 연금으로 받는다고 보고 5.5%(70세 전 · 한 세율로 단순화 — 1,500만 넘는 해 · 70세 넘는 해 · 금융소득 2천만 넘는 종합과세는 안 셈) */
+  function outc(al, N, r) { var k = 0; for (var i = 0; i < N; i++) k += Math.pow(1 + r, N - 1 - i); var pen = al.ps + al.irp, isaY = Math.min(al.rest, 2000, 10000 / N), genY = al.rest - isaY, free = lowOf() ? 400 : 200;
+    var Fp = pen * k, Fi = isaY * k, Fg = genY * k, Gi = Fi - isaY * N, Gg = Fg - genY * N, tp = Fp * 0.055, ti = N >= 3 ? Math.max(0, Gi - free) * 0.099 : Math.max(0, Gi) * 0.154, tg = Math.max(0, Gg) * 0.154;
+    var F = Fp + Fi + Fg, back = al.back * N, net = F - tp - ti - tg + back, Fb = al.T * k, nb = Fb - Math.max(0, Fb - al.T * N) * 0.154;
+    return { F: F, put: al.T * N, net: net, eff: net - nb, back: back, isaY: isaY, genY: genY, k: k }; }
+  /* 100만씩 한 해에 넣을 때 계좌마다 N년 뒤 세금 효과(일반 계좌보다 얼마나 더 남나) · 공제는 낼 세금 안에서만 · 손해면 음수 그대로 */
+  function per100(R, N, r) { var k = 0; for (var i = 0; i < N; i++) k += Math.pow(1 + r, N - 1 - i); var F = 100 * k, G = F - 100 * N, gen = Math.max(0, G) * 0.154, c = 100 * R.rate / 100;
+    if (R.room != null) c = Math.min(c, Math.max(0, R.room)); var pen = c * 1.1 * N - F * 0.055 + gen, isa = gen - (N >= 3 ? Math.max(0, G - (lowOf() ? 400 : 200)) * 0.099 : gen); return { ps: pen, irp: pen, isa: isa, gen: 0 }; }
+  function pct(x) { return (Math.round(x * 1000) / 10) + '%'; }
+  var AC = [['ps', '연금저축', 'var(--acc)', ''], ['irp', 'IRP', 'var(--acc)', 'opacity:.5'], ['isa', 'ISA', 'var(--warn)', ''], ['gen', '일반 계좌', 'var(--ink2)', 'opacity:.45']];
+  function alHtml(R) { var T = aTv(), al = alloc(R, T), r = Math.max(-0.5, n(V.ret, 3) / 100), ny = R.ny != null && R.ny >= 1 ? R.ny : null, Nx = ny == null ? 20 : Math.max(5, ny), Nm = 5, o = outc(al, Nx, r), S = Math.max(T, 1);
+    var part = { ps: al.ps, irp: al.irp, isa: o.isaY, gen: o.genY }, h = '';
+    h += '<div class="gauge stk">' + (function () { var x = 0, q = ''; AC.forEach(function (c) { var w = part[c[0]]; if (w > 0) q += '<span style="left:' + (x / S * 100).toFixed(2) + '%;width:' + (w / S * 100).toFixed(2) + '%;background:' + c[2] + ';' + c[3] + '"></span>'; x += w; }); return q; })() + '</div>';
+    h += '<div class="lg">' + AC.map(function (c) { return part[c[0]] > 0 ? '<span><i style="background:' + c[2] + ';' + c[3] + '"></i>' + c[1] + ' ' + man(part[c[0]]) + '</span>' : ''; }).join('') + '</div>';
+    h += '<div class="big"><div><span>이 금액이면 올해 돌려받는 돈</span><b>' + man(al.back) + '</b></div><div><span>' + Nx + '년 뒤 쌓인 돈(가정 ' + pct(r) + ')</span><b>' + man(o.F) + '</b></div><div><span>일반 계좌보다 더 남음</span><b class="ok">+' + man(o.eff) + '</b></div></div>';
+    var st = [], rt = (R.rate * 1.1).toFixed(1), NO = ['①', '②', '③', '④'], no = function () { return NO[st.filter(function (x) { return x.charAt(0) !== '⚠'; }).length]; };
+    if (al.ps > 0) st.push(no() + ' <b>연금저축 ' + man(al.ps) + '</b> — 넣은 돈의 ' + rt + '%를 돌려받음(한 해 600까지)' + (+V.early ? ' · 55세 전에 쓸 수도 있으면 IRP 보다 빼기 쉬움' : ''));
+    if (al.irp > 0) st.push(no() + ' <b>IRP ' + man(al.irp) + '</b> — 연금저축과 합쳐 900까지 같은 ' + rt + '% · 중간에 빼기는 사유가 있어야');
+    if (al.cut > 0.5) st.push(R.room > 0 ? '⚠ 낼 세금 ' + man(R.room) + ' 안에서는 연금계좌 ' + man(al.ps + al.irp) + '까지만 공제가 됨 — 그 위 ' + man(T - al.ps - al.irp - Math.max(0, T - 900)) + '은 공제 없이 묶이므로 ISA 쪽으로 돌림' : '⚠ 낼 세금이 0 이라 연금계좌 공제가 없음 — 공제 없이 55세까지 묶이므로 ISA 쪽으로 돌림');
+    if (o.isaY > 0) st.push(no() + ' <b>ISA ' + man(o.isaY) + '</b> — 공제는 없고 수익 ' + (lowOf() ? '400' : '200') + '만까지 세금 없음 · 넘는 몫 9.9% · 3년 뒤 자유롭게 뺌' + (o.isaY < Math.min(al.rest, 2000) - 0.5 ? ' · 계좌 하나로 ' + Nx + '년 넣는 셈이면 총 1억 한도라 한 해 ' + man(o.isaY) + '까지(만기 뒤 새로 여는 경우는 안 셈)' : ''));
+    if (o.genY > 0.5) st.push(no() + ' <b>일반 계좌 ' + man(o.genY) + '</b> — ISA 한도(한 해 2천 · 총 1억) 밖 · 수익 15.4%');
+    if (ny != null && ny < 5) st.push('⚠ 받기 시작(' + R.st + '세)까지 ' + ny + '년 — 가입 5년이 안 돼 그때 받으면 연금이 아님(16.5%) · 아래는 5년이 될 때까지 두고 받는다고 보고 셈');
+    if (!T) st.push('밀대를 움직이면 나누는 차례가 바로 나옵니다');
+    h += '<h5>나누는 차례 — 세금 계산으로</h5><div class="nt">' + st.join('<br>') + '</div>';
+    if (R.step) h += '<div class="nt"><span class="no">⚠</span> 「월급 오를 때마다 늘리기」가 켜져 있으면 결과 탭은 그 계획으로 셈 — 이 칸은 밀대 금액으로 따로 셈</div>';
+    h += '<button class="pbr" data-apply="1">이 나눔을 아래 칸(연금저축 ' + man(Math.floor(al.ps + 1e-9)) + ' · IRP ' + man(Math.floor(al.irp + 1e-9)) + ')에 넣기</button>';
+    /* 기간 × 수익률 — 가정 ±3%p(가운데 = 가정 = 평균) */
+    var lo = Math.max(-0.5, r - 0.03), rs = [[lo, '낮게 ' + pct(lo)], [r, '가정 ' + pct(r)], [r + 0.03, '높게 ' + pct(r + 0.03)]], why = ny != null ? (ny >= 5 ? '지금 ~ ' + R.st + '세 받기 시작' : '가입 5년까지') : R.age0 == null ? '생년월일을 넣으면 받기 시작 나이까지' : '받기 시작 나이를 지나 20년으로 봄';
+    var Ns = Nm < Nx ? [[Nm, '최소 5년', '연금으로 받는 데 필요한 가입 기간(55세 넘어)'], [Nx, '최대 ' + Nx + '년', why]] : [[Nx, Nx + '년', why]];
+    var best = 0.5, cells = Ns.map(function (q) { return rs.map(function (z) { var c = outc(al, q[0], z[0]); if (c.eff > best) best = c.eff; return c; }); });
+    h += '<h5>📏 기간 × 수익률 — 낮게 · 가정 · 높게</h5><table class="sc"><tr>' + rs.map(function (z) { return '<td class="r s">' + z[1] + '</td>'; }).join('') + '</tr>';
+    Ns.forEach(function (q, i) { h += '<tr><td colspan="3" class="rh"><b>' + q[1] + '</b> <span class="s">넣음 ' + man(al.T * q[0]) + (q[2] ? ' · ' + q[2] : '') + (al.rest > 0 ? ' · ISA 한 해 ' + man(cells[i][1].isaY) : '') + '</span></td></tr><tr>' + cells[i].map(function (c) { return '<td class="r' + (c.eff === best ? ' hi' : '') + '"><b>' + man(c.F) + '</b><br><span class="ok">+' + man(c.eff) + '</span><br><span class="s">연 +' + man(c.eff / q[0]) + '</span></td>'; }).join('') + '</tr>'; });
+    h += '</table><div class="s">굵은 숫자 = 쌓인 돈 · 초록 = 같은 돈을 일반 계좌에만 넣은 것보다 더 남는 돈(공제 + 아낀 세금 − 연금 받을 때 세금) · 연 = 한 해 평균 · 칠한 칸 = 더 남는 돈이 가장 큰 곳 · 수익률은 가정이지 실제가 아님(상품마다 다름) · 「가정」 칸이 낮게 · 높게의 가운데(평균) · ISA 한 해 몫은 기간마다 다름(계좌 하나 총 1억) · 연금계좌는 55세 넘어 연금으로 받을 때 5.5% 한 세율로 셈(그때까지 더 불어난 몫 · 70세 넘는 해 · 연 1,500만 넘는 해는 안 셈)</div>';
+    /* 어디가 더 효과적 — 100만씩 */
+    var pc = per100(R, Nx, r), mx = Math.max(1, pc.ps, pc.isa);
+    h += '<h5>🏁 한 해 100만씩 ' + Nx + '년 — 어디가 더 남나(일반 계좌보다)</h5>' + [['ps', '연금저축 · IRP'], ['isa', 'ISA'], ['gen', '일반 계좌']].map(function (c) { return bar2(c[1], pc[c[0]], mx, c[0] === 'isa' ? 'b3' : c[0] === 'gen' ? 'b2' : ''); }).join('') +
+      (pc.ps < 0 ? '<div class="nt"><span class="no">⚠</span> 낼 세금이 적어 공제를 거의 못 받으면 연금계좌가 일반 계좌보다 덜 남음(받을 때 5.5%)</div>' : '') +
+      '<div class="s">연금저축 · IRP 는 공제 한도(600 · 900) 안 · 낼 세금 안에서만 공제 · 55세 넘어 연금으로 받을 때 · ISA 는 한도(한 해 2천 · 총 1억) 안일 때 · <b>어느 상품을 권하는 것이 아님 — 판단은 본인</b></div>';
+    return h; }
+
   function card(t, body) { return body ? '<div class="card">' + (t ? '<h4>' + t + '</h4>' : '') + body + '</div>' : ''; }
   function out() {
     var R = calc(V), el = $('m2dPenOut'); if (!el) return; var ag = $('m2dPenAge'); if (ag) { var bd = bday(V.birth); ag.textContent = bd ? '만 ' + ageAt(V.birth) + '세 · ' + bd[0] + '.' + ('0' + bd[1]).slice(-2) + '.' + ('0' + bd[2]).slice(-2) : String(V.birth || '').replace(/\D/g, '') ? '날짜 확인' : '숫자 8자리'; }
@@ -343,6 +393,8 @@
       '<tr><td>받기</td><td>연금저축·IRP 둘 다 55세 이후 · 가입 5년 지나서 · IRP 연금은 5년 이상 나눠</td></tr>' +
       '<tr><td>맞벌이</td><td>사람마다 따로 · 각자 자기가 낼 세금 안에서</td></tr><tr><td>돌려받는 때</td><td>다음 해 2월분 급여 때 연말정산(소득세법 §137) · 빠뜨리면 5월 종합소득세 신고</td></tr></table>');
     o5 += '<div class="card tip"><div class="s">규칙 기준일 ' + BASE + ' · 출처 소득세법 §14·§59의3·§64의4·§129·§137 · 같은 법 시행령 §20의2·§40의2·§40의3·§118의3 · 조세특례제한법 §91의18 · 근로자퇴직급여 보장법 시행령 §2·§17·§18 · 시행규칙 §10 · 국민연금법 §61 · 공무원연금법 §43 (국가법령정보센터 원문). 노후 금액은 <b>가정 수익률로 쌓은 어림이고 세전</b>입니다. 사적연금이 건강보험료에 잡히는지는 미확인. <b>어느 상품에 넣으라는 권유가 아니라 넣는 금액에 따라 세금이 어떻게 달라지는지의 계산입니다 — 판단은 본인.</b> 넣은 값은 이 기기에만 남습니다.</div></div>';
+    var alc = $('m2dPenAl'); if (alc) alc.innerHTML = alHtml(R);
+    var sl = el.querySelector('[data-k="aT"]'), slm = el.querySelector('[data-man="aT"]'); if (sl && document.activeElement !== sl) sl.value = aTv(); if (slm) slm.textContent = '= ' + man(aTv());
     [[1, gg], [2, h], [3, trioHtml(R)], [4, o4], [5, o5]].forEach(function (q) { var d = el.querySelector('[data-o="' + q[0] + '"]'); if (d) d.innerHTML = q[1]; }); }
 
   function go(i) { var el = $('m2dPen'); pg = Math.max(0, Math.min(PG.length - 1, i)); el.querySelectorAll('.pg').forEach(function (d) { d.classList.toggle('on', +d.getAttribute('data-pg') === pg); });
@@ -357,6 +409,7 @@
       var gb = e.target.closest('[data-go]'); if (gb) { go(+gb.getAttribute('data-go')); return; }
       if (e.target.closest('[data-next]')) { go(pg < PG.length - 1 ? pg + 1 : 0); return; }
       var sv = e.target.closest('svg.pch'); if (sv && LR) { var rc = sv.getBoundingClientRect(), xx = (e.clientX - rc.left) / rc.width * CW; pinfo(Math.round((xx - CL) / (CW - CL - CR9) * (LR.BAL.length - 1))); return; }
+      if (e.target.closest('[data-apply]')) { var aT0 = aTv(), al = alloc(calc(V), aT0); V.aT = String(aT0); [['ps', al.ps], ['irp', al.irp]].forEach(function (q) { V[q[0]] = String(Math.floor(q[1] + 1e-9)); var f = el.querySelector('[data-k="' + q[0] + '"]'), m = el.querySelector('[data-man="' + q[0] + '"]'); if (f) f.value = V[q[0]]; if (m) m.textContent = +V[q[0]] ? '= ' + man(+V[q[0]]) : ''; }); save(); out(); return; }
       var pb = e.target.closest('.pbr'); if (pb) { [['start', pb.getAttribute('data-st')], ['yrs', pb.getAttribute('data-yrs')]].forEach(function (q) { V[q[0]] = q[1]; var f = el.querySelector('[data-k="' + q[0] + '"]'); if (f) f.value = q[1]; }); save(); out(); return; }
       if (e.target.closest('.x')) el.classList.remove('on'); });
     function upd(e) { var t = e.target, k = t.getAttribute && t.getAttribute('data-k'); if (!k) return;

@@ -2026,7 +2026,7 @@
       have.forEach(function (C) { C.a.forEach(function (a) { if (a[0] < wa[0] || a[0] > wb[0] || a[1] < wa[1] || a[1] > wb[1] || n9 > (PHONE ? 220 : 500)) return; n9++; tglArrow(a, s); }); });
     }
     var yr = String((TGL.newest || {}).lane || '').slice(0, 4);
-    tglCred('🛣 차선·안전지대: 서울시 교통안전시설물(' + (TGL.area || '서초') + (yr ? ' · 차선 ' + yr + '년까지' : '') + ')');
+    tglCred('🛣 차선·안전지대: 서울시 교통안전시설물(' + (String(TGL.area || '').split('·').length > 3 ? '서울 ' + TGL.area.split('·').length + '개 구' : TGL.area || '서초') + (yr ? ' · 차선 ' + yr + '년까지' : '') + ')');
   }
   function drawBaseLabels(dark) {
     if (!OSM) return; var boxes = LOCC, seen = {}, W = cv.clientWidth,   /* v2.276.0 바탕 강·지명도 같은 자리 장부 — 자료·시군구 이름표를 피한다 */

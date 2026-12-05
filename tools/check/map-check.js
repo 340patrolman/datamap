@@ -365,7 +365,7 @@
         ck('📡 센서·감응 신호 층(v2.371.0) — 현시도 참고란 앞막힘 검지기·감응 교차로를 모음(앞막힘 80곳 이상 · 감응 10곳 이상) · 켜고 그려도 오류 없음', !!sn && sn.ap >= 80 && sn.act >= 10 && sn.n >= sn.ap, JSON.stringify(sn)); } catch (e) { ck('센서 신호 층 검사', false, e.message); }
       try { var xh9 = new XMLHttpRequest(); xh9.open('GET', 'data/tgis-lane/index.json', false); xh9.send(); var li9 = JSON.parse(xh9.responseText); var has9 = function (lat, lon) { var x = (lon - 127.01) * 88800, z = -(lat - 37.49) * 111000, k = Math.floor(x / li9.cell) + '_' + Math.floor(z / li9.cell); return !!li9.cells[k]; };
         var pl = [has9(37.4979, 127.0276), has9(37.4813, 126.9527), has9(37.5124, 126.9393), has9(37.4837, 127.0324)];
-        ck('🛣 도로 모양 주변 구(v2.372.0) — 강남역·서울대입구역·노량진·양재역 자리에 칸이 있다 · 칸 400곳 이상 · 출처에 구 이름', pl.every(Boolean) && Object.keys(li9.cells).length >= 400 && /강남.*동작.*관악/.test(li9.area || ''), pl.join() + ' ' + Object.keys(li9.cells).length + ' ' + li9.area); } catch (e) { ck('도로 모양 주변 구 검사', false, e.message); }
+        ck('🛣 도로 모양 주변 구(v2.373.0) — 강남역·서울대입구역·노량진·양재역·잠실역·용산역·영등포역 자리에 칸이 있다 · 칸 700곳 이상 · 출처에 구 이름', pl.every(Boolean) && has9(37.5133, 127.1001) && has9(37.5299, 126.9648) && has9(37.5156, 126.9071) && Object.keys(li9.cells).length >= 700 && /강남.*동작.*관악.*송파.*용산.*영등포/.test(li9.area || ''), pl.join() + ' ' + Object.keys(li9.cells).length + ' ' + li9.area); } catch (e) { ck('도로 모양 주변 구 검사', false, e.message); }
       var er = window.__ERR || []; ck('화면 오류 0', er.length === 0, er.slice(0, 3).join(' | '));
       setTimeout(send, 80); }); }, function (e) { ck('길 자료(nav) 읽기', false, String(e)); send(); }); }, 3500);
     }

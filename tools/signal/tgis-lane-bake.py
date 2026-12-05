@@ -100,7 +100,7 @@ def on_new(P):
 
 def main():
     cells = collections.defaultdict(lambda: collections.defaultdict(list))
-    n = collections.Counter(); newest = {'lane': '', 'cross': '', 'arrow': '', 'zone': ''}
+    n = collections.Counter(); newest = {'lane': '', 'cross': '', 'arrow': '', 'zone': '', 'text': ''}
     def stamp(k, d):
         for y in (str(d.get('ESB_YMD') or '')[:8], str(d.get('CAE_YMD') or '')[:8]):
             if y.isdigit() and '19000000' < y <= datetime.date.today().strftime('%Y%m%d') and y > newest[k]: newest[k] = y
@@ -139,6 +139,13 @@ def main():
         x, z = world(s.points[:1])[0]
         # DRN = 수학 각(동 0°·반시계) → 지도(z 남쪽 +)에서의 진행 방향 각(도)
         c = cell_of(x, z); cells[c]['a'].append([round((x - c[0] * CELL) * 10), round((z - c[1] * CELL) * 10), int(round(float(d.get('DRN') or 0))) % 360, k]); n['a'] += 1
+    # 노면 문자(A054_P · OA-15535) — 「30」「천천히」「어린이」「보호구역」「일방통행」… 한 점에 한 낱말 · DRN 은 화살표와 같은 수학 각
+    for d, s in read(os.path.join('A054_P', 'A054_P')):
+        t = str(d.get('CTT') or '').strip()
+        if str(d.get('A054_KND_C')) != '001' or not t or len(t) > 10 or not s.points: continue
+        stamp('text', d)
+        x, z = world(s.points[:1])[0]
+        c = cell_of(x, z); cells[c]['t'].append([round((x - c[0] * CELL) * 10), round((z - c[1] * CELL) * 10), int(round(float(d.get('DRN') or 0))) % 360, t]); n['t'] += 1
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
         if f.endswith('.json'): os.remove(os.path.join(OUT, f))
@@ -149,9 +156,9 @@ def main():
         open(os.path.join(OUT, name + '.json'), 'w', encoding='utf-8', newline='\n').write(s)
         idx[name] = len(s)
     meta = {'schema': 'tg-tgis-lane/1', 'made': datetime.date.today().isoformat(), 'cell': CELL, 'unit': 0.1,
-            'fields': {'cells': '칸 이름 → 파일 크기', '칸 파일 o': '칸 원점(지도 세계좌표 m)', '칸 파일 k': 'm 중앙선 · v 가변 · l 차선 · e 길가장자리 · s 정지선 · b 버스전용 · n 진로변경제한 = 선 [dx,dz,…](0.1m 차이값) · p 주차금지선 · q 주정차금지선 · g 주행유도선 · x 정차금지지대 선 · c 횡단보도 테두리 · z 노란 안전지대 · w 흰 안전지대 테두리 · a 화살표 [x,z,방향각(동 0°·반시계),S/L/R/SL/SR/U/LU]'},
+            'fields': {'cells': '칸 이름 → 파일 크기', '칸 파일 o': '칸 원점(지도 세계좌표 m)', '칸 파일 k': 'm 중앙선 · v 가변 · l 차선 · e 길가장자리 · s 정지선 · b 버스전용 · n 진로변경제한 = 선 [dx,dz,…](0.1m 차이값) · p 주차금지선 · q 주정차금지선 · g 주행유도선 · x 정차금지지대 선 · c 횡단보도 테두리 · z 노란 안전지대 · w 흰 안전지대 테두리 · a 화살표 [x,z,방향각(동 0°·반시계),S/L/R/SL/SR/U/LU] · t 노면 문자 [x,z,방향각,글]'},
             'note': '크게 확대했을 때만 칸 단위로 받아 그린다. 공개 자료의 기록 시점은 newest 칸 — 그 뒤 바뀐 길은 다를 수 있다. 새 도로(tgis-road-seocho)와 겹치는 선은 뺐다.',
-            'source': '서울특별시 교통안전시설물(서울 열린데이터광장 · 차선 OA-15537 · 횡단보도 OA-15554 · 방향표시 OA-15536 · 안전지대 OA-15533 공공누리 1유형) · ' + '·'.join(GU.values()) + ' 구',
+            'source': '서울특별시 교통안전시설물(서울 열린데이터광장 · 차선 OA-15537 · 횡단보도 OA-15554 · 방향표시 OA-15536 · 안전지대 OA-15533 공공누리 1유형 · 노면 문자 OA-15535) · ' + '·'.join(GU.values()) + ' 구',
             'area': '·'.join(GU.values()),
             'newest': newest, 'counts': dict(n), 'cells': idx}
     open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8', newline='\n').write(json.dumps(meta, ensure_ascii=False, separators=(',', ':')))

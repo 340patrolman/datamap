@@ -428,6 +428,10 @@
         var pq = [pt.indexOf('📖 나이대별로 알아 둘 것') >= 0, Array.prototype.filter.call(pd, function (d) { return /^(👉 )?(20|30|40|50)대|^모든 나이 공통/.test(d.querySelector('summary').textContent); }).length, pt.indexOf('§118의3') >= 0, pt.indexOf('미확인') >= 0].join(' ');
         var pb = po && po.closest('.on'); if (pb) pb.classList.remove('on');
         ck('📖 나이대별로 알아 둘 것(v2.397.0) — 20·30·40·50대·공통 접이 다섯 · 전환 신청(§118의3) · 건보료 미확인', pq === 'true 5 true true', pq); } catch (e) { ck('나이대별 안내', false, e.message); }
+      try { var bt = new Date(2026, 11, 5), b1 = TGPen.calc({ birth: '19910601', pay: 5000 }, bt).ny, b2 = TGPen.calc({ birth: '1991-06-01', pay: 5000 }, bt).ny, b3 = TGPen.calc({ birth: '910601', pay: 5000 }, bt).ny, b4 = TGPen.calc({ birth: '19911301', pay: 5000 }, bt).ny, b5 = TGPen.calc({ birth: '20270101', pay: 5000 }, bt).ny;
+        var sg = TGPen.calc({ birth: '19990101', pay: 4000, step: 1, m0: 10, mInc: 5, promo: '3,3', svc: 0 }, bt).ph.map(function (p) { return p[0]; }).join('/'), sp = TGPen.calc({ birth: '19990101', pay: 4000, step: 1, job: 'police', promo: '4,5', svc: 0 }, bt).ph.map(function (p) { return p[0]; }).join('/');
+        var bq = [b1, b2, b3, b4, b5, sg, sp, document.querySelector('#m2dPen [data-k="birth"]').getAttribute('inputmode')].join(' ');
+        ck('📈 생년월일 숫자 · 계급은 선택(v2.398.0) — 19910601 = 1991-06-01 = 910601 · 13월·앞날은 없음 · 일반 = 지금/1번째 오른 뒤/2번째 오른 뒤 · 경찰 계급 = 순경/경장/경사', bq === b1 + ' ' + b1 + ' ' + b1 + '   지금/1번째 오른 뒤/2번째 오른 뒤 순경/경장/경사 numeric' && b1 > 0, bq); } catch (e) { ck('생년월일 숫자', false, e.message); }
       var er =window.__ERR || []; ck('화면 오류 0', er.length === 0, er.slice(0, 3).join(' | '));
       setTimeout(send, 80); }); }, function (e) { ck('길 자료(nav) 읽기', false, String(e)); send(); }); }, 3500);
     }

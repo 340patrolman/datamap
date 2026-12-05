@@ -392,6 +392,9 @@
       try { var T5 = window.TGMap2D.tgp(), b5 = function (c) { var x = T5.items.filter(function (q) { return q.c === c; })[0], b = x && x.blink; return !x ? '장없음' : b ? (b.all ? '항시' : (b.wins || []).map(function (q) { return q.join('-'); }).join()) : '없음'; };
         var g5 = [4898, 7405, 4888, 4859, 6161, 8684, 8894, 985, 6159].map(b5).join(' '), f5 = T5.items.filter(function (q) { return q.c === 4185; })[0];
         ck('🗺 성동·광진·강북·도봉(v2.385.0) — 교차로 1,900곳 넘음 · 점멸 시간 원본 확인 · 지점 하나의 점멸(성동교)은 교차로 전체로 안 씀 · 철거된 보행자 작동 없음', T5.items.length > 1900 && g5 === '2200-0700 0000-0400 2000-0700 0000-0500 2000-0700 항시 항시 없음 항시' && !!f5 && !f5.ped, T5.items.length + ' ' + g5); } catch (e) { ck('성동·광진·강북·도봉 검사', false, e.message); }
+      try { var T6 = window.TGMap2D.tgp(), b6 = function (c) { var x = T6.items.filter(function (q) { return q.c === c; })[0], b = x && x.blink; return !x ? '장없음' : b ? (b.all ? '항시' : (b.wins || []).map(function (q) { return q.join('-'); }).join()) : '없음'; };
+        var g6 = [6444, 3364, 5705, 3985, 4084, 3562, 4369, 274, 6033].map(b6).join(' '), p6 = [834, 740, 741].filter(function (c) { var x = T6.items.filter(function (q) { return q.c === c; })[0]; return !x || x.ped; });
+        ck('🗺 성북·동대문·서대문·노원(v2.386.0) — 교차로 2,300곳 넘음 · 점멸 원본 확인 · 연등 한 지점만의 점멸은 교차로 전체로 안 씀 · 철거된 보행자 작동 없음', T6.items.length > 2300 && g6 === '0000-0500 0000-0500 0100-0500 항시 항시 항시 없음 없음 없음' && !p6.length, T6.items.length + ' ' + g6 + ' ' + p6.join()); } catch (e) { ck('성북·동대문·서대문·노원 검사', false, e.message); }
       var er = window.__ERR || []; ck('화면 오류 0', er.length === 0, er.slice(0, 3).join(' | '));
       setTimeout(send, 80); }); }, function (e) { ck('길 자료(nav) 읽기', false, String(e)); send(); }); }, 3500);
     }

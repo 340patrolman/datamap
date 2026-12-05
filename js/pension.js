@@ -137,7 +137,7 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(V)); } catch (e) {} }
 
   /* 화면 — 「과다납부방지」 앱과 같은 꼴(청록 머리띠 · 요약 세 칸 · 단계 탭 · 흰 카드 · 아래 「다음」) · 2026-12-05 소유자 「옆 과다방지와 비슷한 방식으로 — 통일성」 */
-  var PG = ['나 · 소득', '넣을 돈', '결과', '세 계좌', '노후', '알기'], pg = 0;
+  var PG = ['한눈에', '나 · 소득', '넣을 돈', '결과', '세 계좌', '노후', '알기'], pg = 0;
   function css() { if ($('m2dPenCss')) return; var s = document.createElement('style'); s.id = 'm2dPenCss'; var P = '#m2dPen';
     s.textContent = P + '{--bg:#f2f5f6;--card:#fff;--ink:#14212b;--ink2:#4b5a66;--line:#d5dde2;--acc:#0b5f63;--acc-ink:#fff;--acc-soft:#e2f1f0;--ok:#17753f;--warn:#a85b00;--over:#b3261e;--warn-bg:#fff4dd;' +
       'position:fixed;inset:0;z-index:12;display:none;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all}' + P + '.on{display:flex}' +
@@ -146,7 +146,7 @@
       P + ' .top{background:var(--acc);color:var(--acc-ink);padding:calc(8px + env(safe-area-inset-top)) 14px 0;flex:0 0 auto}' + P + ' .tr{display:flex;justify-content:space-between;align-items:center;max-width:720px;margin:0 auto}' + P + ' .tr h3{margin:0;font-size:19px}' +
       P + ' .gh{background:none;border:1px solid;border-radius:999px;padding:6px 14px;font-size:14px;min-height:36px;cursor:pointer}' +
       P + ' .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:720px;margin:8px auto 0}' + P + ' .sum div{background:rgba(255,255,255,.13);border-radius:10px;padding:6px 8px;min-width:0}' + P + ' .sum span{display:block;font-size:12px;opacity:.85}' + P + ' .sum b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}' +
-      P + ' .steps{display:grid;grid-template-columns:repeat(6,1fr);max-width:720px;margin:8px auto 0}' + P + ' .steps button{background:none;border:0;border-bottom:3px solid transparent;padding:9px 1px 8px;font-size:13.5px;opacity:.75;min-height:44px;cursor:pointer;white-space:nowrap}' + P + ' .steps button[aria-current=step]{opacity:1;font-weight:700;border-bottom-color:currentColor}' +
+      P + ' .steps{display:grid;grid-template-columns:repeat(7,auto);justify-content:space-between;max-width:720px;margin:8px auto 0}' + P + ' .steps button{background:none;border:0;border-bottom:3px solid transparent;padding:9px 4px 8px;font-size:13px;opacity:.75;min-height:44px;cursor:pointer;white-space:nowrap}' + P + ' .steps button[aria-current=step]{opacity:1;font-weight:700;border-bottom-color:currentColor}' +
       P + ' main{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch}' + P + ' .pg{display:none;max-width:720px;margin:0 auto;padding:12px 12px 8px}' + P + ' .pg.on{display:block}' +
       P + ' .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}' + P + ' .card h4{font-size:17px;margin:0 0 10px}' + P + ' .card h5{font-size:14.5px;margin:12px 0 6px;color:var(--ink2)}' + P + ' .card.tip{background:var(--acc-soft);border-color:transparent}' +
       P + ' .total{background:var(--acc);color:var(--acc-ink);border-color:transparent}' + P + ' .total p{margin:0;font-size:15px;opacity:.9}' + P + ' .total strong{display:block;font-size:30px;margin:2px 0 10px;font-variant-numeric:tabular-nums}' + P + ' .t3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}' + P + ' .t3 div{background:rgba(255,255,255,.14);border-radius:10px;padding:7px 8px;min-width:0}' + P + ' .t3 span{display:block;font-size:12.5px;opacity:.88}' + P + ' .t3 b{font-size:14.5px;white-space:nowrap}' +
@@ -163,7 +163,7 @@
       P + ' .gauge{position:relative;height:22px;border-radius:11px;background:var(--line);margin:24px 0 8px}' + P + ' .gauge span{position:absolute;top:0;bottom:0}' + P + ' .gauge span:first-child{border-radius:11px 0 0 11px}' +
       P + ' .hz{background:repeating-linear-gradient(45deg,var(--over) 0 3px,transparent 3px 7px)}' + P + ' .mk{position:absolute;top:-5px;bottom:-5px;border-left:2px dashed var(--ink)}' + P + ' .mk em{position:absolute;bottom:100%;left:0;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:700;white-space:nowrap;color:var(--ink)}' + P + ' .mk.rt em{transform:translateX(-100%);padding-right:4px}' + P + ' .rng{width:100%;height:36px;accent-color:var(--acc);margin:2px 0}' + P + ' .rl{position:relative;height:16px;font-size:11.5px;color:var(--ink2)}' + P + ' .rl span{position:absolute;transform:translateX(-50%);white-space:nowrap}' + P + ' .gauge.stk{margin:10px 0 6px}' +
       P + ' .big{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}' + P + ' .big div{background:var(--acc-soft);border-radius:10px;padding:7px 8px;min-width:0}' + P + ' .big span{display:block;font-size:12px;color:var(--ink2)}' + P + ' .big b{font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}' +
-      P + ' table.sc td{padding:6px 3px;font-size:13.5px}' + P + ' td.hi{background:var(--acc-soft);border-radius:8px}' + P + ' td.rh{padding-top:10px}' + P + ' .bar i.b3{background:var(--warn)}' +
+      P + ' table.sc td{padding:6px 3px;font-size:13.5px}' + P + ' td.hi{background:var(--acc-soft);border-radius:8px}' + P + ' td.rh{padding-top:10px}' + P + ' table.cmp td{vertical-align:top;font-size:13px;width:33%}' + P + ' table.cmp td.rh{width:auto}' + P + ' .bar i.b3{background:var(--warn)}' +
       P + ' .lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13.5px;margin:4px 0 6px}' + P + ' .lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}' + P + ' .lg i.ds{background:none;border-top:2.5px dashed var(--acc);height:0;vertical-align:3px;border-radius:0}' +
       P + ' svg.pch{display:block;width:100%;height:auto;cursor:pointer;touch-action:manipulation}' + P + ' .pinfo{background:var(--acc-soft);border-radius:10px;padding:8px 10px;min-height:44px}' + P + ' details>h4{margin-top:6px}';
     document.head.appendChild(s); }
@@ -175,7 +175,7 @@
     return w + '<label>' + lab + (o.man ? '<span class="man" data-man="' + k + '">' + (val !== '' && +val ? '= ' + man(+val) : '') + '</span>' : '') + '</label><div class="inp"><input type="text" inputmode="' + (o.im || 'decimal') + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + (o.max ? ' maxlength="' + o.max + '"' : '') + ' data-k="' + k + '" value="' + esc(val) + '">' + (unit ? '<span>' + unit + '</span>' : '') + '</div>' + (o.hint ? '<div class="hint" ' + (o.hid ? 'id="' + o.hid + '"' : '') + '>' + o.hint + '</div>' : '') + '</div>'; }
 
   function forms() {
-    return [
+    return ['',
       '<div class="card"><h4>나</h4><div class="g">' + inp('birth', '생년월일', { im: 'numeric', ph: '예 19910601', max: 10, hint: '—', hid: 'm2dPenAge' }) + '</div></div>' +
       '<div class="card"><h4>소득</h4><div class="g">' + inp('mpay', '월급(대략)', { man: 1, hint: '넣으면 총급여 = 월급 × 12' }) + inp('pay', '총급여(연봉 · 비과세 뺀 것)', { man: 1 }) +
         inp('tax', '작년 결정세액(소득세)', { man: 1, hint: '원천징수영수증 「결정세액」 · 비우면 모름' }) + inp('lastPen', '작년에 받은 연금계좌 세액공제', { man: 1, hint: '없으면 0' }) +
@@ -347,6 +347,40 @@
       '<div class="s">연금저축 · IRP 는 공제 한도(600 · 900) 안 · 낼 세금 안에서만 공제 · 55세 넘어 연금으로 받을 때 · ISA 는 한도(한 해 2천 · 총 1억) 안일 때 · <b>어느 상품을 권하는 것이 아님 — 판단은 본인</b></div>';
     return h; }
 
+  /* 👀 한눈에 — 2026-12-05 소유자 「TDF · 미국 S&P500 · SCHD · 경찰공제회 · 공무원공제회 비교 · 왜 연금저축인지 간결하게 쉽고 확실하게 · 비교와 결론 식으로 · 지금은 너무 길어 지친다」
+     법령 원문(국가법령정보 2026-12-05): 소득세법 §59의3(공제 12·15% · 600 · 900) · §129(이자·배당 14% · 연금 3~5%) · §16①10 · §63(직장공제회 초과반환금 — 40% 공제 + 납입연수 공제 뒤 연수로 나눠 기본세율 · §14 분리과세) · §94①3다 · §104①12나(외국 상장 주식 20%) · §118의7(국외자산 연 250만 공제)
+     미국 배당 원천징수 15% 는 한미 조세조약 세율 — 원문 미대조 · 상품 이름은 소유자가 든 예시일 뿐 권유가 아님 */
+  function glanceHtml(R) { var r = Math.max(-0.5, n(V.ret, 3) / 100), N = R.ny != null && R.ny >= 1 ? R.ny : 25, k = 0; for (var i = 0; i < N; i++) k += Math.pow(1 + r, N - 1 - i);
+    var A = 600, F = A * k, c = A * R.rate / 100; if (R.room != null) c = Math.min(c, Math.max(0, R.room)); var back = c * 1.1 * N, gen = F - Math.max(0, F - A * N) * 0.154, pen = F + back - F * 0.055, yr15 = Math.max(1, Math.ceil(F / 1500));
+    var h = '<div class="card total"><p>결론 — 같은 걸 사도 <b>어느 통장에서</b> 사느냐로 세금이 갈립니다</p><strong>연금저축 · IRP</strong>' +
+      '<div class="t3"><div><span>넣을 때 돌려받음</span><b>' + (R.rate * 1.1).toFixed(1) + '%</b></div><div><span>굴릴 때 세금</span><b>0</b></div><div><span>받을 때 세금</span><b>3.3~5.5%</b></div></div></div>';
+    h += '<div class="card"><h4>💡 TDF · S&amp;P500 은 「통장」이 아니라 「담는 것」</h4><div class="nt">TDF · 미국 S&amp;P500 ETF(국내 상장) · 배당 ETF 는 <b>연금저축 · IRP 안에 담아 살 수 있음</b> — 그러면 위 세 가지 혜택을 같이 받음 · 같은 상품을 일반 계좌에서 사면 혜택 없음</div></div>';
+    /* 비교 — 행마다 이름 줄 + 세 칸 */
+    var CMP = [
+      ['🟢 연금저축 · IRP 안에서', '예: TDF · S&amp;P500 ETF', ['<b class="ok">' + (R.rate * 1.1).toFixed(1) + '%</b> 돌려받음', '<b class="ok">세금 0</b><br>(받을 때로 미룸)', '<b class="ok">3.3~5.5%</b><br>55세 넘어 연금으로'], '55세까지 묶임 · 연금저축은 빼면 16.5%'],
+      ['⚪ 일반 계좌 · 국내 상장', '예: TIGER 미국S&amp;P500', ['없음', '이익에 <b>15.4%</b>', '—'], '언제든'],
+      ['⚪ 해외 직접(미국 상장)', '예: SCHD', ['없음', '배당 15%(미국)<br>팔 때 차익 <b>22%</b>', '연 250만까지 차익 공제'], '언제든 · 연금계좌에는 국내 상장 상품만 담김(금융회사 확인)'],
+      ['🟠 ISA', '같은 ETF 를 담는 절세 통장', ['없음', '200만(서민형 400만)까지 <b>0</b><br>넘는 몫 9.9%', '—'], '3년'],
+      ['🔵 경찰공제회 등 직장공제회', '정해진 이율(공제회가 정함)', ['없음', '—', '퇴직 때 이익에 <b>낮은 세금</b><br>(40% · 연수 공제 뒤 연수로 나눠 셈)'], '퇴직 · 탈퇴 때']];
+    h += '<div class="card"><h4>⚖ 비교 — 세금이 어디서 붙나</h4><table class="sc cmp"><tr><td class="s">넣을 때</td><td class="s">굴릴 때 · 팔 때</td><td class="s">꺼낼 때</td></tr>' +
+      CMP.map(function (q) { return '<tr><td colspan="3" class="rh"><b>' + q[0] + '</b> <span class="s">' + q[1] + ' · ' + q[3] + '</span></td></tr><tr>' + q[2].map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>' +
+      '<div class="s">공제회와 연금저축은 둘 중 하나가 아님 — 공제회는 세액공제가 없고, 연금저축은 공제회 이율이 없음 · 같이 쓰는 것 · 출처 소득세법 §59의3 · §63 · §104 · §118의7 · §129 · 미국 배당 15% 는 조세조약 세율(원문 미대조) · <b>상품 권유 아님 — 판단은 본인</b></div></div>';
+    /* 숫자로 */
+    h += '<div class="card"><h4>🔢 숫자로 — 월 50만(한 해 600) × ' + N + '년 · 가정 ' + pct(r) + '</h4>' +
+      '<div class="big"><div><span>쌓인 돈</span><b>' + man(F) + '</b></div><div><span>돌려받는 공제 합</span><b class="ok">+' + man(back) + '</b></div><div><span>일반 계좌보다 더 남음</span><b class="ok">+' + man(pen - gen) + '</b></div></div>' +
+      bar2('연금저축', pen, Math.max(pen, gen)) + bar2('일반 계좌', gen, Math.max(pen, gen), 'b2') +
+      '<div class="nt">받을 때: 한 해 <b>1,500만 이하</b>로 나눠 받으면 3.3~5.5%로 끝 — 이 돈이면 <b>' + yr15 + '년 넘게</b> 나눠 받기(20년이면 한 해 어림 ' + man(F / 20) + ' · ' + (F / 20 > 1500 ? '<span class="no">1,500만 넘어 16.5% 분리과세 또는 종합과세</span>' : '<span class="ok">1,500만 안</span>') + ')</div><div class="nt">예: 모은 돈이 <b>5억</b>이면 20년에 나눠 한 해 2,500만 → 1,500만을 넘음 · 저율(3.3~5.5%)로 끝내려면 <b>34년 이상</b> 나누거나 일부만 연금으로</div>' +
+      '<div class="s">' + (R.ny != null && R.ny >= 1 ? '지금 나이부터 ' + R.st + '세까지' : '생년월일을 넣으면 내 나이로 다시 셈(지금은 25년)') + ' · 수익률은 가정(실제 아님) · 낼 세금 안에서만 공제 · 연금 세금은 5.5% 한 세율로 어림 · 1,500만은 공제받은 돈 + 수익만 셈</div></div>';
+    /* 소득별 */
+    var M = [[5, 60], [25, 300], [50, 600], [75, 900]];
+    h += '<div class="card"><h4>💰 한 달에 얼마 넣으면 — 올해 돌려받는 돈</h4><table class="sc"><tr><td class="s">한 달</td><td class="r s">총급여 5,500만 이하<br>(16.5%)</td><td class="r s">그 위<br>(13.2%)</td></tr>' +
+      M.map(function (q) { return '<tr><td><b>' + q[0] + '만</b> <span class="s">한 해 ' + q[1] + '</span></td><td class="r"><b>' + man(q[1] * 0.165) + '</b></td><td class="r">' + man(q[1] * 0.132) + '</td></tr>'; }).join('') + '</table>' +
+      '<div class="s">월 75만(한 해 900)이 공제 끝 — 연금저축 600 + IRP 300 · 낼 세금(결정세액)만큼만 돌려받음 · 종합소득이 있으면 4,500만 기준</div></div>';
+    /* 왜 */
+    h += '<div class="card tip"><h4>✅ 해야 하는 이유 셋</h4><div class="nt">① 넣자마자 <b>' + (R.rate * 1.1).toFixed(1) + '%</b> — 수익률과 상관없이 확정</div><div class="nt">② 굴리는 동안 세금이 없어 복리가 그대로 붙음 — 일반 계좌는 이익마다 15.4%</div><div class="nt">③ 세금을 <b>소득이 낮은 노후(3.3~5.5%)</b>로 미룸</div>' +
+      '<div class="nt"><span class="no">⚠</span> 55세 전에 빼면 공제받은 돈 · 이익에 16.5% · IRP 는 사유가 있어야 뺌 — 곧 쓸 돈은 ISA · 일반 계좌 쪽</div><button class="pbr" data-go="1">내 숫자로 자세히 보기 →</button></div>';
+    return h; }
+
   function card(t, body) { return body ? '<div class="card">' + (t ? '<h4>' + t + '</h4>' : '') + body + '</div>' : ''; }
   function out() {
     var R = calc(V), el = $('m2dPenOut'); if (!el) return; var ag = $('m2dPenAge'); if (ag) { var bd = bday(V.birth); ag.textContent = bd ? '만 ' + ageAt(V.birth) + '세 · ' + bd[0] + '.' + ('0' + bd[1]).slice(-2) + '.' + ('0' + bd[2]).slice(-2) : String(V.birth || '').replace(/\D/g, '') ? '날짜 확인' : '숫자 8자리'; }
@@ -395,7 +429,7 @@
     o5 += '<div class="card tip"><div class="s">규칙 기준일 ' + BASE + ' · 출처 소득세법 §14·§59의3·§64의4·§129·§137 · 같은 법 시행령 §20의2·§40의2·§40의3·§118의3 · 조세특례제한법 §91의18 · 근로자퇴직급여 보장법 시행령 §2·§17·§18 · 시행규칙 §10 · 국민연금법 §61 · 공무원연금법 §43 (국가법령정보센터 원문). 노후 금액은 <b>가정 수익률로 쌓은 어림이고 세전</b>입니다. 사적연금이 건강보험료에 잡히는지는 미확인. <b>어느 상품에 넣으라는 권유가 아니라 넣는 금액에 따라 세금이 어떻게 달라지는지의 계산입니다 — 판단은 본인.</b> 넣은 값은 이 기기에만 남습니다.</div></div>';
     var alc = $('m2dPenAl'); if (alc) alc.innerHTML = alHtml(R);
     var sl = el.querySelector('[data-k="aT"]'), slm = el.querySelector('[data-man="aT"]'); if (sl && document.activeElement !== sl) sl.value = aTv(); if (slm) slm.textContent = '= ' + man(aTv());
-    [[1, gg], [2, h], [3, trioHtml(R)], [4, o4], [5, o5]].forEach(function (q) { var d = el.querySelector('[data-o="' + q[0] + '"]'); if (d) d.innerHTML = q[1]; }); }
+    [[0, glanceHtml(R)], [2, gg], [3, h], [4, trioHtml(R)], [5, o4], [6, o5]].forEach(function (q) { var d = el.querySelector('[data-o="' + q[0] + '"]'); if (d) d.innerHTML = q[1]; }); }
 
   function go(i) { var el = $('m2dPen'); pg = Math.max(0, Math.min(PG.length - 1, i)); el.querySelectorAll('.pg').forEach(function (d) { d.classList.toggle('on', +d.getAttribute('data-pg') === pg); });
     el.querySelectorAll('.steps button').forEach(function (b) { if (+b.getAttribute('data-go') === pg) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });

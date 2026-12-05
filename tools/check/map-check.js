@@ -361,6 +361,8 @@
         var r1 = !G8.over('2027-03-31', e1), r2 = G8.over('2027-03-31', e2), r3 = G8.over('') && G8.over('x'); localStorage.setItem('tg_map2d_gate', 'g'); window.TG_FAM = false; G8.apply('2020-01-01'); var shut = D8.classList.contains('gated'); G8.apply('2099-01-01'); var open8 = !D8.classList.contains('gated');
         window.TG_FAM = true; G8.apply('2020-01-01'); var famOk = !D8.classList.contains('gated'); window.TG_FAM = false; localStorage.setItem('tg_map2d_gate', '1'); G8.apply('2020-01-01'); var oldOk = !D8.classList.contains('gated'); localStorage.setItem('tg_map2d_gate', g0); window.TG_FAM = f0; D8.classList.remove('gated');
         ck('⏳ 일반 사용 기한(v2.368.0) — 기한 날 밤 12시(한국)까지 · 지나면 일반 코드 기기만 다시 묻고 · 연장하면 열림 · 이어 쓰는 기기와 다른 코드 기기는 그대로', r1 && r2 && r3 && shut && open8 && famOk && oldOk, [r1, r2, r3, shut, open8, famOk, oldOk].join()); } catch (e) { ck('일반 사용 기한 검사', false, e.message); }
+      try { var mS = window.TGMap2D, sn = mS.sensT(), o10 = mS.on.sens; mS.on.sens = true; mS.hf(); mS.hf({}); mS.on.sens = o10; mS.hf({});
+        ck('📡 센서·감응 신호 층(v2.371.0) — 현시도 참고란 앞막힘 검지기·감응 교차로를 모음(앞막힘 80곳 이상 · 감응 10곳 이상) · 켜고 그려도 오류 없음', !!sn && sn.ap >= 80 && sn.act >= 10 && sn.n >= sn.ap, JSON.stringify(sn)); } catch (e) { ck('센서 신호 층 검사', false, e.message); }
       var er = window.__ERR || []; ck('화면 오류 0', er.length === 0, er.slice(0, 3).join(' | '));
       setTimeout(send, 80); }); }, function (e) { ck('길 자료(nav) 읽기', false, String(e)); send(); }); }, 3500);
     }

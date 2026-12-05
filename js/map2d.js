@@ -1952,12 +1952,24 @@
   var TGRD, TGRDP = null;
   function tgrdGet() { if (TGRDP) return TGRDP; TGRDP = fetch('data/tgis-road-seocho.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { if (j.schema !== 'tg-tgis-road/1') throw new Error('schema ' + j.schema); var box = [1e12, 1e12, -1e12, -1e12], pa = function (a, close) { var P9 = new Path2D(); for (var i = 0; i < a.length; i += 2) { var q = P(a[i], a[i + 1]); if (i) P9.lineTo(q[0], q[1]); else P9.moveTo(q[0], q[1]); box[0] = Math.min(box[0], q[0]); box[1] = Math.min(box[1], q[1]); box[2] = Math.max(box[2], q[0]); box[3] = Math.max(box[3], q[1]); } if (close) P9.closePath(); return P9; }; j.road = new Path2D(); j.mid = new Path2D(); j.lane = new Path2D(); j.cw = []; (j.lanes || []).forEach(function (l) { var p9 = pa(l[1]); j.road.addPath(p9); (l[0] === '001' ? j.mid : j.lane).addPath(p9); }); (j.cross || []).forEach(function (c) { j.cw.push(pa(c, 1)); }); j.box = box; TGRD = j; draw(); }).catch(function () { TGRD = null; }); return TGRDP; }
   function drawTgisRoad(dark) { if (view.s < 0.05) return; if (TGRD === undefined) { tgrdGet(); return; } if (!TGRD) return; var s = view.s; worldT(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = dark ? '#334155' : '#c3c9d2'; ctx.lineWidth = Math.max(5 / s, 8.4); ctx.stroke(TGRD.road); ctx.strokeStyle = dark ? '#1f2937' : '#ffffff'; ctx.lineWidth = Math.max(3.6 / s, 7); ctx.stroke(TGRD.road); if (s > 0.6) { ctx.lineWidth = Math.max(1 / s, 0.25); ctx.strokeStyle = dark ? '#64748b' : '#9ca3af'; ctx.stroke(TGRD.lane); ctx.strokeStyle = dark ? '#a16207' : '#d9a406'; ctx.stroke(TGRD.mid); } if (s > 0.3) { ctx.fillStyle = dark ? '#475569' : '#e5e7eb'; ctx.strokeStyle = dark ? '#cbd5e1' : '#6b7280'; ctx.lineWidth = Math.max(0.8 / s, 0.2); TGRD.cw.forEach(function (c) { ctx.fill(c); ctx.stroke(c); }); } screenT(); }
-  /* 🛣 v2.369.0 서초 도로 모양(차선·횡단보도·노면 화살표) — 서울시 교통안전시설물 공개 자료(data/tgis-lane/ · tools/signal/tgis-lane-bake.py) · 크게 확대했을 때만 500m 칸 단위로 받는다 */
+  /* 🛣 v2.369.0·v2.370.0 서초 도로 모양(차선·횡단보도·노면 화살표·안전지대·주정차금지선·유도선) — 서울시 교통안전시설물 공개 자료(data/tgis-lane/ · tools/signal/tgis-lane-bake.py) · 크게 확대했을 때만 500m 칸 단위로 받는다 */
   var TGL, TGLP = null, TGLC = {}, TGLQ = {}, TGLN = [], TGL_Z = 0.8, TGL_AZ = 1.25, TGL_KEEP = PHONE ? 12 : 24;
   function tglIdx() { if (TGLP) return TGLP; TGLP = fetch('data/tgis-lane/index.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { if (j.schema !== 'tg-tgis-lane/1') throw new Error('schema ' + j.schema); TGL = j; draw(); }).catch(function () { TGL = null; TGLP = null; }); TGL = null; return TGLP; }
+  function tglPts(a, o) { var out = [], x = 0, z = 0; for (var i = 0; i < a.length; i += 2) { x += a[i]; z += a[i + 1]; out.push([o[0] + x / 10, o[1] + z / 10]); } return out; }
+  /* 횡단보도 = 긴 변 방향(건너는 방향)으로 굵은 점선을 그으면 줄무늬가 된다 — [시작, 끝, 폭] */
+  function tglBar(P) {
+    if (P.length < 3) return null; var best = 0, u = [1, 0];
+    for (var i = 0; i < P.length; i++) { var a = P[i], b = P[(i + 1) % P.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d > best) { best = d; u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; } }
+    var cx = 0, cz = 0; P.forEach(function (q) { cx += q[0] / P.length; cz += q[1] / P.length; });
+    var l0 = 0, l1 = 0, w0 = 0, w1 = 0; P.forEach(function (q) { var l = (q[0] - cx) * u[0] + (q[1] - cz) * u[1], w = -(q[0] - cx) * u[1] + (q[1] - cz) * u[0]; l0 = Math.min(l0, l); l1 = Math.max(l1, l); w0 = Math.min(w0, w); w1 = Math.max(w1, w); });
+    var W = w1 - w0, mid = (w0 + w1) / 2; if (!(l1 - l0 > 1) || !(W > 0.8) || W > 14) return null;
+    return [[cx + u[0] * l0 - u[1] * mid, cz + u[1] * l0 + u[0] * mid], [cx + u[0] * l1 - u[1] * mid, cz + u[1] * l1 + u[0] * mid], W];
+  }
   function tglBuild(j) {
     var o = j.o, k = j.k || {}, out = { P: {}, a: [] }, line = function (arr, close) { var P9 = new Path2D(), x = 0, z = 0; for (var i = 0; i < arr.length; i += 2) { x += arr[i]; z += arr[i + 1]; var wx = o[0] + x / 10, wz = o[1] + z / 10; if (i) P9.lineTo(wx, wz); else P9.moveTo(wx, wz); } if (close) P9.closePath(); return P9; };
-    ['m', 'v', 'l', 'e', 's', 'b', 'n', 'c'].forEach(function (t) { if (!k[t]) return; var A = new Path2D(); k[t].forEach(function (a) { A.addPath(line(a, t === 'c')); }); out.P[t] = A; });
+    ['m', 'v', 'l', 'e', 's', 'b', 'n', 'p', 'q', 'g', 'x', 'c', 'z', 'w'].forEach(function (t) { if (!k[t]) return; var A = new Path2D(); k[t].forEach(function (a) { A.addPath(line(a, t === 'c' || t === 'z' || t === 'w')); }); out.P[t] = A; });
+    out.cw = (k.c || []).map(function (a) { return tglBar(tglPts(a, o)); }).filter(Boolean);
+    out.zl = []; ['z', 'w'].forEach(function (t) { (k[t] || []).forEach(function (a) { var P = tglPts(a, o), B = [1e12, 1e12, -1e12, -1e12], A = new Path2D(); P.forEach(function (q, i) { if (i) A.lineTo(q[0], q[1]); else A.moveTo(q[0], q[1]); B[0] = Math.min(B[0], q[0]); B[1] = Math.min(B[1], q[1]); B[2] = Math.max(B[2], q[0]); B[3] = Math.max(B[3], q[1]); }); A.closePath(); out.zl.push([t, A, B]); }); });
     (k.a || []).forEach(function (a) { out.a.push([o[0] + a[0] / 10, o[1] + a[1] / 10, a[2], a[3]]); });
     return out;
   }
@@ -2001,8 +2013,12 @@
     ctx.setLineDash([2, 2]); each('v', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([]);
     ctx.strokeStyle = dark ? '#60a5fa' : '#1d4ed8'; ctx.lineWidth = w(0.22, 1.1); each('b', function (P9) { ctx.stroke(P9); });
     ctx.strokeStyle = dark ? '#f8fafc' : '#ffffff'; ctx.lineWidth = w(0.45, 1.4); ctx.lineCap = 'butt'; each('s', function (P9) { ctx.stroke(P9); }); ctx.lineCap = 'round';
-    ctx.fillStyle = dark ? 'rgba(226,232,240,.45)' : 'rgba(255,255,255,.82)'; each('c', function (P9) { ctx.fill(P9); });
-    ctx.strokeStyle = dark ? '#94a3b8' : '#64748b'; ctx.lineWidth = w(0.12, 0.6); ctx.setLineDash([0.55, 0.55]); each('c', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([]);
+    if (s >= 1.2) { ctx.strokeStyle = dark ? '#fbbf24' : '#eab308'; ctx.lineWidth = w(0.15, 0.8); each('q', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([1.6, 1.2]); each('p', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([]); }
+    ctx.strokeStyle = dark ? '#f472b6' : '#db2777'; ctx.lineWidth = w(0.18, 0.8); ctx.setLineDash([2, 1.5]); each('g', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([]);
+    ctx.strokeStyle = dark ? '#fbbf24' : '#eab308'; ctx.lineWidth = w(0.15, 0.8); each('x', function (P9) { ctx.stroke(P9); });
+    have.forEach(function (C) { C.zl.forEach(function (Z) { var col = Z[0] === 'z' ? (dark ? '#fbbf24' : '#eab308') : (dark ? '#e2e8f0' : '#ffffff'), B = Z[2]; ctx.save(); ctx.clip(Z[1]); ctx.strokeStyle = col; ctx.lineWidth = w(0.3, 1); ctx.beginPath(); var span = (B[2] - B[0]) + (B[3] - B[1]); for (var t = 0; t <= span; t += 1.6) { ctx.moveTo(B[0] + t, B[1]); ctx.lineTo(B[0] + t - (B[3] - B[1]), B[3]); } ctx.stroke(); ctx.restore(); ctx.strokeStyle = col; ctx.lineWidth = w(0.18, 0.9); ctx.stroke(Z[1]); }); });
+    ctx.fillStyle = dark ? '#333c4d' : '#a7afbb'; each('c', function (P9) { ctx.fill(P9); });
+    ctx.lineCap = 'butt'; ctx.strokeStyle = dark ? 'rgba(226,232,240,.8)' : '#ffffff'; ctx.setLineDash([0.5, 0.5]); have.forEach(function (C) { C.cw.forEach(function (c) { ctx.lineWidth = c[2]; ctx.beginPath(); ctx.moveTo(c[0][0], c[0][1]); ctx.lineTo(c[1][0], c[1][1]); ctx.stroke(); }); }); ctx.setLineDash([]); ctx.lineCap = 'round';
     screenT();
     if (s >= TGL_AZ) {
       var W = cv.clientWidth, H = cv.clientHeight, wa = M(-20, -20), wb = M(W + 20, H + 20), n9 = 0;
@@ -2010,7 +2026,7 @@
       have.forEach(function (C) { C.a.forEach(function (a) { if (a[0] < wa[0] || a[0] > wb[0] || a[1] < wa[1] || a[1] > wb[1] || n9 > (PHONE ? 220 : 500)) return; n9++; tglArrow(a, s); }); });
     }
     var yr = String((TGL.newest || {}).lane || '').slice(0, 4);
-    tglCred('🛣 차선·화살표: 서울시 교통안전시설물(서초' + (yr ? ' · 차선 ' + yr + '년까지' : '') + ')');
+    tglCred('🛣 차선·안전지대: 서울시 교통안전시설물(서초' + (yr ? ' · 차선 ' + yr + '년까지' : '') + ')');
   }
   function drawBaseLabels(dark) {
     if (!OSM) return; var boxes = LOCC, seen = {}, W = cv.clientWidth,   /* v2.276.0 바탕 강·지명도 같은 자리 장부 — 자료·시군구 이름표를 피한다 */

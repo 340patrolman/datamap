@@ -29,7 +29,7 @@ LON0, LAT0, KX, KY = 127.01, 37.49, 88800.0, 111000.0
 CELL = 500.0
 tr = Transformer.from_crs('EPSG:5186', 'EPSG:4326', always_xy=True)
 # 차선 종류 → 지도 갈래
-LANE = {'001': 'm', '002': 'v', '003': 'l', '004': 's', '005': 'b', '006': 'l', '007': 'e', '008': 'n', '017': 'b'}
+LANE = {'001': 'm', '002': 'v', '003': 'l', '004': 's', '005': 'b', '006': 'l', '007': 'e', '008': 'n', '009': 'p', '010': 'q', '012': 'g', '014': 'x', '017': 'b'}
 ARROW = {'005': 'L', '006': 'R', '007': 'S', '008': 'SL', '009': 'SR', '010': 'U', '011': 'LU'}
 
 
@@ -99,7 +99,7 @@ def on_new(P):
 
 def main():
     cells = collections.defaultdict(lambda: collections.defaultdict(list))
-    n = collections.Counter(); newest = {'lane': '', 'cross': '', 'arrow': ''}
+    n = collections.Counter(); newest = {'lane': '', 'cross': '', 'arrow': '', 'zone': ''}
     def stamp(k, d):
         for y in (str(d.get('ESB_YMD') or '')[:8], str(d.get('CAE_YMD') or '')[:8]):
             if y.isdigit() and '19000000' < y <= datetime.date.today().strftime('%Y%m%d') and y > newest[k]: newest[k] = y
@@ -122,6 +122,15 @@ def main():
         if len(P) < 3: continue
         c = cell_of(sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P))
         cells[c]['c'].append(enc(P, c[0] * CELL, c[1] * CELL)); n['c'] += 1
+    for d, s in read(os.path.join('A005', 'A005_A')):
+        k = {'001': 'z', '002': 'w'}.get(str(d.get('A005_KND_C')))
+        if not k or not s.points: continue
+        stamp('zone', d)
+        parts = list(s.parts) + [len(s.points)]
+        P = simplify(world(s.points[parts[0]:parts[1]]), 0.3)
+        if len(P) < 3: continue
+        c = cell_of(sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P))
+        cells[c][k].append(enc(P, c[0] * CELL, c[1] * CELL)); n[k] += 1
     for d, s in read(os.path.join('A055', 'A055_P')):
         k = ARROW.get(str(d.get('A055_KND_C')))
         if not k or not s.points: continue
@@ -139,9 +148,9 @@ def main():
         open(os.path.join(OUT, name + '.json'), 'w', encoding='utf-8', newline='\n').write(s)
         idx[name] = len(s)
     meta = {'schema': 'tg-tgis-lane/1', 'made': datetime.date.today().isoformat(), 'cell': CELL, 'unit': 0.1,
-            'fields': {'cells': '칸 이름 → 파일 크기', '칸 파일 o': '칸 원점(지도 세계좌표 m)', '칸 파일 k': 'm 중앙선 · v 가변 · l 차선 · e 길가장자리 · s 정지선 · b 버스전용 · n 진로변경제한 = 선 [dx,dz,…](0.1m 차이값) · c 횡단보도 테두리 · a 화살표 [x,z,방향각(동 0°·반시계),S/L/R/SL/SR/U/LU]'},
+            'fields': {'cells': '칸 이름 → 파일 크기', '칸 파일 o': '칸 원점(지도 세계좌표 m)', '칸 파일 k': 'm 중앙선 · v 가변 · l 차선 · e 길가장자리 · s 정지선 · b 버스전용 · n 진로변경제한 = 선 [dx,dz,…](0.1m 차이값) · p 주차금지선 · q 주정차금지선 · g 주행유도선 · x 정차금지지대 선 · c 횡단보도 테두리 · z 노란 안전지대 · w 흰 안전지대 테두리 · a 화살표 [x,z,방향각(동 0°·반시계),S/L/R/SL/SR/U/LU]'},
             'note': '크게 확대했을 때만 칸 단위로 받아 그린다. 공개 자료의 기록 시점은 newest 칸 — 그 뒤 바뀐 길은 다를 수 있다. 새 도로(tgis-road-seocho)와 겹치는 선은 뺐다.',
-            'source': '서울특별시 교통안전시설물(서울 열린데이터광장 · 차선 OA-15537 · 횡단보도 OA-15554 · 방향표시 OA-15536) · 서초구',
+            'source': '서울특별시 교통안전시설물(서울 열린데이터광장 · 차선 OA-15537 · 횡단보도 OA-15554 · 방향표시 OA-15536 · 안전지대 OA-15533 공공누리 1유형) · 서초구',
             'newest': newest, 'counts': dict(n), 'cells': idx}
     open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8', newline='\n').write(json.dumps(meta, ensure_ascii=False, separators=(',', ':')))
     print('cells', len(idx), 'bytes', sum(idx.values()), 'max', max(idx.values()), dict(n), 'newest', newest)

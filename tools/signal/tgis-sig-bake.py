@@ -325,6 +325,10 @@ _K1205 = {7442: _fa('참고란 「서측 연등지점 항시점멸(2017.06) · m
     9092: {'wins': [], 'all': 1, 'read': 1, 'q': 1, 'txt': '참고란 「연등 C 전일 보행자작동 신호기(2025.07 현재 점멸운영 중)」 — 이 자리가 C 인지 확인 안 됨'}}
 assert not set(_K1205) & set(SITEKID)
 SITEKID.update(_K1205)
+# 2026-12-05 동작 연등 검수에서 찾은 빠진 점멸(원본 확인)
+assert 1660 not in SITEPAR and not {1659, 6375} & set(SITEKID)
+SITEPAR[1660] = _fw('0000', '0500', _ALL + _RED, 1)
+SITEKID.update({1659: _fw('0000', '0500', _ALL + _RED, 1), 6375: _fw('0000', '0500', '참고란 「연등지점 시간제 점멸 운영(00:00~05:00)」(「메인 및」은 취소선)' + _RED, 1)})
 # 옛 현시도만 있는 연등 — 같은 시설의 새 현시도가 부모 번호로 있어 옛 계획을 싣지 않고 딸린 신호로 둔다(6557 2013년 판 「전일제 적색 점멸」 ← 6558 2023년 판 「전일제 녹색 · 보행자 작동」 · 원본 확인 2026-12-05)
 OLDKID = {6557}
 # 최신 현시도 참고란 「제어기 철거」 — 신호가 아니므로 지도에 싣지 않는다(원본 확인)
@@ -611,7 +615,7 @@ def main():
         A9 = g.get('alt')
         if A9:
             if not x.get('alt') and A9.get('win'):
-                x['alt'] = {'name': A9['name'], 'win': A9['win'], 'pat': {n: {'c': q['c'], 'off': q['off'], 'a': q['a'], 'b': q['b']} for n, q in x['pat'].items()}, 'why': '현시도 그림의 「시차」 방향 — 현시값은 일반과 같고 그 시간대에는 방향이 다르다'}; x.pop('sicha', None)
+                x['alt'] = {'name': A9['name'], 'win': A9['win'], 'pat': {n: {'c': q['c'], 'off': q['off'], 'a': q['a'], 'b': q['b']} for n, q in x['pat'].items()}, 'why': A9.get('why') or '현시도 그림의 「시차」 방향 — 현시값은 일반과 같고 그 시간대에는 방향이 다르다'}; x.pop('sicha', None)
             if x.get('alt'):
                 ca9 = [bool(A9['g'][0][k] or A9['g'][1][k]) for k in range(len(A9['g'][0]))]
                 for j9, (k, _) in sorted(enumerate(A9.get('cut') or []), reverse=True): e9 = k + j9; ca9[e9:e9 + 2] = [ca9[e9] or ca9[e9 + 1]]

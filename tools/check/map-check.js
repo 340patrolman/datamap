@@ -408,6 +408,13 @@
         var b1 = rw({ birth: '1990-01-01', marry: 'newly', baby: 1, inc: 16000, inc2: 3000, region: 'local', price: 50000, area: 84, own: 'none' }, 'baby'), g1 = rw({ birth: '1990-01-01', inc: 6000, region: 'local', price: 70000, area: 84, own: 'none' }, 'bogum'), e1 = bk({ birth: '1990-01-01', inc: '', region: 'seoul', price: 50000 });
         var lg = [Math.round(l1.amt), Math.round(l2.amt), Math.round(l3.amt), l4.ok, d1.ok, Math.round(d2.amt), b1.ok, String(g1.ok), e1.ok].join(' ');
         ck('🏦 융자 모의계산(v2.393.0) — 부동산 옆 단추 · 서울 10억 소득 7천 → DSR 3.51억 · 지방 4억 생애최초 → LTV 80% 3.2억 · 서울 30억 → 상한 2억 · 경기 규제 다주택 안 됨 · 30세 미만 단독세대주 디딤돌 안 됨 · 디딤돌 일반 한도 2억 · 신생아 맞벌이 한 사람 1.3억 넘으면 안 됨 · 보금자리 시가 6억 넘음은 확인 필요(미확인 조건) · 소득 빈칸은 0', !!qb && lg === '35072 32000 20000 false false 20000 false null false', (qb ? '단추 있음 ' : '단추 없음 ') + lg); } catch (e) { ck('융자 모의계산 검사', false, e.message); }
+      try { var LS = function (o) { return window.TGLoan.calc(o, new Date(2026, 11, 5)).sale; }, sb = { birth: '1980-01-01', inc: 7000, region: 'seoul', price: 100000, own: 'none', first: 0, rate: 4, term: 30, mode: 'sale', cPct: 10, mPct: 60, jIn: 'post', months: 30 };
+        var s1 = LS(sb), s2 = LS(Object.assign({}, sb, { gcnt: 1 })), s3 = LS(Object.assign({}, sb, { marry: 'newly', inc: 9000, hh: '3' })), s4 = LS(Object.assign({}, sb, { own: 'multi' })), s5 = LS(Object.assign({}, sb, { region: 'local', price: 40000 }));
+        var sg = [Math.round(s1.J), Math.round(s1.cash), s2.J, s3.elig[0].ok, s4.J, Math.round(s5.J), s1.r1.length].join(' ');
+        ck('🏗 융자 분양 모드(v2.394.0) — 서울 분양가 10억 무주택 → 중도금 LTV 40% 4억 · 내 돈 합계 6.69억(계약 1억 + 중도 2억 + 입주 3.69억 · 후불 이자 어림 포함) · 규제지역 보증 1건 넘으면 중도금 0 · 신혼 월 750만 → 우선공급 · 수도권 다주택 중도금 0 · 지방 4억 → 중도금 2.4억(몫 60%) · 1순위 맞음', sg === '40000 66928 0 true 0 24000 0', sg); } catch (e) { ck('융자 분양 모드 검사', false, e.message); }
+      try { var s6 = LS(Object.assign({}, sb, { gcnt: 1, pub: '2025-09-01' })), s7 = LS(Object.assign({}, sb, { cPct: '', mPct: '', months: '' })), s8 = LS(Object.assign({}, sb, { region: 'metro', price: 200000, mode: 'buy' }));
+        var sg2 = [s6.J, s6.jwhy.length, s6.jq.length, s7.cp, s7.mp, s7.J, Math.round(s7.it)].join(' ');
+        ck('🏗 융자 분양 검수 반영 — 서울 2025-09-01 공고 · 보증 1건 → 막지 않고 ⚠(강남3·용산이면 1건) · 계약금·중도금·개월 빈칸 = 10·60·30', sg2 === '40000 0 1 10 60 40000 2000', sg2); } catch (e) { ck('융자 분양 검수 반영', false, e.message); }
       var er = window.__ERR || []; ck('화면 오류 0', er.length === 0, er.slice(0, 3).join(' | '));
       setTimeout(send, 80); }); }, function (e) { ck('길 자료(nav) 읽기', false, String(e)); send(); }); }, 3500);
     }

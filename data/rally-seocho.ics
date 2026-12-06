@@ -6,179 +6,14 @@ METHOD:PUBLISH
 X-WR-CALNAME:서초·방배 주요집회(경찰청 공개)
 X-WR-TIMEZONE:Asia/Seoul
 X-WR-CALDESC:서울경찰청 「오늘의 주요집회」 게시판 글 중
-  관할서에 서초·방배가 든 것 · 받은 날 2026-11-10 · 주요
+  관할서에 서초·방배가 든 것 · 받은 날 2026-12-06 · 주요
   집회만(모든 집회 아님) · 인원은 신고값 · 바뀌거나 
  안 열릴 수 있음
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:rally-2026-10-16-3bf1a2df2f@340patrolman.datamap
-DTSTAMP:20261110T090210Z
-DTSTART:20261016T013000Z
-DTEND:20261016T040000Z
-SUMMARY:집회 정곡빌딩 남관 앞 1개 차로(300명)
-LOCATION:정곡빌딩 남관 앞 1개 차로 <서초동>
-DESCRIPTION:장소(원문): 정곡빌딩 남관 앞 1개 차로 <서초동>
- \n신고 인원: 300명\n관할(원문): 서초\n시각(원문): 10:30~13:
- 00\n출처: 서울경찰청 「오늘의 주요집회」 www.smpa.go.kr/us
- er/nd54882.do\n주요 집회만 · 신고값 · 바뀌거나 안 열릴 
- 수 있음
-TRANSP:TRANSPARENT
-GEO:37.493895;127.011022
-END:VEVENT
-BEGIN:VEVENT
-UID:rally-2026-10-17-96caeeeec7@340patrolman.datamap
-DTSTAMP:20261110T090210Z
-DTSTART:20261017T050000Z
-DTEND:20261017T080000Z
-SUMMARY:집회 행진 파고다타워 -> 교대역 7出(1\,000명)
-LOCATION:파고다타워 -> 교대역 7出 <강남대로 등>
-DESCRIPTION:장소(원문): 파고다타워 -> 교대역 7出 <강남대로
-  등>\n신고 인원: 1\,000명\n관할(원문): 강남\, 서초\n시각(
- 원문): 14:00~17:00\n행진(장소 글에 「->」)\n출처: 서울경찰
- 청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n주요 
- 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
-TRANSP:TRANSPARENT
-GEO:37.499813;127.026240
-END:VEVENT
-BEGIN:VEVENT
-UID:rally-2026-10-19-d1ac6a71e1@340patrolman.datamap
-DTSTAMP:20261110T090210Z
-DTSTART:20261019T050000Z
-DTEND:20261019T063000Z
-SUMMARY:집회 행진 더베이스 서초빌딩 앞 -> 신논현역 5出(10
- 0명)
-LOCATION:더베이스 서초빌딩 앞 -> 신논현역 5出 <서초대로 
- 등>
-DESCRIPTION:장소(원문): 더베이스 서초빌딩 앞 -> 신논현역 5
- 出 <서초대로 등>\n신고 인원: 100명\n관할(원문): 강남\, 
- 서초\n시각(원문): 14:00~15:30\n행진(장소 글에 「->」)\n출
- 처: 서울경찰청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54
- 882.do\n주요 집회만 · 신고값 · 바뀌거나 안 열릴 수 있
- 음
-TRANSP:TRANSPARENT
-END:VEVENT
-BEGIN:VEVENT
-UID:rally-2026-10-20-cda1d4be42@340patrolman.datamap
-DTSTAMP:20261110T090210Z
-DTSTART:20261020T064000Z
-DTEND:20261020T080000Z
-SUMMARY:집회 행진 교대역 5出 -> 신논현역 5出(100명)
-LOCATION:교대역 5出 -> 신논현역 5出 <서초대로 등>
-DESCRIPTION:장소(원문): 교대역 5出 -> 신논현역 5出 <서초대
- 로 등>\n신고 인원: 100명\n관할(원문): 강남\, 서초\n시각(
- 원문): 15:40~17:00\n행진(장소 글에 「->」)\n출처: 서울경찰
- 청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n주요 
- 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
-TRANSP:TRANSPARENT
-GEO:37.493705;127.014356
-END:VEVENT
-BEGIN:VEVENT
-UID:rally-2026-10-26-7bbb6e35bc@340patrolman.datamap
-DTSTAMP:20261110T090210Z
-DTSTART:20261026T050000Z
-DTEND:20261026T063000Z
-SUMMARY:집회 더베이스 서초빌딩 앞(100명)
-LOCATION:더베이스 서초빌딩 앞 <서초대로 등>
-DESCRIPTION:장소(원문): 더베이스 서초빌딩 앞 <서초대로 등
- >\n신고 인원: 100명\n관할(원문): 서초\n시각(원문): 14:00~15
- :30\n출처: 서울경찰청 「오늘의 주요집회」 www.smpa.go.kr/u
- ser/nd54882.do\n주요 집회만 · 신고값 · 바뀌거나 안 열릴 
- 수 있음
-TRANSP:TRANSPARENT
-END:VEVENT
-BEGIN:VEVENT
-UID:rally-2026-10-30-78714b2f82@340patrolman.datamap
-DTSTAMP:20261110T090210Z
-DTSTART:20261030T063000Z
-DTEND:20261030T080000Z
-SUMMARY:집회 행진 교대역 5出 -> 신논현역 5出(1명)
-LOCATION:교대역 5出 -> 신논현역 5出
-DESCRIPTION:장소(원문): 교대역 5出 -> 신논현역 5出\n신고 인
- 원: 1명\n관할(원문): 강남\, 서초\n시각(원문): 15:30~17:00\n
- 행진(장소 글에 「->」)\n출처: 서울경찰청 「오늘의 주
- 요집회」 www.smpa.go.kr/user/nd54882.do\n주요 집회만 · 신고값
-  · 바뀌거나 안 열릴 수 있음
-TRANSP:TRANSPARENT
-GEO:37.493705;127.014356
-END:VEVENT
-BEGIN:VEVENT
-UID:rally-2026-10-31-99c364ade2@340patrolman.datamap
-DTSTAMP:20261110T090210Z
-DTSTART:20261031T050000Z
-DTEND:20261031T093000Z
-SUMMARY:집회 행진 서초역 8出(5\,000명)
-LOCATION:서초역 8出 <-> 신논현역 <강남대로 등>
-DESCRIPTION:장소(원문): 서초역 8出 <-> 신논현역 <강남대로 
- 등>\n신고 인원: 5\,000명\n관할(원문): 강남\, 서초\n시각(
- 원문): 14:00~18:30\n행진(장소 글에 「->」)\n출처: 서울경찰
- 청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n주요 
- 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
-TRANSP:TRANSPARENT
-GEO:37.492114;127.008038
-END:VEVENT
-BEGIN:VEVENT
-UID:rally-2026-10-31-30e62a1cc4@340patrolman.datamap
-DTSTAMP:20261110T090210Z
-DTSTART:20261031T090000Z
-DTEND:20261031T120000Z
-SUMMARY:집회 행진 서초역 8出 -> CGV강남(5\,000명)
-LOCATION:서초역 8出 -> CGV강남 <강남대로 등>
-DESCRIPTION:장소(원문): 서초역 8出 -> CGV강남 <강남대로 등>\
- n신고 인원: 5\,000명\n관할(원문): 강남\, 서초\n시각(원문)
- : 18:00~21:00\n행진(장소 글에 「->」)\n출처: 서울경찰청 「
- 오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n주요 집회만
-  · 신고값 · 바뀌거나 안 열릴 수 있음
-TRANSP:TRANSPARENT
-GEO:37.492114;127.008038
-END:VEVENT
-BEGIN:VEVENT
-UID:rally-2026-11-02-cda1d4be42@340patrolman.datamap
-DTSTAMP:20261110T090210Z
-DTSTART:20261102T064000Z
-DTEND:20261102T080000Z
-SUMMARY:집회 행진 교대역 5出 -> 신논현역 5出(100명)
-LOCATION:교대역 5出 -> 신논현역 5出 <서초대로 등>
-DESCRIPTION:장소(원문): 교대역 5出 -> 신논현역 5出 <서초대
- 로 등>\n신고 인원: 100명\n관할(원문): 강남\, 서초\n시각(
- 원문): 15:40~17:00\n행진(장소 글에 「->」)\n출처: 서울경찰
- 청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n주요 
- 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
-TRANSP:TRANSPARENT
-GEO:37.493705;127.014356
-END:VEVENT
-BEGIN:VEVENT
-UID:rally-2026-11-04-7bd9dd0c43@340patrolman.datamap
-DTSTAMP:20261110T090210Z
-DTSTART:20261104T050000Z
-DTEND:20261104T060000Z
-SUMMARY:집회 더베이스 서초빌딩 앞(100명)
-LOCATION:더베이스 서초빌딩 앞
-DESCRIPTION:장소(원문): 더베이스 서초빌딩 앞\n신고 인원: 1
- 00명\n관할(원문): 강남\, 서초\n시각(원문): 14:00~15:00\n출
- 처: 서울경찰청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54
- 882.do\n주요 집회만 · 신고값 · 바뀌거나 안 열릴 수 있
- 음
-TRANSP:TRANSPARENT
-END:VEVENT
-BEGIN:VEVENT
-UID:rally-2026-11-05-934fb302fb@340patrolman.datamap
-DTSTAMP:20261110T090210Z
-DTSTART:20261105T060000Z
-DTEND:20261105T090000Z
-SUMMARY:집회 행진 논현역 5出 -> 교대역 7出(1\,000명)
-LOCATION:논현역 5出 -> 교대역 7出 <강남대로 등>
-DESCRIPTION:장소(원문): 논현역 5出 -> 교대역 7出 <강남대로 
- 등>\n신고 인원: 1\,000명\n관할(원문): 강남\, 서초\n시각(
- 원문): 15:00~18:00\n행진(장소 글에 「->」)\n출처: 서울경찰
- 청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n주요 
- 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
-TRANSP:TRANSPARENT
-GEO:37.510572;127.021281
-END:VEVENT
-BEGIN:VEVENT
 UID:rally-2026-11-06-05a621c716@340patrolman.datamap
-DTSTAMP:20261110T090210Z
+DTSTAMP:20261206T030938Z
 DTSTART:20261106T050000Z
 DTEND:20261106T063000Z
 SUMMARY:집회 행진 더베이스 서초빌딩 앞 / 교대역 5出 -> 신
@@ -196,7 +31,7 @@ GEO:37.493705;127.014356
 END:VEVENT
 BEGIN:VEVENT
 UID:rally-2026-11-07-335aa79a9f@340patrolman.datamap
-DTSTAMP:20261110T090210Z
+DTSTAMP:20261206T030938Z
 DTSTART:20261107T034500Z
 DTEND:20261107T070000Z
 SUMMARY:집회 행진 서초역 8出(3\,000명)
@@ -211,7 +46,7 @@ GEO:37.492114;127.008038
 END:VEVENT
 BEGIN:VEVENT
 UID:rally-2026-11-09-a54a8459dc@340patrolman.datamap
-DTSTAMP:20261110T090210Z
+DTSTAMP:20261206T030938Z
 DTSTART:20261109T070500Z
 DTEND:20261109T080000Z
 SUMMARY:집회 교대역 7出 앞(1\,000명)
@@ -226,7 +61,7 @@ GEO:37.494002;127.014313
 END:VEVENT
 BEGIN:VEVENT
 UID:rally-2026-11-10-a54a8459dc@340patrolman.datamap
-DTSTAMP:20261110T090210Z
+DTSTAMP:20261206T030938Z
 DTSTART:20261110T070500Z
 DTEND:20261110T080000Z
 SUMMARY:집회 교대역 7出 앞(1\,000명)
@@ -238,5 +73,313 @@ DESCRIPTION:장소(원문): 교대역 7出 앞 <강남대로 등>\n신고
   수 있음
 TRANSP:TRANSPARENT
 GEO:37.494002;127.014313
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-11-12-5886f14f29@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261112T070000Z
+DTEND:20261112T075000Z
+SUMMARY:집회 교대역 7出 앞(1\,000명)
+LOCATION:교대역 7出 앞 <강남대로 등>
+DESCRIPTION:장소(원문): 교대역 7出 앞 <강남대로 등>\n신고 
+ 인원: 1\,000명\n관할(원문): 강남\, 서초\n시각(원문): 16:00~
+ 16:50\n출처: 서울경찰청 「오늘의 주요집회」 www.smpa.go.kr
+ /user/nd54882.do\n주요 집회만 · 신고값 · 바뀌거나 안 열릴
+  수 있음
+TRANSP:TRANSPARENT
+GEO:37.494002;127.014313
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-11-13-a54a8459dc@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261113T070500Z
+DTEND:20261113T080000Z
+SUMMARY:집회 교대역 7出 앞(1\,000명)
+LOCATION:교대역 7出 앞 <강남대로 등>
+DESCRIPTION:장소(원문): 교대역 7出 앞 <강남대로 등>\n신고 
+ 인원: 1\,000명\n관할(원문): 강남\, 서초\n시각(원문): 16:05~
+ 17:00\n출처: 서울경찰청 「오늘의 주요집회」 www.smpa.go.kr
+ /user/nd54882.do\n주요 집회만 · 신고값 · 바뀌거나 안 열릴
+  수 있음
+TRANSP:TRANSPARENT
+GEO:37.494002;127.014313
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-11-16-f352be1d28@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261116T060000Z
+DTEND:20261116T063000Z
+SUMMARY:집회 더베이스 서초빌딩 앞(30명)
+LOCATION:더베이스 서초빌딩 앞
+DESCRIPTION:장소(원문): 더베이스 서초빌딩 앞\n신고 인원: 3
+ 0명\n관할(원문): 서초\n시각(원문): 15:00~15:30\n출처: 서울
+ 경찰청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n주
+ 요 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-11-16-6e9486034a@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261116T080000Z
+DTEND:20261116T083000Z
+SUMMARY:집회 더베이스 서초빌딩 앞(50명)
+LOCATION:더베이스 서초빌딩 앞
+DESCRIPTION:장소(원문): 더베이스 서초빌딩 앞\n신고 인원: 5
+ 0명\n관할(원문): 서초\n시각(원문): 17:00~17:30\n출처: 서울
+ 경찰청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n주
+ 요 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-11-19-fac2fc40c8@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261119T060000Z
+DTEND:20261119T070000Z
+SUMMARY:집회 더베이스 서초빌딩 앞(30명)
+LOCATION:더베이스 서초빌딩 앞 <서초동>
+DESCRIPTION:장소(원문): 더베이스 서초빌딩 앞 <서초동>\n신
+ 고 인원: 30명\n관할(원문): 서초\n시각(원문): 15:00~16:00\n
+ 출처: 서울경찰청 「오늘의 주요집회」 www.smpa.go.kr/user/n
+ d54882.do\n주요 집회만 · 신고값 · 바뀌거나 안 열릴 수 
+ 있음
+TRANSP:TRANSPARENT
+GEO:37.488587;127.019160
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-11-19-15809f1c4b@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261119T063000Z
+DTEND:20261119T080000Z
+SUMMARY:집회 중앙공소청 서문 앞(5\,000명)
+LOCATION:중앙공소청 서문 앞 <서초동>
+DESCRIPTION:장소(원문): 중앙공소청 서문 앞 <서초동>\n신고 
+ 인원: 5\,000명\n관할(원문): 서초\n시각(원문): 15:30~17:00\n
+ 출처: 서울경찰청 「오늘의 주요집회」 www.smpa.go.kr/user/n
+ d54882.do\n주요 집회만 · 신고값 · 바뀌거나 안 열릴 수 
+ 있음
+TRANSP:TRANSPARENT
+GEO:37.488587;127.019160
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-11-21-0ec164d2ed@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261121T050000Z
+DTEND:20261121T073000Z
+SUMMARY:집회 정곡빌딩 북관 논현역 4出(1\,000명)
+LOCATION:정곡빌딩 북관 논현역 4出 <강남대로 등>
+DESCRIPTION:장소(원문): 정곡빌딩 북관 논현역 4出 <강남대
+ 로 등>\n신고 인원: 1\,000명\n관할(원문): 강남\, 서초\n시
+ 각(원문): 14:00~16:30\n출처: 서울경찰청 「오늘의 주요집
+ 회」 www.smpa.go.kr/user/nd54882.do\n주요 집회만 · 신고값 · 
+ 바뀌거나 안 열릴 수 있음
+TRANSP:TRANSPARENT
+GEO:37.509620;127.021802
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-11-21-f49d1f0a10@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261121T050000Z
+DTEND:20261121T073000Z
+SUMMARY:집회 파고다타워 신논현역(1\,000명)
+LOCATION:파고다타워 신논현역 <강남대로 등>
+DESCRIPTION:장소(원문): 파고다타워 신논현역 <강남대로 등>
+ \n신고 인원: 1\,000명\n관할(원문): 강남\, 서초\, 수서\n시
+ 각(원문): 14:00~16:30\n출처: 서울경찰청 「오늘의 주요집
+ 회」 www.smpa.go.kr/user/nd54882.do\n주요 집회만 · 신고값 · 
+ 바뀌거나 안 열릴 수 있음
+TRANSP:TRANSPARENT
+GEO:37.499813;127.026240
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-11-21-2259c1031a@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261121T060000Z
+DTEND:20261121T090000Z
+SUMMARY:집회 중앙공소청 서문 씨티빌딩(5\,000명)
+LOCATION:중앙공소청 서문 씨티빌딩 <강남대로 등>
+DESCRIPTION:장소(원문): 중앙공소청 서문 씨티빌딩 <강남대
+ 로 등>\n신고 인원: 5\,000명\n관할(원문): 강남\, 서초\n시
+ 각(원문): 15:00~18:00\n출처: 서울경찰청 「오늘의 주요집
+ 회」 www.smpa.go.kr/user/nd54882.do\n주요 집회만 · 신고값 · 
+ 바뀌거나 안 열릴 수 있음
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-11-23-2ea45296f0@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261123T050000Z
+DTEND:20261123T055000Z
+SUMMARY:집회 행진 신논현역 7出 -> 교대역 7出(200명)
+LOCATION:신논현역 7出 -> 교대역 7出 <강남대로 등>
+DESCRIPTION:장소(원문): 신논현역 7出 -> 교대역 7出 <강남대
+ 로 등>\n신고 인원: 200명\n관할(원문): 강남\, 서초\n시각(
+ 원문): 14:00~14:50\n행진(장소 글에 「->」)\n출처: 서울경찰
+ 청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n주요 
+ 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
+TRANSP:TRANSPARENT
+GEO:37.502952;127.025015
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-11-24-2ea45296f0@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261124T050000Z
+DTEND:20261124T055000Z
+SUMMARY:집회 행진 신논현역 7出 -> 교대역 7出(1\,000명)
+LOCATION:신논현역 7出 -> 교대역 7出 <강남대로 등>
+DESCRIPTION:장소(원문): 신논현역 7出 -> 교대역 7出 <강남대
+ 로 등>\n신고 인원: 1\,000명\n관할(원문): 강남\, 서초\n시
+ 각(원문): 14:00~14:50\n행진(장소 글에 「->」)\n출처: 서울
+ 경찰청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n주
+ 요 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
+TRANSP:TRANSPARENT
+GEO:37.502952;127.025015
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-11-28-696cc35d11@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261128T050000Z
+DTEND:20261128T073000Z
+SUMMARY:집회 행진 파고다타워(1\,000명)
+LOCATION:파고다타워 <-> 신논현역 <강남대로 등>
+DESCRIPTION:장소(원문): 파고다타워 <-> 신논현역 <강남대로 
+ 등>\n신고 인원: 1\,000명\n관할(원문): 강남\, 서초\, 수서\n
+ 시각(원문): 14:00~16:30\n행진(장소 글에 「->」)\n출처: 서
+ 울경찰청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n
+ 주요 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
+TRANSP:TRANSPARENT
+GEO:37.499813;127.026240
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-11-28-1fd64aff1f@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261128T070000Z
+DTEND:20261128T100000Z
+SUMMARY:집회 행진 중앙공소청 서문 -> 씨티빌딩(5\,000명)
+LOCATION:중앙공소청 서문 -> 씨티빌딩 <강남대로 등>
+DESCRIPTION:장소(원문): 중앙공소청 서문 -> 씨티빌딩 <강남
+ 대로 등>\n신고 인원: 5\,000명\n관할(원문): 강남\, 서초\n
+ 시각(원문): 16:00~19:00\n행진(장소 글에 「->」)\n출처: 서
+ 울경찰청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n
+ 주요 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-11-30-2ea45296f0@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261130T050000Z
+DTEND:20261130T062000Z
+SUMMARY:집회 행진 신논현역 7出 -> 교대역 7出(1\,000명)
+LOCATION:신논현역 7出 -> 교대역 7出 <강남대로 등>
+DESCRIPTION:장소(원문): 신논현역 7出 -> 교대역 7出 <강남대
+ 로 등>\n신고 인원: 1\,000명\n관할(원문): 강남\, 서초\n시
+ 각(원문): 14:00~15:20\n행진(장소 글에 「->」)\n출처: 서울
+ 경찰청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n주
+ 요 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
+TRANSP:TRANSPARENT
+GEO:37.502952;127.025015
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-12-02-2ea45296f0@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261202T050000Z
+DTEND:20261202T055000Z
+SUMMARY:집회 행진 신논현역 7出 -> 교대역 7出(200명)
+LOCATION:신논현역 7出 -> 교대역 7出 <강남대로 등>
+DESCRIPTION:장소(원문): 신논현역 7出 -> 교대역 7出 <강남대
+ 로 등>\n신고 인원: 200명\n관할(원문): 강남\, 서초\n시각(
+ 원문): 14:00~14:50\n행진(장소 글에 「->」)\n출처: 서울경찰
+ 청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n주요 
+ 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
+TRANSP:TRANSPARENT
+GEO:37.502952;127.025015
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-12-02-f13d24878c@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261202T060000Z
+DTEND:20261202T070000Z
+SUMMARY:집회 서울중앙공소청 서문 앞(5\,000명)
+LOCATION:서울중앙공소청 서문 앞 <서초동>
+DESCRIPTION:장소(원문): 서울중앙공소청 서문 앞 <서초동>\n
+ 신고 인원: 5\,000명\n관할(원문): 서초\n시각(원문): 15:00~16
+ :00\n출처: 서울경찰청 「오늘의 주요집회」 www.smpa.go.kr/u
+ ser/nd54882.do\n주요 집회만 · 신고값 · 바뀌거나 안 열릴 
+ 수 있음
+TRANSP:TRANSPARENT
+GEO:37.488587;127.019160
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-12-04-2ea45296f0@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261204T050000Z
+DTEND:20261204T055000Z
+SUMMARY:집회 행진 신논현역 7出 -> 교대역 7出(200명)
+LOCATION:신논현역 7出 -> 교대역 7出 <강남대로 등>
+DESCRIPTION:장소(원문): 신논현역 7出 -> 교대역 7出 <강남대
+ 로 등>\n신고 인원: 200명\n관할(원문): 강남\, 서초\n시각(
+ 원문): 14:00~14:50\n행진(장소 글에 「->」)\n출처: 서울경찰
+ 청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n주요 
+ 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
+TRANSP:TRANSPARENT
+GEO:37.502952;127.025015
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-12-05-85868a9e9e@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261205T050000Z
+DTEND:20261205T055000Z
+SUMMARY:집회 행진 신논현역 7出 -> 교대역 7出 앞(1\,000명)
+LOCATION:신논현역 7出 -> 교대역 7出 앞 <강남대로 등>
+DESCRIPTION:장소(원문): 신논현역 7出 -> 교대역 7出 앞 <강남
+ 대로 등>\n신고 인원: 1\,000명\n관할(원문): 강남\, 서초\n
+ 시각(원문): 14:00~14:50\n행진(장소 글에 「->」)\n출처: 서
+ 울경찰청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n
+ 주요 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
+TRANSP:TRANSPARENT
+GEO:37.502952;127.025015
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-12-05-696cc35d11@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261205T050000Z
+DTEND:20261205T073000Z
+SUMMARY:집회 행진 파고다타워(1\,000명)
+LOCATION:파고다타워 <-> 신논현역 <강남대로 등>
+DESCRIPTION:장소(원문): 파고다타워 <-> 신논현역 <강남대로 
+ 등>\n신고 인원: 1\,000명\n관할(원문): 강남\, 서초\, 수서\n
+ 시각(원문): 14:00~16:30\n행진(장소 글에 「->」)\n출처: 서
+ 울경찰청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n
+ 주요 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
+TRANSP:TRANSPARENT
+GEO:37.499813;127.026240
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-12-05-1fd64aff1f@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261205T070000Z
+DTEND:20261205T100000Z
+SUMMARY:집회 행진 중앙공소청 서문 -> 씨티빌딩(5\,000명)
+LOCATION:중앙공소청 서문 -> 씨티빌딩 <강남대로 등>
+DESCRIPTION:장소(원문): 중앙공소청 서문 -> 씨티빌딩 <강남
+ 대로 등>\n신고 인원: 5\,000명\n관할(원문): 강남\, 서초\n
+ 시각(원문): 16:00~19:00\n행진(장소 글에 「->」)\n출처: 서
+ 울경찰청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n
+ 주요 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:rally-2026-12-07-85868a9e9e@340patrolman.datamap
+DTSTAMP:20261206T030938Z
+DTSTART:20261207T050000Z
+DTEND:20261207T062000Z
+SUMMARY:집회 행진 신논현역 7出 -> 교대역 7出 앞(1\,000명)
+LOCATION:신논현역 7出 -> 교대역 7出 앞 <강남대로 등>
+DESCRIPTION:장소(원문): 신논현역 7出 -> 교대역 7出 앞 <강남
+ 대로 등>\n신고 인원: 1\,000명\n관할(원문): 강남\, 서초\n
+ 시각(원문): 14:00~15:20\n행진(장소 글에 「->」)\n출처: 서
+ 울경찰청 「오늘의 주요집회」 www.smpa.go.kr/user/nd54882.do\n
+ 주요 집회만 · 신고값 · 바뀌거나 안 열릴 수 있음
+TRANSP:TRANSPARENT
+GEO:37.502952;127.025015
 END:VEVENT
 END:VCALENDAR

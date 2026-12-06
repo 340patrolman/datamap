@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 KB = os.path.join(os.path.dirname(ROOT), '07_API키'); OUT = os.path.join(KB, 'out', 'home'); GEO = os.path.join(KB, 'out', 'rtms', 'geo.json')
 sp0 = importlib.util.spec_from_file_location('rc', os.path.join(ROOT, 'tools', 'region', 'regcfg.py')); RC = importlib.util.module_from_spec(sp0); sp0.loader.exec_module(RC)   # 시도 이름(v2.7.0)
 sp = importlib.util.spec_from_file_location('g250', os.path.join(ROOT, 'tools', 'region', 'grid250.py')); G = importlib.util.module_from_spec(sp); sp.loader.exec_module(G)
-END = (2026, 8)
+END = (2026, 10)
 SVC = {'AptTrade': 24, 'OffiTrade': 24, 'RHTrade': 24, 'SHTrade': 24, 'AptRent': 12, 'OffiRent': 12, 'RHRent': 12, 'SHRent': 12}
 KEEP = ['aptNm', 'offiNm', 'mhouseNm', 'umdNm', 'jibun', 'buildYear', 'dealAmount', 'deposit', 'monthlyRent', 'excluUseAr', 'totalFloorAr', 'plottageAr', 'landAr', 'houseType', 'dealYear', 'dealMonth', 'cdealType', 'contractType']
 def months(n):

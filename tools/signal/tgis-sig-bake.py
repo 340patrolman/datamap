@@ -644,6 +644,8 @@ def main():
         if not last[0]: fail.append([c, cits, last[3], last[4] or '같은 날 마지막 파일을 읽지 못함']); continue
         it = last[0]
         meas = (SD.get('tod') or {}).get(it['no']) or []
+        q0 = (SD.get('pts') or {}).get(it['no'])
+        if q0 and math.hypot((q0[1] - float(it['lon'])) * 88800, (q0[0] - float(it['lat'])) * 111000) > 300: meas = []   # 번호가 같아도 먼 교차로의 실측은 남의 것(175 천호삼성아파트 ↔ 역삼금호어울림 약 10km)
         ok, n = tdata_match(it, meas)
         # 소유자 2026-11-28 「맨 마지막 것이 자료 · 겁먹지 말고」 — 실측과 달라도 최신 현시도를 싣는다(td 는 카드 참고로만)
         it['td'] = [ok, n]

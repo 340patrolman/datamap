@@ -471,7 +471,23 @@
         ck('🛣 거리 항(v0.57.1) — 점수가 비슷하면 먼 큰길로 돌지 않는다(네 시각 모두 4.8km 아래)', dK.every(function (d) { return d > 2000 && d < 4800; }), dK.join(' ')); } catch (eK) { ck('🛣 거리 항 검사', false, eK.message); }
       try { var xl = window.GARGO.state().G.XS || [], got = {}; xl.forEach(function (q) { got[q.c] = q.nm; }); var dh = [4604, 9225, 9226, 9227, 9228, 9230, 9231].map(function (c) { return c + ':' + (got[c] || '-'); }); ck('🚦 디에이치 방배 새 신호(v0.55.0) — 128동(옛 수경약국 경보)·도구로 쪽 신호가 값 없는 신호 목록에 붙는다', got[4604] && got[4604].indexOf('디에이치방배') === 0 && got[9226] && got[9227] && got[9228], dh.join(' ')); } catch (eD) { ck('디에이치 방배 신호 검사', false, eD.message); }
       ck('⤵ 유턴 자료가 안 와도 지도 짓기는 2.5초 안팎에 넘어간다', !!window.__UTHANG && window.__UTHANG[0] >= 2400 && window.__UTHANG[1] === '먼저', window.__UTHANG ? window.__UTHANG.join('ms · 4초 타이머보다 ') : '안 풀림'); ck('⤵ 지도 짓기가 유턴 자료를 끝없이 기다리지 않는다(load 가 utWait 를 쓴다)', g.ut.waits(), String(g.ut.waits()));
-      var er = window.__ERR || []; ck('화면 오류 0', er.length === 0, er.slice(0, 3).join(' | '));
-      send(); }, 50); }); }, 4200);
+      /* v0.58.0 평소 속도 여섯 구 판 — 길의 위도·경도 상자에 걸치는 구 파일만 · 그 파일들이 이 길의 링크(16개 파일 어디든 값이 있는 것)를 빠짐없이 담는다 · 🔒 업무는 길 따라 고르지 않는다 */
+      var normChk = function () { var gj = function (u) { return fetch(u).then(function (r) { return r.json(); }); };
+        return g.normLoad(null).then(function () { return gj('../data/spd-normal-six/index.json'); }).then(function (ix) {
+          return Promise.all(Object.keys(ix.gu).map(function (k) { return gj('../data/' + ix.gu[k].file).then(function (j) { return [ix.gu[k].file, j.links]; }); })).then(function (A) {
+            var F = {}, U = {}; A.forEach(function (a) { F[a[0]] = a[1]; Object.keys(a[1]).forEach(function (l) { U[l] = 1; }); });
+            var G9 = g.state().G, rows = [], miss = 0, have = 0, few = true, n0 = 99;
+            [[127.0076, 37.4919, 127.0341, 37.4844], [126.9816, 37.4766, 127.1001, 37.5133], [126.9292, 37.4842, 126.9723, 37.5298], [127.0276, 37.4979, 127.0473, 37.5172]].forEach(function (t) { var a = g.P(t[0], t[1]), b = g.P(t[2], t[3]), r = g.findRoute(a[0], a[1], b[0], b[1], Date.now() / 1000, null); if (!r) { rows.push('길 없음'); miss++; return; }
+              var need = g.normNeed(r), m = 0, h = 0; r.es.forEach(function (e) { var q = G9.S[G9.eS[e]], li = q[G9.eR[e] ? 14 : 13]; if (li == null || li < 0) return; var id = G9.j.links[li]; if (!U[id]) return; h++; if (!need.some(function (f) { return F[f] && F[f][id]; })) m++; });
+              miss += m; have += h; if (need.length >= 16) few = false; if (!rows.length) n0 = need.length; rows.push(need.length + '파일 ' + (h - m) + '/' + h); });
+            ck('🕒 평소 속도 여섯 구(v0.58.0) — 길 넷: 고른 구 파일이 그 길의 평소 속도 링크를 빠짐없이 담고 · 16개를 다 받지 않는다', miss === 0 && have > 50 && few && n0 >= 1 && n0 <= 3, rows.join(' · '));
+            var of9 = window.fetch, seen = []; window.fetch = function (u) { seen.push(String(u && u.url || u)); return of9.apply(this, arguments); };
+            var far = function (v) { var a = g.P(127.150, 37.548), b = g.P(127.160, 37.553); return { pts: [a[0], a[1], b[0], b[1]], vip: v }; };   /* 강동 — 앞 검사들이 안 간 곳 */
+            var gu = function () { return seen.filter(function (u) { return /spd-normal-six\/\d+\.json/.test(u); }); }, nV, nM, vN = g.normNeed(far(1));
+            return g.normLoad(far(1)).then(function () { nV = gu().length; g.mode('v'); vN = vN.concat(g.normNeed(far(0))); return g.normLoad(far(0)); }).then(function () { nM = gu().length; g.mode('n'); var d9 = g.state().dest; if (d9) { d9.vip = 1; vN = vN.concat(g.normNeed(far(0))); d9.vip = 0; } return g.normLoad(far(0)); }).then(function (N) { window.fetch = of9;
+              var k9 = Object.keys(F['spd-normal-six/11740.json'] || {})[0];
+              ck('🔒 평소 속도 — 업무(길 표시·업무 모드)는 구 파일을 길 따라 받지 않고 서초 한 장만 · 일반 길은 그 구 파일을 받아 합친다', nV === 0 && nM === 0 && vN.join() === 'spd-normal-seocho.json,spd-normal-seocho.json,spd-normal-seocho.json' && gu().some(function (u) { return /11740/.test(u); }) && !!(N && N.links[k9]) && N.days && N.provisional, [nV, nM, vN.join(), gu().join(' ')].join(' · ')); }, function (e) { window.fetch = of9; g.mode('n'); throw e; }); }); }); };
+      var normEnd = function () { var er = window.__ERR || []; ck('화면 오류 0', er.length === 0, er.slice(0, 3).join(' | ')); send(); };
+      normChk().then(normEnd, function (e) { ck('평소 속도 여섯 구 검사', false, e && e.message); normEnd(); }); }, 50); }); }, 4200);
   }
 })();

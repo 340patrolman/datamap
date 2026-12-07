@@ -973,7 +973,7 @@
   #m2dSit button { flex: 0 0 auto; min-height: 36px; padding: 0 14px; font-size: 13.5px; border-width: 1.5px; } #m2dSit .sitn { display: none; }
   #m2dPanel .pguide { margin: 4px 0 6px; padding: 6px 10px; border-width: 1px; font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #m2dQC button.qtax { border-color: #7c3aed !important; color: #6d28d9 !important; font-weight: 800; }   /* v2.329.0 색 역할 — 세금은 계산 도구라 분석 도구와 같은 보라 테두리(초록은 신호·소통 원활 뜻으로만) */
-#m2dQC:not(.money) .qsub { display: none !important; }   /* v2.396.0 「🧮 내 돈 계산」 을 눌러야 대출·집 세금·연말정산·건보료가 펼쳐진다 */
+#m2dQC:not(.money) .qsub { display: none !important; }   /* v2.396.0 「💰 돈 계산기」(v2.410.0 이름 바꿈 · 옛 「🧮 내 돈 계산」) 를 눌러야 대출 한도·집 세금·노후 저축·건보료가 펼쳐진다 */
   /* v2.49.3 가격 말풍선 */
   #m2dTip { display: none; position: fixed; z-index: 30; pointer-events: none; max-width: 280px; background: rgba(15,23,42,.94); color: #f8fafc; border-radius: 10px; padding: 7px 9px; font-size: 12.5px; line-height: 1.45; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
   #m2dTip i { font-style: normal; color: #fcd34d; font-weight: 700; } #m2dTip small { color: #cbd5e1; } #m2dTip b { color: #fff; }
@@ -1418,7 +1418,7 @@
 </div>
 <div id="m2dLoad">지도 자료를 읽는 중…</div>
 <script src="js/travel-time.js?v=5"></script>
-<script src="js/map2d.js?v=2.409.0"></script>
+<script src="js/map2d.js?v=2.410.0"></script>
 <script src="js/sim-ui.js?v=32" defer></script>
 <script src="js/sim-area.js?v=19" defer></script>
 <script src="js/sim-pick.js?v=1" defer></script>
@@ -1432,7 +1432,7 @@
 <script src="js/deals.js?v=5" defer></script>
 <script src="js/estate.js?v=4" defer></script>
 <script src="js/loan.js?v=2" defer></script>
-<script src="js/pension.js?v=13" defer></script>
+<script src="js/pension.js?v=14" defer></script>
 <script>
   (function () {   // 확인코드 관문 — 맞으면 이 기기에 기억(tg_map2d_gate) · 다음부터 안 묻는다
     var f = document.getElementById('m2dGateF'); if (!f) return;

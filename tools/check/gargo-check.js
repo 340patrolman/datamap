@@ -458,6 +458,8 @@
         ck('🚦 방향별 녹색(v0.57.0) — 청담사거리 북쪽 직진 46초 · 남쪽 좌회전 27초 · 동쪽 직진 43초 · 평균 대기 114²÷320', e1 && e1.dir && e1.g === 46 && Math.abs(e1.w - 114 * 114 / 320) < 0.01 && e2 && e2.g === 27 && e3 && e3.g === 43, JSON.stringify([e1, e2 && e2.g, e3 && e3.g]));
         var k = q5(995, 'd995'), k1 = g.tgExp(k.k, k.q, T12, 'St', 3, 'wt');
         ck('🚦 연등 지점 번호표 — 효령아파트(연등)2 서쪽 직진 103초(4·1·2현시 이어짐) / 150초', k1 && k1.dir && k1.g === 103 && k1.C === 150, JSON.stringify(k1));
+        var kd1 = g.tgItem(8931), kd2 = g.tgItem(5605);
+        ck('🚦 번호가 같은 장의 연등 부모(v0.58.1) — 역삼금호어울림(연등)은 역삼금호어울림(1789)에 · 천호삼성아파트(연등)은 천호삼성아파트(2303)에 딸림(번호 175 가 둘)', kd1 && kd1.par && kd1.par.c === 1789 && kd2 && kd2.par && kd2.par.c === 2303, JSON.stringify([kd1 && kd1.par && kd1.par.c, kd2 && kd2.par && kd2.par.c]));
         var s = q5(1036, 'd1036'), s1 = g.tgExp(s.k, s.q, T12, 'St', 3, 'nt'), s0 = g.tgExp(s.k, s.q, T12, 'St', 3), n1 = g.tgExp(a.k, a.q, T12, 'St', 3, null);
         ck('🚦 가릴 수 없으면 종전 가정 — 현시 안에서 나뉘는 장(정금마을)·방향 모름은 큰길 45%', s1 && !s1.dir && s0 && s1.w === s0.w && n1 && !n1.dir && Math.abs(n1.red - 88) < 0.01, JSON.stringify([s1, n1]));
         var h = g.tgItem(2653), hn = h && g.tgNow(h, new Date(2026, 9, 9, 2, 0, 0).getTime() / 1000), wn = h && g.tgNow(h, new Date(2026, 9, 16, 2, 0, 0).getTime() / 1000);

@@ -15,7 +15,7 @@ CHROME = [r'C:\Program Files\Google\Chrome\Application\chrome.exe', r'C:\Program
 
 class Chrome:
     def __init__(self, width=420, height=860, port=0, extra=()):
-        exe = next(c for c in CHROME if os.path.exists(c))
+        exe = next(c for c in ([os.environ['CHROME']] if os.environ.get('CHROME') else []) + CHROME if os.path.exists(c))
         if not port:
             s = socket.socket(); s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]; s.close()
         self.prof = tempfile.mkdtemp(prefix='cdp_')

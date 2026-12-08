@@ -8,6 +8,7 @@
      지도가 값을 안 보이는 때에는 약도도 안 낸다 · 보이는 때에는 주기 안의 현시 초와 방향이 같다
   ② 교통과 현시도 5곳 = 자료의 TOD·패턴 그대로 · 시차제 시간대에는 주의가 붙는다 · 「소유자」 말은 약도에 안 실린다
   ③ 차·보행자를 놓으면 노면 화살표·횡단보도 결에 맞는다 · 자료 밖은 틀 도로(우측통행) · 다시 열어도 남는다 · 화면 오류 0
+  ④ 자동 맞춤을 끄면 놓은 자리·방향 그대로 · 고른 차에 차로와 각도 · ⟳ 3° · 글도 돌리고 「가로로」로 되돌린다
 """
 import sys, os, time, json, math, threading, functools, re, http.server
 
@@ -146,6 +147,24 @@ try:
     press('#nCar'); press('[data-veh="ped"]'); tap(cw[0][0], cw[0][1])
     d = (q('tgYakdo.doc().objs')[-1]['a'] - cw[0][2]) % math.pi
     check('보행자 = 횡단보도 결', min(d, math.pi - d) * 180 / math.pi < 3)
+    # ④ 현장 표현 자유롭게(2026-12-08 소유자 「차량·사람 방향은 차로대로 항상 같을 수 없다 — 적당히 회전」)
+    press('#nCar'); press('[data-veh="car"]'); press('[data-a="asnap"]')
+    wx, wz = arr[0][0] + 1.3, arr[0][1] - 0.7
+    tap(wx, wz)
+    o = q('tgYakdo.doc().objs')[-1]; vr = q('tgYakdo.view().rot')
+    check('자동 맞춤 끔 — 놓은 자리·방향 그대로', o['k'] == 'car' and math.hypot(o['x'] - wx, o['z'] - wz) < 0.05 and abs(o['a'] - (-math.pi / 2 - vr)) < 1e-6, [o['x'] - wx, o['z'] - wz, o['a']])
+    bar = q("document.getElementById('selbar').innerText")
+    check('고른 차에 각도 글', ('차로와' in bar or '북쪽 기준' in bar) and '⟳ 3°' in bar, bar[:80])
+    a0 = o['a']; press('[data-a="cw3"]'); a1 = q('tgYakdo.doc().objs')[-1]['a']
+    check('⟳ 3° = 3도', abs((a1 - a0) * 180 / math.pi - 3) < 1e-6, (a1 - a0) * 180 / math.pi)
+    q("localStorage.removeItem('tg_yakdo_snap')")
+    q("(function(){var D=tgYakdo.doc();D.objs.push({id:D.nid++,t:'text',x:%f,z:%f,memo:'시험 글'});return D.objs.length})()" % (wx + 6, wz))
+    tap(wx + 6, wz)
+    bar = q("document.getElementById('selbar').innerText")
+    press('[data-a="cw"]'); t1 = q('tgYakdo.doc().objs')[-1]
+    check('글도 돌린다(⟳ 15°)', t1.get('t') == 'text' and abs(t1.get('a', 99) - (-vr + 15 * math.pi / 180)) < 1e-6 and '⟲ 15°' in bar, t1.get('a'))
+    press('[data-a="flat"]'); t2 = q('tgYakdo.doc().objs')[-1]
+    check('↺ 가로로 = 각도 지움(옛 약도처럼 화면에 똑바로)', t2.get('t') == 'text' and 'a' not in t2, t2.get('a'))
     press('#bInfo')
     q("(function(){var e=document.getElementById('iW');e.value='2026-12-04T16:30';e.dispatchEvent(new Event('input'))})()")
     press('#sheet [data-x]'); press('#nPhase'); press('[data-pa="plan"]'); time.sleep(2); press('[data-pn]'); time.sleep(0.4)

@@ -457,6 +457,11 @@
       g.save(); g.strokeStyle = '#111827'; g.fillStyle = '#ffffff'; g.lineWidth = 2 * u; g.beginPath(); g.arc(q[0], q[1], 7 * u, 0, TAU); g.fill(); g.stroke(); ln(g, q[0] - 11 * u, q[1], q[0] + 11 * u, q[1]); ln(g, q[0], q[1] - 11 * u, q[0], q[1] + 11 * u); g.restore();
       label(g, v, q[0], q[1] + 19 * u, '기준점 ' + String.fromCharCode(64 + o.n) + (o.memo ? ' ' + o.memo : '')); return;
     }
+    if (ROTX[o.t] && o.a != null) { g.save(); g.translate(q[0], q[1]); g.rotate(o.a + v.rot); drawMk(g, v, o, [0, 0], u); g.restore(); return; }
+    drawMk(g, v, o, q, u);
+  }
+  /* 글·표지·신호등 — o.a(세계 각도)가 있으면 그 각도로 돌려 그린다 · 없으면 예전처럼 화면에 똑바로(옛 약도 그대로) */
+  function drawMk(g, v, o, q, u) {
     if (o.t === 'text') { label(g, v, q[0], q[1], o.memo || '글', '#111827', 13); return; }
     if (o.t === 'sign') { drawSign(g, q[0], q[1], o.k, 12 * u); if (o.memo) label(g, v, q[0], q[1] + 22 * u, o.memo); return; }
     if (o.t === 'sig') { drawLamp(g, q[0], q[1], o.st, u); label(g, v, q[0], q[1] + 18 * u, (o.memo ? o.memo + ' ' : '') + nameOf(SIG, o.st)); return; }
@@ -533,10 +538,18 @@
     drawCompass(ctx, V, 28, V.h - 28);
     drawScale(ctx, V, 56, V.h - 14);
   }
+  /* v4 현장 표현 자유롭게(소유자 2026-12-08 「차량·사람의 방향은 차로대로 항상 같을 수 없다 — 적당히 회전」) — 글·표지·신호등도 돌린다 · 놓을 때 자동 맞춤은 켬/끔(tg_yakdo_snap · 이 기기에만) · 차량·사람은 차로와 몇 도인지 글로 */
+  var ROTX = { text: 1, sign: 1, sig: 1, psig: 1 }, SNAPK = 'tg_yakdo_snap';
+  function snapOn() { try { return localStorage.getItem(SNAPK) !== '0'; } catch (e) { return true; } }
+  function rotBtns(o) { var b = function (a, t) { return '<button data-a="' + a + '">' + t + '</button>'; }; return b('ccw', '⟲ 15°') + b('cw', '⟳ 15°') + (o.a != null ? b('flat', '↺ 가로로') : ''); }
+  function angTxt(o) { var f = [Math.cos(o.a), Math.sin(o.a)], s9 = nearSeg([o.x, o.z], ['m', 'l', 'e', 'b', 'n', 'v'], 7);
+    if (s9) { var d = s9.dir, g9 = Math.abs(Math.atan2(f[0] * d[1] - f[1] * d[0], f[0] * d[0] + f[1] * d[1])) / D2R; if (g9 > 90) g9 = 180 - g9; return '· 차로와 ' + Math.round(g9) + '°'; }
+    return '· 북쪽 기준 ' + Math.round((Math.atan2(f[0], -f[1]) / D2R + 360) % 360) + '°'; }
   function handles(o) {
     if (!o) return [];
     if (o.pts) return o.pts.map(function (p, i) { return { i: i, q: T(V, p) }; });
     if (o.t === 'veh') { var f = grow(V, o), d = o.L * f / 2 + 30 / V.s; return [{ i: 'rot', q: T(V, [o.x + Math.cos(o.a) * d, o.z + Math.sin(o.a) * d]) }]; }
+    if (ROTX[o.t]) { var a9 = o.a != null ? o.a : -V.rot, d9 = 38 / V.s; return [{ i: 'rot', q: T(V, [o.x + Math.cos(a9) * d9, o.z + Math.sin(a9) * d9]) }]; }
     return [];
   }
   function drawSel(g, v) {
@@ -704,7 +717,7 @@
     if (p.t === 'veh') {
       mark();
       var o = add({ t: 'veh', k: p.k, x: w[0], z: w[1], a: -PI / 2 - V.rot, L: KM[p.k].L, W: KM[p.k].W, n: nextNo('veh') });
-      var msg = snap(o); PLACE = null; SEL = o.id; hint(msg || '끌어서 옮기고 ↻ 손잡이로 돌립니다', 3500);
+      var msg = snapOn() ? snap(o) : '놓은 자리·방향 그대로(자동 맞춤 꺼짐) — ↻ 손잡이·⟲⟳ 로 돌립니다'; PLACE = null; SEL = o.id; hint(msg || '끌어서 옮기고 ↻ 손잡이로 돌립니다', 3500);
     } else if (p.t === 'path' || p.t === 'skid' || p.t === 'dim') {
       p.pts.push([w[0], w[1]]);
       if (p.t !== 'path' && p.pts.length >= 2) { finishLine(); return; }
@@ -738,10 +751,10 @@
     var el = $('selbar'), o = obj(SEL), h = '';
     var b = function (a, t) { return '<button data-a="' + a + '">' + t + '</button>'; };
     if (PLACE) {
-      h = '<b>' + esc(PLACE.name) + '</b>' + (PLACE.t === 'path' ? b('done', '✔ 완료') : '') + b('cancel', '✕ 그만');
+      h = '<b>' + esc(PLACE.name) + '</b>' + (PLACE.t === 'path' ? b('done', '✔ 완료') : '') + (PLACE.t === 'veh' ? b('asnap', snapOn() ? '🧲 놓을 때 차로 맞춤: 켬' : '🧲 놓을 때 차로 맞춤: 끔') : '') + b('cancel', '✕ 그만');
     } else if (o) {
-      if (o.t === 'veh') h = '<b>#' + o.n + ' ' + KM[o.k].nm + '</b>' + b('ccw', '⟲ 15°') + b('cw', '⟳ 15°') + b('flip', '↔ 반대로') + b('snap', '🧲 차로 맞춤') + b('ghost', o.ghost ? '◼ 실선' : '👻 진행 전(점선)') + b('copy', '⧉ 같은 번호 복사') + b('memo', '✏️ 글') + b('size', '📏 크기·번호') + b('del', '🗑');
-      else if (o.t === 'sig' || o.t === 'psig') h = '<b>' + (o.t === 'sig' ? '차량 신호' : '보행 신호') + '</b>' + (o.t === 'sig' ? SIG : PSIG).map(function (s) { return '<button data-st="' + s[0] + '"' + (o.st === s[0] ? ' class="on"' : '') + '>' + s[1].replace('보행 ', '') + '</button>'; }).join('') + b('memo', '✏️ 글') + b('del', '🗑');
+      if (o.t === 'veh') h = '<b>#' + o.n + ' ' + KM[o.k].nm + ' <small style="font-weight:600;color:#475569">' + angTxt(o) + '</small></b>' + b('ccw', '⟲ 15°') + b('cw', '⟳ 15°') + b('ccw3', '⟲ 3°') + b('cw3', '⟳ 3°') + b('flip', '↔ 반대로') + b('snap', '🧲 차로 맞춤') + b('ghost', o.ghost ? '◼ 실선' : '👻 진행 전(점선)') + b('copy', '⧉ 같은 번호 복사') + b('memo', '✏️ 글') + b('size', '📏 크기·번호') + b('del', '🗑');
+      else if (o.t === 'sig' || o.t === 'psig') h = '<b>' + (o.t === 'sig' ? '차량 신호' : '보행 신호') + '</b>' + (o.t === 'sig' ? SIG : PSIG).map(function (s) { return '<button data-st="' + s[0] + '"' + (o.st === s[0] ? ' class="on"' : '') + '>' + s[1].replace('보행 ', '') + '</button>'; }).join('') + rotBtns(o) + b('memo', '✏️ 글') + b('del', '🗑');
       else {
         var nm = { imp: '충격지점', path: '진행 방향', skid: '노면 흔적', dim: '치수선', debris: '파편', liquid: '액체 흔적', ref: '기준점', text: '글', sign: SIGNNM[o.k] }[o.t];
         h = '<b>' + esc(nm) + '</b>';
@@ -749,6 +762,7 @@
         if (o.t === 'skid') h += b('gap', o.gap === 0 ? '두 줄로' : '한 줄로');
         if (o.t === 'debris' || o.t === 'liquid') h += b('bigger', '＋ 크게') + b('smaller', '－ 작게');
         if (o.t === 'liquid') h += b('kind', o.kind === 'blood' ? '오일·냉각수로' : '혈흔으로');
+        if (ROTX[o.t]) h += rotBtns(o);
         h += b('memo', '✏️ 글') + b('del', '🗑');
       }
     }
@@ -760,10 +774,12 @@
     var t = e.target.closest('button'); if (!t) return;
     var a = t.getAttribute('data-a'), st = t.getAttribute('data-st'), o = obj(SEL);
     if (a === 'cancel') { endPlace(); return; }
+    if (a === 'asnap') { try { localStorage.setItem(SNAPK, snapOn() ? '0' : '1'); } catch (e2) {} hint(snapOn() ? '놓을 때 차로 방향·가운데로 맞춥니다' : '놓은 자리·방향 그대로 둡니다 — 필요하면 🧲 차로 맞춤 단추', 2500); selbar(); return; }
     if (a === 'done') { finishLine(); return; }
     if (!o) return;
     if (st) { mark(); o.st = st; }
-    else if (a === 'ccw' || a === 'cw') { mark(); o.a += (a === 'cw' ? 15 : -15) * D2R; }
+    else if (a === 'ccw' || a === 'cw' || a === 'ccw3' || a === 'cw3') { mark(); o.a = (o.a != null ? o.a : -V.rot) + (a.charAt(0) === 'c' && a.charAt(1) === 'w' ? 1 : -1) * (a.slice(-1) === '3' ? 3 : 15) * D2R; }
+    else if (a === 'flat') { mark(); delete o.a; }
     else if (a === 'flip') { mark(); o.a += PI; }
     else if (a === 'snap') { mark(); hint(snap(o), 3000); }
     else if (a === 'ghost') { mark(); o.ghost = !o.ghost; }
@@ -832,7 +848,7 @@
     if (G.mode !== 'done' && !G.moved && e.type === 'pointerup') {
       if (PLACE) placeAt(U(V, p[0], p[1]));
       else { var h = hit(p[0], p[1]); SEL = h ? h.id : null; selbar(); draw(); }
-    } else if (G.moved) save();
+    } else if (G.moved) { save(); if (G.mode === 'rot') selbar(); }
     if (!Object.keys(PT).length) G = null;
   }
   cv.addEventListener('pointerup', up);

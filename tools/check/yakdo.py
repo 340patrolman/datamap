@@ -10,6 +10,8 @@
   ③ 차·보행자를 놓으면 노면 화살표·횡단보도 결에 맞는다 · 자료 밖은 틀 도로(우측통행) · 다시 열어도 남는다 · 화면 오류 0
   ④ 자동 맞춤을 끄면 놓은 자리·방향 그대로 · 고른 차에 차로와 각도 · ⟳ 3° · 글도 돌리고 「가로로」로 되돌린다
   ⑤ 자동 맞춤을 켜도 자리는 누른 그대로(방향만) · 누른 채 끌면 끈 쪽이 앞
+  ⑥ 최초 접촉 부위 — 누른 자리가 가장 가까운 면에 붙고 · 차를 돌려도 따라가고 · 출력 범례에 실린다
+  ⑦ 근사 차선 — 올림픽대로 T-GIS 빈 구간·자료 밖(강동)에 보라 선 · 자료 밖이어도 틀 도로로 바꾸지 않는다
 """
 import sys, os, time, json, math, threading, functools, re, http.server
 
@@ -183,6 +185,21 @@ try:
     check('글도 돌린다(⟳ 15°)', t1.get('t') == 'text' and abs(t1.get('a', 99) - (-vr + 15 * math.pi / 180)) < 1e-6 and '⟲ 15°' in bar, t1.get('a'))
     press('[data-a="flat"]'); t2 = q('tgYakdo.doc().objs')[-1]
     check('↺ 가로로 = 각도 지움(옛 약도처럼 화면에 똑바로)', t2.get('t') == 'text' and 'a' not in t2, t2.get('a'))
+    # ⑥ 최초 접촉 부위(2026-12-08 소유자 「차로 변경 중 사고는 걸쳐 있는 부분 최초 접촉면을 잘 표현」)
+    press('#nCar'); press('[data-veh="car"]'); tap(wx + 12, wz)
+    o = q('tgYakdo.doc().objs')[-1]; tap(o['x'], o['z'])
+    press('[data-a="hit"]')
+    ca, sa = math.cos(o['a']), math.sin(o['a'])
+    tap(o['x'] + ca * 1.6 + sa * 1.4, o['z'] + sa * 1.6 - ca * 1.4)
+    h = q('tgYakdo.doc().objs')[-1].get('hit')
+    bar = q("document.getElementById('selbar').innerText")
+    check('누른 자리 → 왼쪽 옆면(차 몸체 기준 · 앞 +1.6m)', h and abs(h['x'] - 1.6) < 0.1 and abs(h['y'] + 0.925) < 0.01 and '왼쪽 옆면 앞쪽' in bar, [h, bar[:80]])
+    press('[data-a="cw"]'); h2 = q('tgYakdo.doc().objs')[-1].get('hit')
+    check('차를 돌려도 접촉 부위는 차에 붙어 있다', h2 == h, h2)
+    leg = q('tgYakdo.legend()')
+    check('출력 범례에 「최초 접촉」', any('최초 접촉 — 왼쪽 옆면 앞쪽' in x for x in leg), leg)
+    press('[data-a="unhit"]')
+    check('✕ 접촉 지움', 'hit' not in q('tgYakdo.doc().objs')[-1])
     press('#bInfo')
     q("(function(){var e=document.getElementById('iW');e.value='2026-12-04T16:30';e.dispatchEvent(new Event('input'))})()")
     press('#sheet [data-x]'); press('#nPhase'); press('[data-pa="plan"]'); time.sleep(2); press('[data-pn]'); time.sleep(0.4)
@@ -204,6 +221,13 @@ try:
     press('#nCar'); press('[data-veh="excav"]'); tap(20, -1.8)
     o = q('tgYakdo.doc().objs')[-1]
     check('틀 도로 동서 — 북쪽 차로는 서쪽으로', abs(abs(o['a']) - math.pi) < 0.1, o['a'])
+    # ⑦ 근사 차선(data/lane-approx)
+    for nm, ll in (('올림픽대로 반포 둘레(T-GIS 빈 곳)', '#lat=37.5197&lon=127.0117'), ('올림픽대로 강동(T-GIS 자료 밖)', '#lat=37.56708&lon=127.13946')):
+        c.go('about:blank', wait=0.3); c.go(BASE + ll, wait=2.5)
+        if '이어서' in q("document.getElementById('sheet').textContent"): press('#oNew')
+        time.sleep(2.5)
+        nA = q('(function(){var B=tgYakdo.base();return B.lines.A.length+B.lines.E.length})()')
+        check('근사 차선 — ' + nm, q('tgYakdo.doc().base.mode') == 'tgis' and nA > 0 and any('근사 차선' in x for x in q('tgYakdo.legend()')), [q('tgYakdo.doc().base.mode'), nA])
     err = q('JSON.stringify(window.__ERR)')
     check('화면 오류 0', err == '[]', err)
 finally:

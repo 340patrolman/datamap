@@ -83,21 +83,23 @@
   }
 
   /* ---------- 도로 바탕 ---------- */
-  var IDX = null, IDXP = null, CELLS = {}, BASE = null, BASEKEY = '';
+  var IDX = null, IDXP = null, CELLS = {}, BASE = null, BASEKEY = '', AIDX = null, HITPICK = null;
   function origin() { return P(DOC.c[1], DOC.c[0]); }
 
   function loadIndex() {
     if (IDXP) return IDXP;
     IDXP = fetch('data/tgis-lane/index.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) {
       if (j.schema !== 'tg-tgis-lane/1') throw new Error('schema ' + j.schema);
-      IDX = j; return j;
+      IDX = j;
+      return fetch('data/lane-approx/index.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (a) { AIDX = a && a.schema === 'tg-lane-approx/1' ? a : null; return j; }, function () { return j; });
     }).catch(function (e) { IDXP = null; throw e; });
     return IDXP;
   }
-  function cellNames(b) {
+  function cellNames(b, X) {
     var o = origin(), c = IDX.cell, out = [];
+    X = X || IDX;
     for (var i = Math.floor((o[0] + b[0]) / c); i <= Math.floor((o[0] + b[2]) / c); i++) {
-      for (var j = Math.floor((o[1] + b[1]) / c); j <= Math.floor((o[1] + b[3]) / c); j++) if (IDX.cells[i + '_' + j]) out.push(i + '_' + j);
+      for (var j = Math.floor((o[1] + b[1]) / c); j <= Math.floor((o[1] + b[3]) / c); j++) if (X.cells[i + '_' + j]) out.push(i + '_' + j);
     }
     return out.length > 16 ? out.slice(0, 16) : out;
   }
@@ -111,14 +113,20 @@
       CELLS[n] = { wait: 1 };
       fetch('data/tgis-lane/' + n + '.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { CELLS[n] = { j: j }; BASEKEY = ''; draw(); }).catch(function () { delete CELLS[n]; });
     });
+    if (AIDX) cellNames(near, AIDX).concat(cellNames(b, AIDX)).forEach(function (n) {
+      var key = 'a' + n;
+      if (CELLS[key]) return;
+      CELLS[key] = { wait: 1 };
+      fetch('data/lane-approx/' + n + '.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { CELLS[key] = { j: j }; BASEKEY = ''; draw(); }).catch(function () { delete CELLS[key]; });
+    });
   }
   function covered() {
     if (!IDX) return true;
-    return cellNames([-60, -60, 60, 60]).length > 0;
+    return cellNames([-60, -60, 60, 60]).length > 0 || !!(AIDX && cellNames([-60, -60, 60, 60], AIDX).length);
   }
 
   function emptyBase() {
-    return { lines: { m: [], v: [], l: [], e: [], s: [], b: [], n: [], p: [], q: [], g: [], x: [] }, face: [], fill: [], cw: [], zones: [], arrows: [], texts: [], signs: [], tpl: false };
+    return { lines: { m: [], v: [], l: [], e: [], s: [], b: [], n: [], p: [], q: [], g: [], x: [], A: [], E: [] }, face: [], fill: [], cw: [], zones: [], arrows: [], texts: [], signs: [], tpl: false };
   }
   /* 횡단보도 테두리 → [시작, 끝, 폭] (긴 변 방향으로 굵은 점선 = 줄무늬) — 지도와 같은 셈 */
   function bar(Q) {
@@ -215,7 +223,7 @@
     if (B.tpl) { g.fillStyle = FACE; B.face.forEach(function (Q) { g.fill(path([Q], 1)); }); }
     else {
       g.strokeStyle = FACE; g.lineWidth = 4.8;
-      ['e', 'l', 'm', 'b', 'n', 'v', 's'].forEach(function (t) { g.stroke(B.P[t]); });
+      ['e', 'l', 'm', 'b', 'n', 'v', 's', 'A', 'E'].forEach(function (t) { g.stroke(B.P[t]); });
       g.fillStyle = FACE; g.fill(B.P.fill);
     }
     var stroke = function (t, col, m, px, dash) { g.strokeStyle = col; g.lineWidth = w(m, px); g.setLineDash(dash || []); g.stroke(B.P[t]); g.setLineDash([]); };
@@ -236,6 +244,7 @@
     stroke('l', '#6b7280', 0.14, 0.8, [3, 4]);
     stroke('m', '#d97706', 0.16, 1); stroke('v', '#d97706', 0.16, 1, [2, 2]);
     stroke('b', '#1d4ed8', 0.18, 1);
+    stroke('E', '#7c3aed', 0.15, 0.9); stroke('A', '#7c3aed', 0.14, 0.8, [3, 4]);
     g.lineCap = 'butt';
     stroke('s', '#111827', 0.45, 1.6);
     g.strokeStyle = '#8b93a1'; g.setLineDash([0.5, 0.5]);
@@ -375,6 +384,7 @@
     g.save(); worldT(g, v); g.translate(o.x, o.z); g.rotate(o.a); g.scale(f, f);
     if (o.ghost) { g.globalAlpha = 0.45; g.setLineDash([0.35 / f, 0.25 / f]); }
     shape(g, o.k, o.L, o.W, col, Math.max(0.08, 1.5 * v.u / v.s) / f);
+    if (o.hit) drawHit(g, v, o, f);
     g.restore(); screenT(g, v);
     var q = T(v, [o.x, o.z]), half = Math.max(o.L, o.W) * f * v.s / 2, br = 9.5 * v.u;
     var bx = q[0], by = q[1];
@@ -383,6 +393,37 @@
     g.fillStyle = o.ghost ? col : '#ffffff'; g.font = '800 ' + (11.5 * v.u) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(o.n || ''), bx, by + 0.5 * v.u);
     g.restore();
     if (o.memo) label(g, v, q[0], q[1] + Math.max(br + 4 * v.u, o.W * f * v.s / 2 + 11 * v.u), o.memo, col);
+  }
+  /* v6 최초 접촉 부위(소유자 2026-12-08 「차로 변경 중 사고는 걸쳐 있는 부분 최초 접촉면을 잘 표현」) — 차 몸체 기준 자리(o.hit = 앞 +x · 오른쪽 +y · m)라 차를 옮기고 돌려도 따라간다 */
+  function hitSnap(o, lx, ly) {
+    var hl = o.L / 2, hw = o.W / 2, x = clamp(lx, -hl, hl), y = clamp(ly, -hw, hw);
+    var d = [hl - x, x + hl, hw - y, y + hw], m = Math.min.apply(null, d);
+    if (m === d[0]) x = hl; else if (m === d[1]) x = -hl; else if (m === d[2]) y = hw; else y = -hw;
+    return { x: +x.toFixed(2), y: +y.toFixed(2) };
+  }
+  function hitName(o) {
+    var h = o.hit, hl = o.L / 2, hw = o.W / 2, fr = Math.abs(h.x - hl) < 0.01, bk = Math.abs(h.x + hl) < 0.01;
+    if (o.k === 'ped' || o.k === 'down') return fr ? '앞쪽' : bk ? '뒤쪽' : h.y > 0 ? '오른쪽' : '왼쪽';
+    var cn = 0.35;
+    if (fr || bk) {
+      var s1 = h.y < -hw + cn ? '왼쪽 모서리' : h.y > hw - cn ? '오른쪽 모서리' : h.y < -hw / 3 ? '왼쪽' : h.y > hw / 3 ? '오른쪽' : '가운데';
+      return (fr ? '앞 범퍼 ' : '뒤 범퍼 ') + s1;
+    }
+    var s2 = h.x > hl - cn ? '앞 모서리' : h.x < -hl + cn ? '뒤 모서리' : h.x > hl / 3 ? '앞쪽' : h.x < -hl / 3 ? '뒤쪽' : '가운데';
+    return (h.y > 0 ? '오른쪽 옆면 ' : '왼쪽 옆면 ') + s2;
+  }
+  function drawHit(g, v, o, f) {
+    var h = o.hit, hl = o.L / 2, hw = o.W / 2, side = Math.abs(Math.abs(h.y) - hw) < 0.01 && Math.abs(Math.abs(h.x) - hl) > 0.01;
+    var r = Math.min(side ? o.L : o.W, Math.max(0.5, (side ? o.L : o.W) * 0.18)) / 2, px = 1 / (v.s * f);
+    g.save(); g.setLineDash([]); g.lineCap = 'round'; g.strokeStyle = '#dc2626'; g.lineWidth = Math.max(0.22, 5 * v.u * px);
+    g.beginPath();
+    if (side) { g.moveTo(clamp(h.x - r, -hl, hl), h.y); g.lineTo(clamp(h.x + r, -hl, hl), h.y); }
+    else { g.moveTo(h.x, clamp(h.y - r, -hw, hw)); g.lineTo(h.x, clamp(h.y + r, -hw, hw)); }
+    g.stroke();
+    var nx = side ? 0 : (h.x > 0 ? 1 : -1), ny = side ? (h.y > 0 ? 1 : -1) : 0, R = Math.max(0.35, 9 * v.u * px), cx = h.x + nx * R, cy = h.y + ny * R;
+    g.fillStyle = '#dc2626'; g.beginPath();
+    for (var i = 0; i < 16; i++) { var t = i * PI / 8, rr2 = i % 2 ? R * 0.45 : R; g.lineTo(cx + Math.cos(t) * rr2, cy + Math.sin(t) * rr2); }
+    g.closePath(); g.fill(); g.restore();
   }
   function label(g, v, x, y, text, col, size) {
     var fs = (size || 11.5) * v.u;
@@ -537,12 +578,21 @@
     screenT(ctx, V);
     drawCompass(ctx, V, 28, V.h - 28);
     drawScale(ctx, V, 56, V.h - 14);
+    if (approxSeen(V)) { ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; var t9 = APXT, w9 = ctx.measureText(t9).width; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(6, V.h - 68, w9 + 10, 18); ctx.fillStyle = '#6d28d9'; ctx.fillText(t9, 11, V.h - 53); }
+  }
+  /* v6 근사 차선(data/lane-approx · 소유자 2026-12-08 「올림픽대로·경부 서울 구간 차로 표시가 제대로 안 되어 있다」) — 실제 차선이 없는 고속·도시고속 본선만 · 보라색 · 화면과 출력에 「근사」를 밝힌다 */
+  var APXT = '보라 선 = 근사 차선(노드링크 차로 수 × 3.5m · 실측 아님)';
+  function approxSeen(v) {
+    if (!BASE || BASE.tpl || !(BASE.lines.A.length + BASE.lines.E.length)) return false;
+    var bb = bounds(v), hit = false;
+    ['A', 'E'].forEach(function (t) { if (!hit) BASE.lines[t].forEach(function (Q) { if (!hit) Q.forEach(function (q) { if (q[0] > bb[0] && q[0] < bb[2] && q[1] > bb[1] && q[1] < bb[3]) hit = true; }); }); });
+    return hit;
   }
   /* v4 현장 표현 자유롭게(소유자 2026-12-08 「차량·사람의 방향은 차로대로 항상 같을 수 없다 — 적당히 회전」) — 글·표지·신호등도 돌린다 · 놓을 때 자동 맞춤은 켬/끔(tg_yakdo_snap · 이 기기에만) · 차량·사람은 차로와 몇 도인지 글로 */
   var ROTX = { text: 1, sign: 1, sig: 1, psig: 1 }, SNAPK = 'tg_yakdo_snap';
   function snapOn() { try { return localStorage.getItem(SNAPK) !== '0'; } catch (e) { return true; } }
   function rotBtns(o) { var b = function (a, t) { return '<button data-a="' + a + '">' + t + '</button>'; }; return b('ccw', '⟲ 15°') + b('cw', '⟳ 15°') + (o.a != null ? b('flat', '↺ 가로로') : ''); }
-  function angTxt(o) { var f = [Math.cos(o.a), Math.sin(o.a)], s9 = nearSeg([o.x, o.z], ['m', 'l', 'e', 'b', 'n', 'v'], 7);
+  function angTxt(o) { var f = [Math.cos(o.a), Math.sin(o.a)], s9 = nearSeg([o.x, o.z], ['m', 'l', 'e', 'b', 'n', 'v', 'A', 'E'], 7);
     if (s9) { var d = s9.dir, g9 = Math.abs(Math.atan2(f[0] * d[1] - f[1] * d[0], f[0] * d[0] + f[1] * d[1])) / D2R; if (g9 > 90) g9 = 180 - g9; return '· 차로와 ' + Math.round(g9) + '°'; }
     return '· 북쪽 기준 ' + Math.round((Math.atan2(f[0], -f[1]) / D2R + 360) % 360) + '°'; }
   function handles(o) {
@@ -618,7 +668,7 @@
   /* 점에서 옆으로 쏘아 같은 방향의 선까지 거리(오른쪽 +, 왼쪽 −) */
   function lateral(p, d) {
     var B = base(), nx = -d[1], nz = d[0], pos = null, neg = null;
-    ['m', 'l', 'e', 'b', 'n', 'v'].forEach(function (t) {
+    ['m', 'l', 'e', 'b', 'n', 'v', 'A', 'E'].forEach(function (t) {
       B.lines[t].forEach(function (Q) {
         for (var i = 1; i < Q.length; i++) {
           var a = Q[i - 1], b = Q[i], ex = b[0] - a[0], ez = b[1] - a[1], L = Math.hypot(ex, ez);
@@ -670,7 +720,7 @@
       o.a = Math.cos(o.a - th) >= 0 ? th : th + PI;
       return '횡단보도 방향에 맞췄습니다 — 반대면 ↔';
     }
-    var s = nearSeg(p, ['m', 'l', 'e', 'b', 'n', 'v'], 7);
+    var s = nearSeg(p, ['m', 'l', 'e', 'b', 'n', 'v', 'A', 'E'], 7);
     if (!s) return '가까운 차선이 없어 방향을 맞추지 못했습니다';
     var d = s.dir, sn = senseOf(p, d, o.a), f = [d[0] * sn.s, d[1] * sn.s];
     o.a = Math.atan2(f[1], f[0]);
@@ -682,7 +732,7 @@
     return sn.how ? '차로 방향에 맞췄습니다(' + sn.how + ' 기준) — 반대면 ↔' : '차선 방향에 맞췄습니다 — 진행 방향은 ↔ 로 확인';
   }
   function standUp() {
-    var s = nearSeg([V.cx, V.cz], ['m', 'l', 'e', 'b', 'n', 's'], 40);
+    var s = nearSeg([V.cx, V.cz], ['m', 'l', 'e', 'b', 'n', 's', 'A', 'E'], 40);
     if (!s) { hint('가까운 도로선이 없습니다', 2000); return; }
     var d = s.t === 's' ? [-s.dir[1], s.dir[0]] : s.dir;
     var a = -PI / 2 - Math.atan2(d[1], d[0]), b = a + PI;
@@ -753,7 +803,7 @@
     if (PLACE) {
       h = '<b>' + esc(PLACE.name) + '</b>' + (PLACE.t === 'path' ? b('done', '✔ 완료') : '') + (PLACE.t === 'veh' ? b('asnap', snapOn() ? '🧲 놓을 때 차로 방향 맞춤: 켬' : '🧲 놓을 때 차로 방향 맞춤: 끔') : '') + b('cancel', '✕ 그만');
     } else if (o) {
-      if (o.t === 'veh') h = '<b>#' + o.n + ' ' + KM[o.k].nm + ' <small style="font-weight:600;color:#475569">' + angTxt(o) + '</small></b>' + b('ccw', '⟲ 15°') + b('cw', '⟳ 15°') + b('ccw3', '⟲ 3°') + b('cw3', '⟳ 3°') + b('flip', '↔ 반대로') + b('snap', '🧲 차로 맞춤') + b('ghost', o.ghost ? '◼ 실선' : '👻 진행 전(점선)') + b('copy', '⧉ 같은 번호 복사') + b('memo', '✏️ 글') + b('size', '📏 크기·번호') + b('del', '🗑');
+      if (o.t === 'veh') h = '<b>#' + o.n + ' ' + KM[o.k].nm + ' <small style="font-weight:600;color:#475569">' + angTxt(o) + '</small></b>' + b('ccw', '⟲ 15°') + b('cw', '⟳ 15°') + b('ccw3', '⟲ 3°') + b('cw3', '⟳ 3°') + b('flip', '↔ 반대로') + b('snap', '🧲 차로 맞춤') + b('hit', HITPICK === o.id ? '💥 접촉 부위를 누르세요' : o.hit ? '💥 접촉: ' + hitName(o) : '💥 최초 접촉 부위') + (o.hit ? b('unhit', '✕ 접촉 지움') : '') + b('ghost', o.ghost ? '◼ 실선' : '👻 진행 전(점선)') + b('copy', '⧉ 같은 번호 복사') + b('memo', '✏️ 글') + b('size', '📏 크기·번호') + b('del', '🗑');
       else if (o.t === 'sig' || o.t === 'psig') h = '<b>' + (o.t === 'sig' ? '차량 신호' : '보행 신호') + '</b>' + (o.t === 'sig' ? SIG : PSIG).map(function (s) { return '<button data-st="' + s[0] + '"' + (o.st === s[0] ? ' class="on"' : '') + '>' + s[1].replace('보행 ', '') + '</button>'; }).join('') + rotBtns(o) + b('memo', '✏️ 글') + b('del', '🗑');
       else {
         var nm = { imp: '충격지점', path: '진행 방향', skid: '노면 흔적', dim: '치수선', debris: '파편', liquid: '액체 흔적', ref: '기준점', text: '글', sign: SIGNNM[o.k] }[o.t];
@@ -781,6 +831,8 @@
     else if (a === 'ccw' || a === 'cw' || a === 'ccw3' || a === 'cw3') { mark(); o.a = (o.a != null ? o.a : -V.rot) + (a.charAt(0) === 'c' && a.charAt(1) === 'w' ? 1 : -1) * (a.slice(-1) === '3' ? 3 : 15) * D2R; }
     else if (a === 'flat') { mark(); delete o.a; }
     else if (a === 'flip') { mark(); o.a += PI; }
+    else if (a === 'hit') { HITPICK = HITPICK === o.id ? null : o.id; if (HITPICK) hint('차 테두리에서 처음 닿은 자리를 누르세요 — 가장 가까운 면에 붙습니다(차로 걸친 부분도)', 4000); selbar(); draw(); return; }
+    else if (a === 'unhit') { mark(); delete o.hit; HITPICK = null; }
     else if (a === 'snap') { mark(); hint(snap(o), 3000); }
     else if (a === 'ghost') { mark(); o.ghost = !o.ghost; }
     else if (a === 'copy') { mark(); var c = JSON.parse(JSON.stringify(o)); c.x -= Math.cos(o.a) * (o.L + 1.5); c.z -= Math.sin(o.a) * (o.L + 1.5); c.ghost = !o.ghost; c.memo = ''; SEL = add(c).id; hint('같은 번호를 하나 더 놓았습니다 — 진행 전 위치로 옮기세요', 3000); }
@@ -811,7 +863,8 @@
     if (ids.length === 2) { var a = PT[ids[0]], b = PT[ids[1]]; G = { mode: 'pinch', d: dist(a, b), s: V.s, w: U(V, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; return; }
     if (ids.length > 2) return;
     G = { mode: 'pan', p: p, last: p, moved: false };
-    if (PLACE) { if (PLACE.t === 'veh') { G.mode = 'aim'; G.w0 = U(V, p[0], p[1]); } return; }   /* v5 놓는 중 = 누른 자리에 놓고 끈 쪽이 앞(지도 옮기기는 두 손가락) */
+    if (PLACE) { if (PLACE.t === 'veh') { G.mode = 'aim'; G.w0 = U(V, p[0], p[1]); } return; }
+    if (HITPICK) { var ho = obj(HITPICK); G.mode = 'done'; HITPICK = null; if (ho && ho.t === 'veh') { var w9 = U(V, p[0], p[1]), dx = w9[0] - ho.x, dz = w9[1] - ho.z, ca = Math.cos(ho.a), sa = Math.sin(ho.a), f9 = grow(V, ho); mark(); ho.hit = hitSnap(ho, (dx * ca + dz * sa) / f9, (-dx * sa + dz * ca) / f9); save(); hint('최초 접촉: #' + ho.n + ' ' + hitName(ho), 3000); } selbar(); draw(); return; }   /* v5 놓는 중 = 누른 자리에 놓고 끈 쪽이 앞(지도 옮기기는 두 손가락) */
     var o = obj(SEL), hd = handles(o).filter(function (h) { return dist(h.q, p) < 22; })[0];
     if (hd) { G.mode = hd.i === 'rot' ? 'rot' : 'point'; G.i = hd.i; G.o = o; return; }
     var h = hit(p[0], p[1]);
@@ -1058,9 +1111,11 @@
       if (seen[k] != null) { if (o.memo) a[seen[k]] += ' / ' + (o.ghost ? '(점선) ' : '') + o.memo; return; }
       seen[k] = a.length; a.push('#' + o.n + ' ' + KM[o.k].nm + (o.memo ? ' — ' + o.memo : ''));
     });
+    DOC.objs.filter(function (o) { return o.t === 'veh' && o.hit && !o.ghost; }).sort(function (x, y) { return x.n - y.n; }).forEach(function (o) { a.push('💥 #' + o.n + ' 최초 접촉 — ' + hitName(o)); });
     DOC.objs.filter(function (o) { return o.t === 'imp'; }).sort(function (x, y) { return x.n - y.n; }).forEach(function (o) { a.push('충격' + o.n + ' 충격지점' + (o.memo ? ' — ' + o.memo : '')); });
     DOC.objs.filter(function (o) { return o.t === 'skid'; }).forEach(function (o) { a.push((o.memo || '노면 흔적') + ' ' + lenText(o)); });
     DOC.objs.filter(function (o) { return o.t === 'dim'; }).forEach(function (o) { a.push((o.memo || '거리') + ' ' + lenText(o)); });
+    if (approxSeen(V)) a.push(APXT);
     return a;
   }
   function sheetCanvas() {
@@ -1234,7 +1289,7 @@
   $('toSago').addEventListener('click', function () { if (DOC) { saveNow(); this.href = 'sago.html#lat=' + DOC.c[0].toFixed(6) + '&lon=' + DOC.c[1].toFixed(6) + '&when=' + DOC.info.when; } });
   /* 점검용 — 읽기만 */
   window.tgYakdo = {
-    doc: function () { return DOC; }, view: function () { return V; }, base: function () { return base(); },
+    doc: function () { return DOC; }, view: function () { return V; }, base: function () { return base(); }, legend: function () { return legendLines(); },
     screen: function (q) { return T(V, q); }, sheet: function () { return sheetCanvas(); },
     plans: function (ids, when) { return planData().then(function () { var by = {}; sites().forEach(function (a) { by[a.id] = a; }); var dt = new Date(when.slice(0, 10) + 'T00:00:00'), t = when.slice(11, 13) + when.slice(14, 16); return ids.map(function (id) { var a = by[id]; return a.ksc ? kscPhases(a.x, dt, t) : planPhases(a.x, dt, t); }); }); },
     plan: function (no, when) { return planData().then(function () { var a = sites().filter(function (q) { return q.no === String(no); })[0]; var dt = new Date(when.slice(0, 10) + 'T00:00:00'), t = when.slice(11, 13) + when.slice(14, 16); return a.ksc ? kscPhases(a.x, dt, t) : planPhases(a.x, dt, t); }); }

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.open-meteo.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>사고조사 도우미</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root { --bg: #0f172a; --panel: #1e293b; --card: #172033; --ink: #f8fafc; --ink2: #cbd5e1; --ink3: #94a3b8; --line: #334155; --acc: #2563eb; --warn: #fca5a5; --gold: #fde68a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Noto Sans KR", sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 6px; padding: calc(6px + env(safe-area-inset-top)) 8px 6px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 15px; font-weight: 800; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  button, input, select { font: inherit; color: inherit; }
+  button, a.btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: #273449; color: var(--ink); cursor: pointer; font-weight: 700; white-space: nowrap; text-decoration: none; }
+  button.on { background: var(--acc); border-color: #bfdbfe; }
+  button:disabled { opacity: .45; }
+  input, select { min-height: 38px; padding: 4px 8px; border-radius: 9px; border: 1px solid var(--line); background: #0b1324; }
+  main { display: grid; gap: 10px; padding: 10px 10px calc(16px + env(safe-area-inset-bottom)); max-width: 1180px; margin: 0 auto; }
+  @media (min-width: 900px) { main { grid-template-columns: 1fr 1fr; align-items: start; } #cIn, #cSum { grid-column: 1 / -1; } }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px 12px; min-width: 0; }
+  section h2 { font-size: 15px; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  section h3 { font-size: 13px; margin: 10px 0 4px; color: var(--gold); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+  .row label { display: inline-flex; align-items: center; gap: 6px; }
+  .note { color: var(--ink3); font-size: 12.5px; margin-top: 6px; }
+  .warn { color: var(--warn); font-size: 12.5px; margin-top: 4px; }
+  .big { font-size: 17px; font-weight: 800; }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; margin-top: 4px; }
+  .kv b { color: var(--ink2); font-weight: 600; }
+  .ph { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .ph div { min-width: 88px; padding: 6px 8px; border-radius: 10px; background: #0b1324; border: 1px solid var(--line); }
+  .ph div i { display: block; font-style: normal; color: var(--ink3); font-size: 12px; }
+  .ph div s { text-decoration: none; font-weight: 800; font-size: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .chips button { min-height: 32px; font-size: 12.5px; padding: 0 8px; }
+  .chk label { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; border-bottom: 1px dashed #263248; }
+  .chk input { min-height: 0; width: 18px; height: 18px; margin-top: 2px; flex: none; }
+  .chk label.done span { color: var(--ink3); text-decoration: line-through; }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #334155; }
+  .tag.r { background: #7f1d1d; } .tag.y { background: #713f12; } .tag.g { background: #14532d; } .tag.b { background: #1e3a8a; }
+  .calcRes { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #0b1324; border: 1px solid #3b5b8f; }
+  #calcTabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+  #calcTabs button { min-height: 34px; font-size: 13px; padding: 0 9px; }
+  @media (min-width: 900px) { #cCalc { grid-column: 1 / -1; } }
+  #simCv { width: 100%; height: 120px; display: block; margin-top: 8px; border-radius: 10px; background: #0b1324; }
+  table { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 13px; }
+  td, th { padding: 4px 6px; border-bottom: 1px solid #263248; text-align: left; }
+  th { color: var(--ink3); font-weight: 600; }
+  #guide { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(2,6,23,.72); }
+  #guide.on { display: flex; }
+  #guide > div { max-width: 460px; max-height: 88vh; overflow-y: auto; background: var(--panel); border: 1px solid #475569; border-radius: 16px; padding: 14px 16px; }
+  #guide ol { padding-left: 20px; margin: 8px 0; }
+  #guide li { margin: 5px 0; }
+  .muted { color: var(--ink3); }
+</style>
+</head>
+<body>
+<header>
+  <a class="btn" id="back" href="index.html" aria-label="지도로">←</a>
+  <h1>🔎 사고조사 도우미</h1>
+  <a class="btn" href="#calc=1" id="toCalc" aria-label="사고 계산">🧮</a>
+  <a class="btn" id="toYakdo" href="yakdo.html">🚓 약도</a>
+  <button id="bHelp" aria-label="사용법">ⓘ</button>
+</header>
+<main>
+  <section id="cIn">
+    <h2>사고 일시·자리</h2>
+    <div class="row">
+      <label>일시 <input type="datetime-local" id="iWhen"></label>
+      <button id="bNow">지금</button>
+    </div>
+    <div class="row">
+      <span id="placeTx" class="muted">자리를 아직 안 골랐습니다</span>
+    </div>
+    <div class="row">
+      <button id="bGps">📍 내 위치</button>
+      <a class="btn" id="bPick" href="index.html">🗺 지도에서 고르기</a>
+      <button id="bGo" class="on">🔎 찾기</button>
+    </div>
+    <p class="note">지도에서 고르기 = 지도에서 사고 자리를 길게 누르고 「🔎 사고조사」. 이 쪽에서 적은 것은 기기에서 나가지 않습니다(날씨를 받을 때만 좌표 두 개가 Open-Meteo 로 갑니다).</p>
+  </section>
+  <section id="cCalc"><h2>🧮 사고 계산</h2><div id="calcTabs"></div><div id="calcBody"></div><p class="note">모든 결과는 물리 식·판결에 적힌 식으로 셈한 참고값입니다. 감정·확정 수치가 아닙니다. 입력은 이 화면 밖으로 나가지도, 남지도 않습니다.</p></section>
+  <section id="cSig"><h2>🚦 그 시각 신호 계획값</h2><div id="sigOut" class="muted">일시와 자리를 정하고 「찾기」를 누르세요.</div></section>
+  <section id="cWx"><h2>🌤 그 시각 날씨·밝기</h2><div id="sunOut"></div><div id="wxOut"></div></section>
+  <section id="cRoad"><h2>🛣 도로 조건 (공개 자료)</h2><div id="roadOut" class="muted">「찾기」를 누르면 가까운 교차로의 차로·제한속도·사고 이력을 보여 줍니다.</div></section>
+  <section id="cSim">
+    <h2>🎬 제동·정지 거리 시뮬</h2>
+    <div class="row">
+      <label>속도 <input type="number" id="sV" min="5" max="200" step="1" value="50" style="width:76px"> km/h</label>
+      <label>노면 <select id="sMu">
+        <option value="0.75">마른 아스팔트 (μ≈0.75)</option>
+        <option value="0.5">젖은 노면 (μ≈0.5)</option>
+        <option value="0.25">눈 덮인 노면 (μ≈0.25)</option>
+        <option value="0.1">빙판 (μ≈0.1)</option>
+      </select></label>
+    </div>
+    <div class="row">
+      <label>반응 시간 <input type="number" id="sT" min="0" max="3" step="0.1" value="1.0" style="width:66px"> 초</label>
+      <label>충돌 지점까지 <input type="number" id="sD" min="0" max="500" step="1" placeholder="m" style="width:76px"> m</label>
+      <label>황색 <input type="number" id="sY" min="2" max="6" step="0.5" value="3" style="width:60px"> 초</label>
+    </div>
+    <div id="simOut"></div>
+    <canvas id="simCv"></canvas>
+    <div class="row"><button id="sPlay">▶ 움직여 보기</button></div>
+    <h3>스키드마크 → 최저 속도 추정</h3>
+    <div class="row"><label>흔적 길이 <input type="number" id="sK" min="0" max="200" step="0.1" placeholder="m" style="width:76px"> m</label><span id="skOut"></span></div>
+    <p class="note">물리 식(정지거리 = 속도×반응 시간 + 속도²÷(2×μ×9.8))으로 셈한 참고값입니다. μ(마찰 계수)는 노면·타이어·차종마다 달라 위 값은 흔히 쓰는 근사입니다 — 감정·확정 수치가 아닙니다.</p>
+  </section>
+  <section id="cChk"><h2>📋 사고조사 점검 항목 <button id="chkClr" style="min-height:30px;font-size:12px">비우기</button></h2><div id="chkOut" class="chk"></div><p class="note">공개된 일반 조사 순서를 모은 참고 목록입니다. 소속 지침·규칙이 우선합니다. 체크는 이 탭에만 남습니다.</p></section>
+  <section id="cSum"><h2>📄 찾은 내용 한 장</h2><div class="row"><button id="bCopy">📋 글로 복사</button></div><p class="note">보고서에 붙일 수 있게 일시·자리·신호 계획값·날씨·도로 조건을 글로 모읍니다. 모든 값은 참고값이며 출처를 같이 적습니다.</p></section>
+</main>
+<div id="guide" role="dialog" aria-modal="true" aria-labelledby="gT"><div>
+  <h2 id="gT" class="big">🔎 사고조사 도우미 — 이렇게 씁니다</h2>
+  <ol>
+    <li><b>일시</b>를 적고 <b>자리</b>를 고릅니다(지도에서 길게 누르기 → 「🔎 사고조사」, 또는 📍 내 위치).</li>
+    <li><b>🔎 찾기</b> — 가까운 교차로의 <b>그 시각 신호 계획값</b>(요일·특수일·시차 주의 포함)이 나옵니다.</li>
+    <li><b>🌤 날씨 받기</b> — 그 시각의 강수·기온·시정과 노면 추정, 일출·일몰로 본 밝기.</li>
+    <li><b>🛣 도로 조건</b> — 들어오는 길별 차로·제한속도, 단속 카메라, 10년 사고 이력, 어린이보호구역 시설.</li>
+    <li><b>🚓 약도</b> — 같은 자리·일시로 사고 약도를 열어 차·사람·흔적과 현시를 그립니다.</li>
+    <li><b>🧮 사고 계산</b> — 위드마크(음주량·역추산·후행음주), 마찰계수, 스키드·요마크·추락 속도, 운동량, 보행자 투사.</li>
+    <li><b>🎬 시뮬</b> — 속도·노면으로 정지거리, 스키드마크로 최저 속도를 셈해 봅니다.</li>
+  </ol>
+  <p class="note">신호는 계획값이며 그 순간 어느 현시였는지는 셈하지 않습니다(블랙박스·CCTV로 확인). 날씨는 모형값이라 기상청 관측으로 확정하세요.</p>
+  <div class="row" style="justify-content:flex-end"><button id="gOk" class="on">알겠습니다</button></div>
+</div></div>
+<script src="js/sigplan.js?v=1"></script>
+<script src="js/sago-calc.js?v=1"></script>
+<script src="js/sago.js?v=1"></script>
+</body>
+</html>

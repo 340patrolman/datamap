@@ -5,7 +5,8 @@
 #        + data/tgis-lane(이미 그려진 실제 차선 — 그 자리는 건너뛴다)
 #   셈 = 링크 선을 「그 방향 주행차로 묶음의 가운데」로 보고 차로 수 × 3.5m(설계값)로 차선·가장자리를 긋는다.
 #        올림픽대로·경부 덮인 구간에서 실제 차선과 맞대 본 결과(2026-12-08): 링크 선은 주행차로 묶음 가운데 둘레(±3m) — 그래서 「근사」.
-#        실제 차선(l·e·m·n·b)이 링크 둘레 ±12m 안에 나란히 있으면 그 5m 토막은 비운다. 비는 토막이 15m 넘게 이어질 때만 긋는다.
+#        실제 선(l·e·m·n·b)이 차로 폭 + 2.5m 안에 차로 수만큼 나란히 있으면 그 5m 토막은 비운다(가장자리 선만 있는 곳은 긋는다 · 2026-12-08 반포IC 경부).
+#        실제 가장자리 둘이 차로 수 × 3.1~3.9m 로 보이면 그 사이를 나눈다 · 같은 방향 링크가 겹치는 나들목은 한 번만(차로 많은 링크 먼저) · 20m 이하 끊김은 메운다 · 토막 끝은 3m 늘려 이음매를 덮는다.
 #   2026-12-08 소유자 「올림픽대로 경부고속도로 서울구간 차로 표시가 제대로 안 되어 있는데 차로변경 중 사고는 …」
 #   칸 꼴은 tgis-lane 과 같다(500m · 원점 o · 0.1m 차이값) · 종류 A = 차선(점선) · E = 가장자리(실선)
 import os, json, math, collections, datetime
@@ -58,6 +59,37 @@ def real_near(px, pz, ux, uz):
             lam = (wx * ez - wz * ex) / den; mu = (wx * rz - wz * rx) / den
             if -0.05 <= mu <= 1.05 and abs(lam) <= NEAR: return True
     return False
+
+
+def cross(px, pz, ux, uz, rad):
+    # 옆으로 쏜 선에 걸리는 나란한 실제 선의 옆 거리(오른쪽 +) — 0.8m 안은 한 선
+    rx, rz = -uz, ux; out = []
+    for n in {cname(px + dx, pz + dz) for dx in (-rad, rad) for dz in (-rad, rad)}:
+        for (p, q) in segs(n):
+            ex, ez = q[0] - p[0], q[1] - p[1]; L = math.hypot(ex, ez)
+            if L < 0.3 or abs(ex * ux + ez * uz) / L < 0.9: continue
+            den = rx * ez - rz * ex
+            if abs(den) < 1e-9: continue
+            wx, wz = p[0] - px, p[1] - pz
+            lam = (wx * ez - wz * ex) / den; mu = (wx * rz - wz * rx) / den
+            if -0.05 <= mu <= 1.05 and abs(lam) <= rad: out.append(lam)
+    out.sort(); ded = []
+    for v in out:
+        if not ded or v - ded[-1] > 0.8: ded.append(v)
+    return ded
+
+
+def judge(s, nl):
+    # None = 실제 차선이 차로 수만큼 있다(긋지 않음) · ('c',) = 가운데 기준 · ('a', 왼쪽, 오른쪽) = 실제 가장자리 둘 사이를 차로 수로 나눔
+    half = nl * LW / 2
+    offs = cross(s[0], s[1], s[2], s[3], half + 6)
+    if len([v for v in offs if abs(v) <= half + 2.5]) >= nl: return None
+    best = None
+    for i, a in enumerate(offs):
+        for b in offs[i + 1:]:
+            w, mid = b - a, (a + b) / 2
+            if nl * 3.1 <= w <= nl * 3.9 and abs(mid) <= 4.5 and (best is None or abs(mid) < abs(best[0])): best = (mid, a, b)
+    return ('a', best[1], best[2]) if best else ('c',)
 
 
 def simplify(P, tol=0.15):
@@ -130,27 +162,79 @@ def main():
             d = e[pick]; c = d[0] * mine[0] + d[1] * mine[1]
             if c > 0.7 and (best is None or c > best[0]): best = (c, d)
         return best[1] if best else None
+    # 나들목 둘레처럼 같은 방향 링크가 겹쳐 지나는 곳은 한 번만(차로 많은 링크 먼저) — 이미 그은 같은 방향 점이 3.5m 안이면 건너뜀
+    drawn = collections.defaultdict(list)
+
+    def dup(s):
+        gx, gz = int(s[0] // 10), int(s[1] // 10)
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                for q in drawn[(gx + dx, gz + dz)]:
+                    if q[2] * s[2] + q[3] * s[3] > 0.9 and math.hypot(q[0] - s[0], q[1] - s[1]) < 3.5: return True
+        return False
+    use.sort(key=lambda u: (-u[0][6], u[0][0]))
     for L, P, e in use:
         nm, nl = L[7], L[6]
         S = samples(P, nb(into[L[1]], L, e[0], 1), nb(outof[L[2]], L, e[1], 0))
         if len(S) < 2: continue
-        gap = [not real_near(s[0], s[1], s[2], s[3]) for s in S]
-        stat[(nm, 'all')] += len(S); stat[(nm, 'gap')] += sum(gap)
+        dp = [dup(s) for s in S]
+        jd = [None if dp[t] else judge(s, nl) for t, s in enumerate(S)]
+        # 판정이 5m 마다 오가며 생기는 구멍 메우기 — 빈 토막 사이에 낀 20m 이하 「있음」(겹침 아닌 것)은 빈 것으로 · 가장자리 붙임이 20m 안 되면 가운데 기준으로
+        t = 0
+        while t < len(S):
+            if jd[t] is not None: t += 1; continue
+            u = t
+            while u < len(S) and jd[u] is None: u += 1
+            if 0 < t and u < len(S) and u - t <= 4 and not any(dp[t:u]):
+                for v in range(t, u): jd[v] = ('c',)
+            t = u
+        t = 0
+        while t < len(S):
+            if not (jd[t] and jd[t][0] == 'a'): t += 1; continue
+            u = t
+            while u < len(S) and jd[u] and jd[u][0] == 'a': u += 1
+            if u - t < 4:
+                for v in range(t, u): jd[v] = ('c',)
+            t = u
+        for s in S: drawn[(int(s[0] // 10), int(s[1] // 10))].append(s)
+        gap = [x is not None for x in jd]
+        stat[(nm, 'all')] += len(S); stat[(nm, 'gap')] += sum(gap); stat[(nm, 'anchor')] += sum(1 for x in jd if x and x[0] == 'a')
         i = 0
         while i < len(S):
             if not gap[i]: i += 1; continue
             k = i
             while k < len(S) and gap[k]: k += 1
-            run = S[i:k]
+            run, rj = S[i:k], jd[i:k]
             if len(run) >= 4:
-                for c0 in range(0, len(run) - 1, 20):
-                    part = run[c0:c0 + 21]
-                    if len(part) < 2: continue
-                    for m in range(nl + 1):
-                        off = -nl * LW / 2 + m * LW
-                        Q = simplify([(p[0] - p[3] * off, p[1] + p[2] * off) for p in part])
-                        n = cname(Q[0][0], Q[0][1]); ci, cj = map(int, n.split('_'))
-                        cells[n]['E' if m in (0, nl) else 'A'].append(enc(Q, ci * CELL, cj * CELL))
+                # 실제 가장자리에 붙인 토막은 앞뒤 둘씩 가운데값으로 다듬는다
+                ed = []
+                for t in range(len(run)):
+                    if rj[t][0] != 'a': ed.append(None); continue
+                    w = [rj[u] for u in range(max(0, t - 2), min(len(run), t + 3)) if rj[u][0] == 'a']
+                    ed.append((sorted(x[1] for x in w)[len(w) // 2], sorted(x[2] for x in w)[len(w) // 2]))
+
+                def off(t, m):
+                    if ed[t] is None: return -nl * LW / 2 + m * LW
+                    if m in (0, nl): return None
+                    a, b = ed[t]; return a + m * (b - a) / nl
+                for m in range(nl + 1):
+                    cur = []
+
+                    def flush():
+                        for c0 in range(0, len(cur) - 1, 20):
+                            part = cur[c0:c0 + 21]
+                            if len(part) < 2: continue
+                            Q = simplify(part)
+                            n = cname(Q[0][0], Q[0][1]); ci, cj = map(int, n.split('_'))
+                            cells[n]['E' if m in (0, nl) else 'A'].append(enc(Q, ci * CELL, cj * CELL))
+                    for t, p in enumerate(run):
+                        o = off(t, m)
+                        if o is None:
+                            flush(); cur = []; continue
+                        if t == 0: cur.append((p[0] - p[3] * o - p[2] * 3, p[1] + p[2] * o - p[3] * 3))
+                        cur.append((p[0] - p[3] * o, p[1] + p[2] * o))
+                        if t == len(run) - 1: cur.append((p[0] - p[3] * o + p[2] * 3, p[1] + p[2] * o + p[3] * 3))
+                    flush()
             i = k
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
@@ -167,7 +251,7 @@ def main():
         'schema': 'tg-lane-approx/1', 'made': datetime.date.today().isoformat(), 'cell': CELL, 'unit': 0.1,
         'kinds': {'A': '근사 차선(점선)', 'E': '근사 가장자리'},
         'source': '국가교통정보센터 표준노드링크 2026-09-14판(data/nav-express.json — 링크 선·차로 수) · 실제 차선 자리는 data/tgis-lane(서울시 교통안전시설물)에서 확인해 비움',
-        'note': '근사 — 링크 선을 주행차로 묶음 가운데로 보고 차로 수 × 3.5m(설계값)로 그었다. 실제 차로 폭·갓길·중앙분리대·차로 수 변화 지점과 다를 수 있다(±3m 안팎). 서울 둘레 상자 안 고속·도시고속 본선(연결로 뺌)에서 실제 차선이 없는 구간만.',
+        'note': '근사 — 실제 차선이 그 링크의 차로 수보다 적게 보이는 곳(가장자리 선만 있는 곳 포함)에만 긋는다. 실제 가장자리 둘(폭이 차로 수 × 3.1~3.9m)이 보이면 그 사이를 차로 수로 똑같이 나누고(A만), 아니면 링크 선을 주행차로 묶음 가운데로 보고 차로 수 × 3.5m(설계값)로 그었다. 실제 차로 폭·갓길·중앙분리대·차로 수 변화 지점과 다를 수 있다(±3m 안팎). 서울 둘레 상자 안 고속·도시고속 본선(연결로 뺌)에서 실제 차선이 없는 구간만.',
         'km': by, 'cells': idx,
     }
     open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8', newline='\n').write(json.dumps(meta, ensure_ascii=False, separators=(',', ':')))

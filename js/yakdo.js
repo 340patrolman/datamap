@@ -660,7 +660,7 @@
     if (cl) return { s: cl.s, how: '중앙선(우측통행)' };
     return { s: Math.cos(now) * d[0] + Math.sin(now) * d[1] >= 0 ? 1 : -1, how: '' };
   }
-  function snap(o) {
+  function snap(o, keepPos) {   /* keepPos = 놓을 때 — 방향만 맞추고 자리는 누른 그대로(차로 걸침·인도) · 🧲 단추는 차로 가운데로도 */
     var p = [o.x, o.z];
     if (o.k === 'ped' || o.k === 'down') {
       var best = null;
@@ -677,7 +677,7 @@
     var lat = lateral(p, d);
     if (lat[0] != null && lat[1] != null) {
       var wd = lat[1] - lat[0];
-      if (wd > 2.2 && wd < 5.2) { var mid = (lat[0] + lat[1]) / 2; o.x += -d[1] * mid; o.z += d[0] * mid; }
+      if (!keepPos && wd > 2.2 && wd < 5.2) { var mid = (lat[0] + lat[1]) / 2; o.x += -d[1] * mid; o.z += d[0] * mid; }
     }
     return sn.how ? '차로 방향에 맞췄습니다(' + sn.how + ' 기준) — 반대면 ↔' : '차선 방향에 맞췄습니다 — 진행 방향은 ↔ 로 확인';
   }
@@ -717,7 +717,7 @@
     if (p.t === 'veh') {
       mark();
       var o = add({ t: 'veh', k: p.k, x: w[0], z: w[1], a: -PI / 2 - V.rot, L: KM[p.k].L, W: KM[p.k].W, n: nextNo('veh') });
-      var msg = snapOn() ? snap(o) : '놓은 자리·방향 그대로(자동 맞춤 꺼짐) — ↻ 손잡이·⟲⟳ 로 돌립니다'; PLACE = null; SEL = o.id; hint(msg || '끌어서 옮기고 ↻ 손잡이로 돌립니다', 3500);
+      var msg = snapOn() ? snap(o, 1) : '놓은 자리·방향 그대로(자동 맞춤 꺼짐) — ↻ 손잡이·⟲⟳ 로 돌립니다'; PLACE = null; SEL = o.id; hint(msg || '끌어서 옮기고 ↻ 손잡이로 돌립니다', 3500);
     } else if (p.t === 'path' || p.t === 'skid' || p.t === 'dim') {
       p.pts.push([w[0], w[1]]);
       if (p.t !== 'path' && p.pts.length >= 2) { finishLine(); return; }
@@ -751,7 +751,7 @@
     var el = $('selbar'), o = obj(SEL), h = '';
     var b = function (a, t) { return '<button data-a="' + a + '">' + t + '</button>'; };
     if (PLACE) {
-      h = '<b>' + esc(PLACE.name) + '</b>' + (PLACE.t === 'path' ? b('done', '✔ 완료') : '') + (PLACE.t === 'veh' ? b('asnap', snapOn() ? '🧲 놓을 때 차로 맞춤: 켬' : '🧲 놓을 때 차로 맞춤: 끔') : '') + b('cancel', '✕ 그만');
+      h = '<b>' + esc(PLACE.name) + '</b>' + (PLACE.t === 'path' ? b('done', '✔ 완료') : '') + (PLACE.t === 'veh' ? b('asnap', snapOn() ? '🧲 놓을 때 차로 방향 맞춤: 켬' : '🧲 놓을 때 차로 방향 맞춤: 끔') : '') + b('cancel', '✕ 그만');
     } else if (o) {
       if (o.t === 'veh') h = '<b>#' + o.n + ' ' + KM[o.k].nm + ' <small style="font-weight:600;color:#475569">' + angTxt(o) + '</small></b>' + b('ccw', '⟲ 15°') + b('cw', '⟳ 15°') + b('ccw3', '⟲ 3°') + b('cw3', '⟳ 3°') + b('flip', '↔ 반대로') + b('snap', '🧲 차로 맞춤') + b('ghost', o.ghost ? '◼ 실선' : '👻 진행 전(점선)') + b('copy', '⧉ 같은 번호 복사') + b('memo', '✏️ 글') + b('size', '📏 크기·번호') + b('del', '🗑');
       else if (o.t === 'sig' || o.t === 'psig') h = '<b>' + (o.t === 'sig' ? '차량 신호' : '보행 신호') + '</b>' + (o.t === 'sig' ? SIG : PSIG).map(function (s) { return '<button data-st="' + s[0] + '"' + (o.st === s[0] ? ' class="on"' : '') + '>' + s[1].replace('보행 ', '') + '</button>'; }).join('') + rotBtns(o) + b('memo', '✏️ 글') + b('del', '🗑');
@@ -774,7 +774,7 @@
     var t = e.target.closest('button'); if (!t) return;
     var a = t.getAttribute('data-a'), st = t.getAttribute('data-st'), o = obj(SEL);
     if (a === 'cancel') { endPlace(); return; }
-    if (a === 'asnap') { try { localStorage.setItem(SNAPK, snapOn() ? '0' : '1'); } catch (e2) {} hint(snapOn() ? '놓을 때 차로 방향·가운데로 맞춥니다' : '놓은 자리·방향 그대로 둡니다 — 필요하면 🧲 차로 맞춤 단추', 2500); selbar(); return; }
+    if (a === 'asnap') { try { localStorage.setItem(SNAPK, snapOn() ? '0' : '1'); } catch (e2) {} hint(snapOn() ? '톡 누르면 차로 방향에 맞춥니다(자리는 누른 그대로)' : '톡 누르면 방향도 그대로 둡니다 — 필요하면 🧲 차로 맞춤 단추', 2500); selbar(); return; }
     if (a === 'done') { finishLine(); return; }
     if (!o) return;
     if (st) { mark(); o.st = st; }
@@ -811,7 +811,7 @@
     if (ids.length === 2) { var a = PT[ids[0]], b = PT[ids[1]]; G = { mode: 'pinch', d: dist(a, b), s: V.s, w: U(V, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; return; }
     if (ids.length > 2) return;
     G = { mode: 'pan', p: p, last: p, moved: false };
-    if (PLACE) return;
+    if (PLACE) { if (PLACE.t === 'veh') { G.mode = 'aim'; G.w0 = U(V, p[0], p[1]); } return; }   /* v5 놓는 중 = 누른 자리에 놓고 끈 쪽이 앞(지도 옮기기는 두 손가락) */
     var o = obj(SEL), hd = handles(o).filter(function (h) { return dist(h.q, p) < 22; })[0];
     if (hd) { G.mode = hd.i === 'rot' ? 'rot' : 'point'; G.i = hd.i; G.o = o; return; }
     var h = hit(p[0], p[1]);
@@ -829,6 +829,8 @@
     }
     if (G.mode === 'done') return;
     if (!G.moved && dist(p, G.p) < 6) return;
+    if (G.mode === 'aim') { var w9 = U(V, p[0], p[1]); if (!G.o) { G.moved = true; mark(); G.o = add({ t: 'veh', k: PLACE.k, x: G.w0[0], z: G.w0[1], a: -PI / 2 - V.rot, L: KM[PLACE.k].L, W: KM[PLACE.k].W, n: nextNo('veh') }); SEL = G.o.id; PLACE = null; }
+      if (dist(w9, G.w0) > 0.05) G.o.a = Math.atan2(w9[1] - G.w0[1], w9[0] - G.w0[0]); G.last = p; draw(); return; }
     var w = U(V, p[0], p[1]), l = U(V, G.last[0], G.last[1]), dx = w[0] - l[0], dz = w[1] - l[1];
     if (!G.moved) {
       G.moved = true;
@@ -848,7 +850,7 @@
     if (G.mode !== 'done' && !G.moved && e.type === 'pointerup') {
       if (PLACE) placeAt(U(V, p[0], p[1]));
       else { var h = hit(p[0], p[1]); SEL = h ? h.id : null; selbar(); draw(); }
-    } else if (G.moved) { save(); if (G.mode === 'rot') selbar(); }
+    } else if (G.moved) { save(); if (G.mode === 'rot' || G.mode === 'aim') selbar(); if (G.mode === 'aim') hint('누른 자리 그대로 · 끈 쪽이 앞 — 더 돌리려면 ↻ 손잡이 · 옮기려면 끌기', 3000); }
     if (!Object.keys(PT).length) G = null;
   }
   cv.addEventListener('pointerup', up);
@@ -872,7 +874,7 @@
   $('sheet').addEventListener('click', function (e) { if (e.target.closest('[data-x]')) closeSheet(); });
 
   function sheetCar() {
-    openSheet('car', '🚗 차·사람 — 고르고 도로를 누르세요', '<div class="grid">' + KIND.map(function (k) { return '<button data-veh="' + k[0] + '"><canvas width="144" height="48" data-ic="' + k[0] + '"></canvas>' + k[1] + '</button>'; }).join('') + '</div><p class="note">놓으면 가까운 차선의 방향에 맞춥니다. 크기는 보통 크기(설계값)이고 「📏 크기·번호」에서 고칠 수 있습니다. 번호(#1·#2)는 놓은 차례이며 가해·피해를 뜻하지 않습니다.</p>');
+    openSheet('car', '🚗 차·사람 — 고르고 놓을 자리를 누르세요(누른 채 끌면 앞 방향)', '<div class="grid">' + KIND.map(function (k) { return '<button data-veh="' + k[0] + '"><canvas width="144" height="48" data-ic="' + k[0] + '"></canvas>' + k[1] + '</button>'; }).join('') + '</div><p class="note">놓으면 가까운 차선의 방향에 맞춥니다. 크기는 보통 크기(설계값)이고 「📏 크기·번호」에서 고칠 수 있습니다. 번호(#1·#2)는 놓은 차례이며 가해·피해를 뜻하지 않습니다.</p>');
     Array.prototype.forEach.call($('sheet').querySelectorAll('canvas[data-ic]'), function (c) {
       var g = c.getContext('2d'), k = c.getAttribute('data-ic'), m = KM[k], sc = Math.min(112 / (m.L + 0.8), 38 / (m.W + 0.2));
       g.translate(68, 24); g.scale(sc, sc); shape(g, k, m.L, m.W, '#1e3a8a', 2.2 / sc);
@@ -1007,7 +1009,7 @@
   $('sheet').addEventListener('click', function (e) {
     var t = e.target.closest('button'); if (!t) return;
     var d = function (n) { return t.getAttribute(n); };
-    if (d('data-veh')) { startPlace({ t: 'veh', k: d('data-veh'), name: KM[d('data-veh')].nm, msg: KM[d('data-veh')].nm + ' 놓을 자리를 누르세요' }); return; }
+    if (d('data-veh')) { startPlace({ t: 'veh', k: d('data-veh'), name: KM[d('data-veh')].nm, msg: KM[d('data-veh')].nm + ' — 누르면 그 자리 · 누른 채 끌면 끈 쪽이 앞(인도·차로 걸침도 그대로) · 지도 옮기기는 두 손가락' }); return; }
     if (d('data-mk')) {
       var p = d('data-mk').split(':'), k = p[0];
       var nm = { imp: '충격지점', path: '진행 방향', skid: '노면 흔적', debris: '파편', liquid: p[1] ? '혈흔' : '액체 흔적', dim: '치수선', ref: '기준점', text: '글', sig: '차량 신호등', psig: '보행 신호등' }[k];

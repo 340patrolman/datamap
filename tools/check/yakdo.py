@@ -9,6 +9,7 @@
   ② 교통과 현시도 5곳 = 자료의 TOD·패턴 그대로 · 시차제 시간대에는 주의가 붙는다 · 「소유자」 말은 약도에 안 실린다
   ③ 차·보행자를 놓으면 노면 화살표·횡단보도 결에 맞는다 · 자료 밖은 틀 도로(우측통행) · 다시 열어도 남는다 · 화면 오류 0
   ④ 자동 맞춤을 끄면 놓은 자리·방향 그대로 · 고른 차에 차로와 각도 · ⟳ 3° · 글도 돌리고 「가로로」로 되돌린다
+  ⑤ 자동 맞춤을 켜도 자리는 누른 그대로(방향만) · 누른 채 끌면 끈 쪽이 앞
 """
 import sys, os, time, json, math, threading, functools, re, http.server
 
@@ -158,6 +159,23 @@ try:
     a0 = o['a']; press('[data-a="cw3"]'); a1 = q('tgYakdo.doc().objs')[-1]['a']
     check('⟳ 3° = 3도', abs((a1 - a0) * 180 / math.pi - 3) < 1e-6, (a1 - a0) * 180 / math.pi)
     q("localStorage.removeItem('tg_yakdo_snap')")
+    # ⑤ 놓을 때 자리는 늘 그대로(차로 걸침·인도) · 누른 채 끌면 끈 쪽이 앞(2026-12-08 소유자 「회전과 위치를 놓을 때 자유롭게」)
+    press('#nCar'); press('[data-veh="car"]')
+    tap(wx, wz)
+    o = q('tgYakdo.doc().objs')[-1]
+    th = arr[0][2] * math.pi / 180; dfa = abs((o['a'] - math.atan2(-math.sin(th), math.cos(th)) + math.pi) % (2 * math.pi) - math.pi) * 180 / math.pi
+    check('자동 맞춤 켬 — 방향만 맞추고 자리는 누른 그대로', math.hypot(o['x'] - wx, o['z'] - wz) < 0.05 and dfa < 15, [round(o['x'] - wx, 3), round(o['z'] - wz, 3), round(dfa, 1)])
+    press('#nCar'); press('[data-veh="moto"]')
+    rr = q("(function(){var r=document.getElementById('cv').getBoundingClientRect();return [r.left,r.top]})()")
+    A = q('tgYakdo.screen([%f,%f])' % (wx - 3, wz + 3)); B = [A[0] + 60, A[1] - 60]
+    c.cmd('Input.dispatchMouseEvent', type='mousePressed', x=rr[0] + A[0], y=rr[1] + A[1], button='left', clickCount=1)
+    for k9 in range(1, 7):
+        c.cmd('Input.dispatchMouseEvent', type='mouseMoved', x=rr[0] + A[0] + 10 * k9, y=rr[1] + A[1] - 10 * k9, button='left', buttons=1)
+    c.cmd('Input.dispatchMouseEvent', type='mouseReleased', x=rr[0] + B[0], y=rr[1] + B[1], button='left', clickCount=1); time.sleep(0.3)
+    o = q('tgYakdo.doc().objs')[-1]; Bw = q('tgYakdo.view()'); 
+    tip = q('(function(){var o=tgYakdo.doc().objs.slice(-1)[0];return tgYakdo.screen([o.x+Math.cos(o.a)*3,o.z+Math.sin(o.a)*3])})()')
+    ang = math.degrees(math.atan2(tip[1] - A[1], tip[0] - A[0]))
+    check('누른 채 끌기 — 누른 자리에 놓고 끈 쪽(화면 오른쪽 위 −45°)이 앞', o['k'] == 'moto' and math.hypot(o['x'] - (wx - 3), o['z'] - (wz + 3)) < 0.05 and abs(ang + 45) < 3, [round(o['x'] - (wx - 3), 3), round(o['z'] - (wz + 3), 3), round(ang, 1)])
     q("(function(){var D=tgYakdo.doc();D.objs.push({id:D.nid++,t:'text',x:%f,z:%f,memo:'시험 글'});return D.objs.length})()" % (wx + 6, wz))
     tap(wx + 6, wz)
     bar = q("document.getElementById('selbar').innerText")

@@ -901,7 +901,7 @@
 },
 {
 "key": "opp",
-"name": "🏪 가게 자리 기회 칸(사람·땅값·가게 수 조합 · 250m · 가설)",
+"name": "🏪 가게 자리 살펴볼 칸(사람·땅값·가게 수 조합 · 250m · 가설)",
 "group": "소비·상권",
 "default": false,
 "file": "*-seocho.json / pubdata(OSM·서울시)",

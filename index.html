@@ -1046,6 +1046,14 @@
   #m2dChipT { display: none; }
   body:not(.top1) #m2dChips > #m2dChipT { display: inline-flex; align-items: center; color: var(--ink2); border-style: dashed; }
   body.chipfold:not(.top1) #m2dChips > #m2dChipT { color: var(--acc); border: 1.5px solid var(--acc); font-weight: 800; }
+  /* v2.421.0 질문을 고른 뒤 위 막대 — 그 질문에 맞는 빠른 묶음만 · 레이어·이용방법·계산기·접기는 「더 보기 ›」 뒤로(단추는 그대로 있고 가리기만) */
+  #m2dAskP { display: contents; }
+  #m2dAskP button { flex: 0 0 auto; height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+  #m2dAskP button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+  body[data-ask] #m2dFold, body[data-ask] #m2dGuideB, body[data-ask] #m2dChips > #m2dChipT, body[data-ask] #m2dQC .qtax, body[data-ask] #m2dQC .qfav { display: none !important; }
+  body[data-ask="sig"] #m2dQC button[data-qc]:not([data-qc="police|traf"]), body[data-ask="trd"] #m2dQC button[data-qc]:not([data-qc="biz|spend"]),
+  body[data-ask="dong"] #m2dQC button[data-qc]:not([data-qc="people|pop"]):not([data-qc="police|safety"]):not([data-qc="people|move"]) { display: none !important; }
+  body[data-ask].chipfold:not(.top1) #m2dQC button[data-qc] { display: inline-flex; align-items: center; }
   /* v2.252.0 경찰서·시도청 지표표 */
   .pix-ctl { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; } .pix-ctl select { height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 13px; padding: 0 8px; max-width: 100%; }
   .pix-wrap { overflow-x: auto; } table.pix { width: 100%; font-size: 12.5px; } table.pix td, table.pix th { white-space: nowrap; padding: 4px 6px; } table.pix td:nth-child(3) { position: relative; min-width: 84px; } .pix-bar { display: block; height: 4px; border-radius: 2px; margin-top: 2px; } table.pix tr[data-pixst] { cursor: pointer; }
@@ -1418,7 +1426,7 @@
 </div>
 <div id="m2dLoad">지도 자료를 읽는 중…</div>
 <script src="js/travel-time.js?v=5"></script>
-<script src="js/map2d.js?v=2.420.0"></script>
+<script src="js/map2d.js?v=2.421.0"></script>
 <script src="js/sim-ui.js?v=32" defer></script>
 <script src="js/sim-area.js?v=19" defer></script>
 <script src="js/sim-pick.js?v=1" defer></script>

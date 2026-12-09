@@ -1302,7 +1302,7 @@
       G.ppl += facRows('11650', d.name, null); G.jur += ncBlock(d, '11650'); G.ppl += cctRows(d);
       G.jur += polRows(d.k, d.c) + jrsRows(d.k) + agRows(d) + acRows(d) + mdRows(d); G.ppl += fdRows(d.k); G.biz += econRows(d.k); G.home += houseRows(d); G.ppl += popProjRows(d); G.biz += indShiftRows(d) + bzsRows(d); G.home += dealRows(d) + hpRows(d) + ptRows(d) + roneRows(d) + unsoldRows(d); G.etc += petRows(d) + pbzRows(d);
       var X = dgDong(d, '11650', jz ? String(jz).replace(/<[^>]*>/g, '').split(/[(·—]/)[0].trim() : '', G);
-      h = dgHead('🏘', '서울 서초구', d.name, X.tag) + dgBody({ say: X.say, tiles: X.tiles, often: X.often, G: G }).replace('<!--dgx-->', '<!--dgx-->' + orcDongBtns(d));   /* v2.298.1 엮어서 답 찾기 단추는 한눈에 아래 */
+      h = dgHead('🏘', '서울 서초구', d.name, X.tag) + dgBody({ say: X.say, tiles: X.tiles, often: X.often, pre: X.pre, slots: X.slots, G: G }).replace('<!--dgx-->', '<!--dgx-->' + orcDongBtns(d));   /* v2.298.1 엮어서 답 찾기 단추는 한눈에 아래 */
       if (d.k) h += '<div class="lg-btns"><button data-ai="11650|' + esc(d.k || '') + '">🤖 AI용 복사 — 이 동 기본 자료</button></div>';
       if (FRN && FRN.gu['11650']) h += row('외국인 주민(구)', (FRN.gu['11650']['2024'].tot || 0).toLocaleString() + '명 <em>(서초구 · 2024)</em>') + '<div class="lg-btns"><button data-frn="11650">🌏 외국인 자세히(국적·영주·나이·성별)</button></div>';
       h += dgHint() + src('경계: 통계청 SGIS 행정동(2026.7 · 공공누리 1유형) · 인구: 행정안전부 주민등록(2026.8)' + (lv ? ' · 생활인구: 서울시(2026.7 · KT 통신 자료 추정)' : ''));
@@ -2550,11 +2550,15 @@
     return { L: L, v: Object.keys(V).map(function (k) { return [k, V[k]]; }).sort(function (a, b) { return b[1] - a[1]; }) }; }
   function dgHead(icon, trail, name, tag) { return '<h3>' + icon + ' ' + (trail ? '<small class="dgbc">' + esc(trail) + ' › </small>' : '') + esc(name) + (tag ? ' <span class="dgtag">' + esc(tag) + '</span>' : '') + '</h3>'; }
   function dgBody(o) {
-    var h = '<div class="dgg"><div class="dgh">📌 한눈에</div>' + (o.say && o.say.length ? '<ul class="dgs">' + o.say.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') + (o.note ? '<p class="sdnt dgn">' + o.note + '</p>' : '') +
+    var h = (o.pre || '') + '<div class="dgg"><div class="dgh">📌 한눈에</div>' + (o.say && o.say.length ? '<ul class="dgs">' + o.say.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') + (o.note ? '<p class="sdnt dgn">' + o.note + '</p>' : '') +
       '<div class="dgt">' + o.tiles.map(function (t) { return '<div class="dgc"><span>' + t[0] + ' ' + esc(t[1]) + '</span><b>' + t[2] + '</b><small>' + (t[3] || '') + '</small></div>'; }).join('') + '</div>' +
-      (o.often ? '<p class="dgo">🔁 <b>둘레에서 잦은 일</b> — ' + o.often + '</p>' : '') + '</div><!--dgx-->';
+      (o.often ? '<p class="dgo">🔁 <b>둘레에서 잦은 일</b> — ' + o.often + '</p>' : '') + dgSlots(o.slots) + '</div><!--dgx-->';
     DGK.forEach(function (g) { var x = o.G[g[0]]; if (!x) return; h += '<details class="sdx sdxm dgrp" data-k="dg_' + g[0] + '"' + (SDXO['dg_' + g[0]] !== 0 ? ' open' : '') + '><summary>' + g[1] + '</summary><div class="dgi">' + (g[0] === 'jur' ? '<!--dgjur-->' : '') + x + '</div></details>'; });
     return h; }
+  function dgSlots(S) { if (!S || !S.length) return ''; var Y = S.filter(function (s) { return s[1] === 'y'; }), N = S.filter(function (s) { return s[1] !== 'y'; });
+    return '<div class="dsl"><b>🗂 이 카드의 자료</b> <small>있음 ' + Y.length + ' · 없음·받는 중 ' + N.length + '</small>' + (Y.length ? '<p class="dsy">' + Y.map(function (s) { return '<span title="' + esc(s[2]) + '">✓ ' + esc(s[0]) + '</span>'; }).join('') + '</p>' : '') +
+      N.map(function (s) { return '<p class="dsn"><span class="' + (s[1] === '?' ? 'w' : 'n') + '">' + (s[1] === '?' ? '…' : '없음') + '</span><b>' + esc(s[0]) + '</b> — ' + esc(s[2]) + '</p>'; }).join('') + '</div>'; }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-dday]'); if (!b || !sel || !sel.it || !sel.it.d || !sel.it.d.c) return; e.preventDefault(); radOpen(sel.it.d.c); });   /* v2.422.0 동 카드 → 그 동 가운데 반경 분석(맨 위 「🕐 이 자리의 하루」) */
   function dgHint() { return '<p class="lg-n dghint">▸ 묶음 제목을 누르면 접힌다 — 접은 묶음은 다른 동을 볼 때도 접힌 채로 둔다.</p>'; }
   function dgDong(d, gu, jurName, G) {   // 동 카드의 한눈에 · 네 칸 · 잦은 일 + 안전 묶음 맨 앞에 「사고 많은 교차로」
     var p = d.pop, wk = dgWrk(d, gu), st = dgSti(d, gu), jc = dgJct(d, gu), lv = liveNow(d), say = [], ag = gu === '11650' && D.st && D.st.agg ? D.st.agg[d.name] : null, top = jc && jc.L[0];
@@ -2568,7 +2572,18 @@
       ['🚦', '사고 많은 곳', top ? esc(top.r[0]) : '—', top ? '10년 ' + top.t.toLocaleString() + '건' : jc ? '교차로 사고 자료 없음' : '받는 중…'],
       ['👮', '관할', jurName ? esc(jurName) : '—', dgPb(d)]];
     var ev9 = dgEvt(d), often = ev9 ? ev9 : jc && jc.v.length ? '교차로 사고 주 원인 ' + jc.v.slice(0, 2).map(function (x) { return '<b>' + esc(x[0]) + '</b>'; }).join(' · ') + ' <small>(이 동 교차로 ' + jc.L.length + '곳 · 2016~2025 · 근사)</small>' : '';
-    return { tag: wk ? dgTag(wk.r) : '', say: say, tiles: tiles, often: often }; }
+    /* v2.422.0 ③ 답 카드 꼴 — 맨 위 「🕐 이 자리의 하루」 · 한눈에 아래 「🗂 이 카드의 자료」(있음 / 없음 + 까닭 · 형님 「없는 걸 숨기면 안 믿어」)
+       값은 위에서 이미 센 것만 본다(새 숫자 없음) · 「받는 중」은 아직 모르는 것 · 「없음」은 자료가 없다는 뜻이지 그 동이 나쁘다는 뜻이 아니다 */
+    var seoul = String(gu).slice(0, 2) === '11', jgOk = !!(JGGL[gu] && JGGL[gu].done), sl = [
+      ['주민 수', p ? 'y' : 'n', p ? '행정안전부 주민등록' : '이 동은 주민등록 인구 자료를 받지 못했다'],
+      ['시간대 생활인구', lv ? 'y' : 'n', lv ? (lv.we ? '주말' : '평일') + ' 시간대 평균' : '이 동은 시간대 생활인구 자료를 받지 못했다(서울 중심 자료)'],
+      ['일하는 사람(종사자)', wk ? 'y' : jgOk ? 'n' : '?', wk ? '통계청 SGIS 집계구 2023' : jgOk ? '집계구 종사자 수를 이 동에서 못 찾았다' : '받는 중'],
+      ['가게 열고 닫음(1년)', st ? 'y' : !seoul ? 'n' : STI[gu] === undefined ? '?' : 'n', st ? '서울 상권분석 100업종' : !seoul ? '상권분석 점포(개업·폐업)는 서울만 있다' : STI[gu] === undefined ? '받는 중' : '상권분석 점포 표에 이 동이 없다'],
+      ['사고 많은 교차로', top ? 'y' : !jc ? '?' : 'n', top ? 'TAAS 2016~2025 · 근사' : !jc ? '받는 중' : jc.none ? '이 구는 교차로 사고 자료가 없다' : '이 동 경계 안에 사고 기록이 있는 교차로가 없다'],
+      ['신호주기 표(시설담당)', 'n', '시설담당이 주는 신호주기 표가 아직 없다'],
+      ['음주 적발', 'n', '동 단위 자료가 없다 — 경찰서 전체 값만(「이 자리의 하루」 관할서 줄)']];
+    var pre = d.c ? '<button data-dday="1" class="dday">🕐 <b>이 자리의 하루</b><small>동 가운데 반경 ' + RAD.r + 'm · 지하철·버스·생활인구·매출·사고 … 를 같은 0~24시 축에 · 줄마다 기준 따로 ›</small></button>' : '';
+    return { tag: wk ? dgTag(wk.r) : '', say: say, tiles: tiles, often: often, pre: pre, slots: sl }; }
   /* v2.298.3 「🔁 둘레에서 잦은 일」 = 이 동 경계 안의 집회·공연·돌발 건수(data/onto-events.json — 온톨로지 코어 사건 객체와 같은 파일 · 범위 = 서초·강남·송파·동작·관악·용산 상자 · 기간이 갈래마다 다르다) · 범위 밖이면 null(사고 원인으로 물러섬) */
   var DGEV = 'data/onto-events.json';
   function dgEvt(d) { var J = JPD[DGEV]; if (!J) { if (!JPDP[DGEV]) jpGet(DGEV).then(dgRe(d)); return null; } if (!J.items || !J.box || !d.c) return null;
@@ -2636,7 +2651,7 @@
     var sz2 = D.sz ? D.sz.zones.filter(function (z) { return inPoly(d, P(z.lon, z.lat)); }).length : 0; if (sz2) G.safe += row('어린이보호구역', sz2 + '곳');
     G.ppl += facRows(d.gcd, d.name, d.k); G.jur += ncBlock(d, d.gcd); G.ppl += cctRows(d);
     G.jur += polRows(d.k, d.c) + jrsRows(d.k) + agRows(d) + acRows(d) + mdRows(d); G.ppl += fdRows(d.k); G.biz += econRows(d.k); G.home += houseRows(d); G.ppl += popProjRows(d); G.biz += indShiftRows(d) + bzsRows(d); G.home += dealRows(d) + hpRows(d) + ptRows(d) + roneRows(d) + unsoldRows(d); G.etc += petRows(d) + pbzRows(d);
-    var X = dgDong(d, d.gcd, J ? J.z.name : '', G), h = dgHead('🏘', d.gu, d.name, X.tag) + dgBody({ say: X.say, tiles: X.tiles, often: X.often, note: note, G: G });
+    var X = dgDong(d, d.gcd, J ? J.z.name : '', G), h = dgHead('🏘', d.gu, d.name, X.tag) + dgBody({ say: X.say, tiles: X.tiles, often: X.often, note: note, pre: X.pre, slots: X.slots, G: G });
     if (d.k) h += '<div class="lg-btns">' + '<button data-ai="' + esc(d.gcd) + '|' + esc(d.k) + '">🤖 AI용 복사 — 이 동 기본 자료</button></div>';
     var F3 = FRN && FRN.gu[d.gcd]; if (F3 && F3['2024']) h += row('외국인 주민(구)', (F3['2024'].tot || 0).toLocaleString() + '명 <em>(' + esc(F3.src) + ' · 2024)</em>') + '<div class="lg-btns"><button data-frn="' + esc(d.gcd) + '">🌏 외국인 자세히(국적·영주·나이·성별)</button></div>';
     return h + dgHint() + src('경계: ' + R.source['경계'] + ' · 주민: ' + R.source['주민'] + (gg ? '' : ' · 생활인구: ' + R.source['생활인구']));

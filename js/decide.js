@@ -102,7 +102,7 @@
     var pn = 1 + Object.keys(I).filter(function (i) { return I[i][7] > I[f][7]; }).length;
     return '<div class="cd" style="border-color:var(--acc)"><div class="t"><span>📌</span><b>' + esc(I[f][0]) + '</b><span class="s">' + esc(I[f][3]) + via + ' · 사고 있는 교차로 ' + Object.keys(I).length + '곳 중</span><button data-unfocus="1" style="margin-left:auto;border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--ink)">✕</button></div>' +
       '<table style="width:100%;font-size:12.5px;border-collapse:collapse"><tr><th></th><th>사고</th><th>카메라 공백</th></tr>' + rows + '</table><div class="s">보행자 피해 ' + I[f][7] + ' — ' + pn + '위 · 같은 값은 같은 순위</div>' + btns(f, '대상에서', 'd1:' + ST.slot + ':' + ST.goal) + '</div>'; }
-  function btns(i, rank, ctx) { var p = ll(i); return '<div class="btns"><button data-go="' + p[0] + ',' + p[1] + '">🗺 지도에서</button><button data-did="' + i + '|' + rank + '|' + ctx + '">✋ 여기 섰다</button>' + (ctx.indexOf('d1') === 0 && DATA.int[i] && DATA.int[i][10][0] && DATA.vio[DATA.int[i][10][0][0]] && DATA.vio[DATA.int[i][10][0][0]][1].length ? '<a href="' + TB + '" target="_blank" rel="noopener">⚖ T-Book</a>' : '') + '</div>' + (ST.form === i + '|' + ctx ? form(i, rank, ctx) : ''); }
+  function btns(i, rank, ctx) { var p = ll(i); return '<div class="btns"><button data-go="' + p[0] + ',' + p[1] + '">🗺 지도에서</button><button data-did="' + i + '|' + rank + '|' + ctx + '">✋ 여기 근무</button>' + (ctx.indexOf('d1') === 0 && DATA.int[i] && DATA.int[i][10][0] && DATA.vio[DATA.int[i][10][0][0]] && DATA.vio[DATA.int[i][10][0][0]][1].length ? '<a href="' + TB + '" target="_blank" rel="noopener">⚖ T-Book</a>' : '') + '</div>' + (ST.form === i + '|' + ctx ? form(i, rank, ctx) : ''); }
   function form(i, rank, ctx) { return '<div class="fm"><b>기록 — ' + esc(nm(i)) + '</b><select id="m2dDecDid"><option>정체</option><option>위반</option><option>보행자</option><option>순찰</option><option>음주</option><option>통제</option></select>' +
       '<input id="m2dDecWhy" maxlength="80" placeholder="고른 까닭 한 줄 — 사람·차량번호는 쓰지 않음"><div class="btns"><button data-save="' + i + '|' + rank + '|' + ctx + '">저장(이 기기에만)</button><button data-cancel="1">취소</button></div></div>'; }
 
@@ -155,7 +155,7 @@
   /* ---------- 📒 되돌아보기 ---------- */
   /* v2.423.0 끝점 = 기록 → 결과 → 유지/되돌림(사용성 개편 ④ · 형님 「데이터 보는 걸로 끝나면 안 된다 — 이 교차로에서 이렇게 하겠다는 결정으로」) — 기록 줄마다 결과 한 줄 + 「유지」「되돌림」을 적는다 · 이 기기에만 · 가짜 기록은 넣지 않는다(0건에서 시작) */
   function d5() { var L = logGet(), h = '<div class="rule">이 기기에만 저장 · 교차로 번호·한 일·까닭·결과만(좌표·사람·차량번호 없음) · <b>기록 → 결과 → 유지/되돌림</b></div>';
-    if (!L.length) return h + '<div class="cd">아직 기록이 없다 — 후보의 「✋ 여기 섰다」로 첫 결정을 남긴다. 한 뒤에 여기서 「결과」와 「유지/되돌림」을 적는다. <small>(이 화면은 예시 기록을 만들어 넣지 않는다)</small></div>';
+    if (!L.length) return h + '<div class="cd">아직 기록이 없다 — 후보의 「✋ 여기 근무」로 첫 기록을 남긴다. 근무를 마친 뒤 여기서 「결과」와 「유지/되돌림」을 적는다. <small>(예시 기록은 넣어 두지 않았다)</small></div>';
     var rk = {}, did = {}; L.forEach(function (x) { rk[x.rank] = (rk[x.rank] || 0) + 1; did[x.did] = (did[x.did] || 0) + 1; });
     h += '<div class="cd"><div class="t"><b>기록 ' + L.length + '줄</b><span class="s">' + esc(L[0].date) + ' ~ ' + esc(L[L.length - 1].date) + '</span></div><div class="s">브리핑 순위: ' + Object.keys(rk).sort().map(function (k) { return k + '위 ' + rk[k]; }).join(' · ') + ' · 한 일: ' + Object.keys(did).map(function (k) { return k + ' ' + did[k]; }).join(' · ') + '</div></div>';
     var odd = L.filter(function (x) { return String(x.rank) !== '1'; });
@@ -169,7 +169,7 @@
     return h + '<div class="btns"><button data-csv="1">📋 CSV 복사</button><button data-csv="f">💾 파일로 받기</button><button data-clear="1">🗑 모두 지우기</button></div><div class="s">복사한 CSV 를 Claude 에게 붙여 주면 「현장 판단 후보」로 정리해, 형님이 맞다고 한 줄만 규칙 장부에 올린다 · 사람 이름·차량번호는 적지 않는다</div>'; }
 
   function paint() { var el = box(); if (!DATA) { el.innerHTML = '<button class="x" data-close="1">닫기</button><h3>🧭 오늘의 결정</h3><div class="s">자료를 읽는 중…</div>'; return; }
-    var T = [['d1', '어디 설까'], ['d2', '🍺 음주'], ['d3', '📢 집회·행사'], ['d4', '🌧 큰비'], ['d5', '📒 기록']], body = { d1: d1, d2: d2, d3: d3, d4: d4, d5: d5 }[ST.tab]();
+    var T = [['d1', '근무 위치'], ['d2', '🍺 음주'], ['d3', '📢 집회·행사'], ['d4', '🌧 큰비'], ['d5', '📒 기록']], body = { d1: d1, d2: d2, d3: d3, d4: d4, d5: d5 }[ST.tab]();
     el.innerHTML = '<button class="x" data-close="1">닫기</button><h3>🧭 오늘의 결정 <small style="font-weight:400;color:var(--ink2);font-size:12px">' + esc(gunm()) + ' · ' + esc((DATA.st || ['서울서초경찰서', '서울방배경찰서']).map(function (x) { return x.replace(/서울|경찰서/g, ''); }).join(' · ')) + '</small></h3>' +
       '<div class="ctl"><select data-k="gu" aria-label="구 고르기">' + Object.keys((IX || {}).gus || { '11650': 1 }).map(function (g) { var G = IX ? IX.gus[g] : ['서초구', 0]; return '<option value="' + g + '"' + (g === ST.gu ? ' selected' : '') + '>' + esc(G[0]) + (G[1] ? ' ' + G[1] + '곳' : '') + '</option>'; }).join('') + '</select><input type="date" data-k="date" value="' + ST.date + '"><span class="s">' + WD.charAt(dow(ST.date)) + '요일</span></div>' +
       '<div class="tabs">' + T.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (t[0] === ST.tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' + body +

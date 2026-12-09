@@ -12,6 +12,7 @@
   ⑤ 자동 맞춤을 켜도 자리는 누른 그대로(방향만) · 누른 채 끌면 끈 쪽이 앞
   ⑥ 최초 접촉 부위 — 누른 자리가 가장 가까운 면에 붙고 · 차를 돌려도 따라가고 · 출력 범례에 실린다
   ⑧ 실무 약도 꼴(2026-12-09 사고조사계 범례·약도 사진) — 차 몸 안 「#1」·불상 · 설명 상자(끌어온 선) · 건물·장소 이름표 · ○○방면
+  ⑨ 최초 보고 — 보고 글(일시·장소·관련·최초 접촉·피해·조치) · 전화·주민번호·차 번호 뒷자리 가림 · 폰 한 장 그림
   ⑦ 근사 차선 — 올림픽대로 T-GIS 빈 구간·자료 밖(강동)에 보라 선 · 자료 밖이어도 틀 도로로 바꾸지 않는다
 """
 import sys, os, time, json, math, threading, functools, re, http.server
@@ -224,6 +225,15 @@ try:
     check('화면에서 불러온 현시 · 출처 · 어느 현시인지는 안 고른다', len(F['list']) > 0 and F['at'] == -1 and F['ref']['src'], F['ref']['title'])
     size = q('(function(){var c=tgYakdo.sheet();return [c.width,c.height]})()')
     check('A4 그림', size == [1654, 2339], size)
+    # ⑨ 최초 보고
+    press('#bRep')
+    q("(function(){var e=document.getElementById('rH');e.value='경상 1 (연락 010-1234-5678 · 12가3456)';e.dispatchEvent(new Event('input'))})()")
+    rt = q("document.getElementById('rT').value")
+    check('📤 보고 글 — 일시·관련·최초 접촉·피해·조치', '[교통사고 최초 보고]' in rt and '2026. 12. 4.(금) 16:30경' in rt and '○ 관련 : #' in rt and '불상(#' in rt and '○ 피해 : 경상 1' in rt and '○ 조치 : 확인 중' in rt, rt)
+    check('📤 보고 글 — 전화·차 번호 뒷자리 가림', '5678' not in rt and '3456' not in rt and '010-****-****' in rt and '12가****' in rt, rt)
+    rs = q('(function(){var c=tgYakdo.reportImg();return [c.width,c.height]})()')
+    check('📤 보고 그림 — 폰 폭 1080', rs[0] == 1080 and 1200 < rs[1] < 2600, rs)
+    press('#sheet [data-x]')
     n = len(q('tgYakdo.doc().objs'))
     c.go(BASE + '#lat=37.49187&lon=127.00757', wait=2.5)
     check('다시 열어도 남는다', len(q('tgYakdo.doc().objs')) == n and q('tgYakdo.doc().phase.ref.warn.length') > 0)

@@ -50,7 +50,7 @@
     return {
       app: 'tg-yakdo', v: 1,
       c: center,
-      info: { when: now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes()), place: '', note: '', by: '' },
+      info: { when: now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes()), place: '', note: '', by: '', harm: '', act: '' },
       base: { mode: 'tgis', tpl: JSON.parse(JSON.stringify(DEF_TPL)), ly: JSON.parse(JSON.stringify(DEF_LY)) },
       objs: [],
       phase: { list: [], at: -1, ref: null },
@@ -1133,7 +1133,7 @@
       var nt = t.closest('.ph').querySelector('.top p.note'); if (nt) nt.textContent = phaseWords(ph);
       save(); return;
     }
-    if (d('data-ex')) { exportAct(d('data-ex')); }
+    if (d('data-ex')) { var ex = d('data-ex'); if (/^r(share|copy|png)$/.test(ex)) reportAct(ex); else exportAct(ex); }
   });
 
   /* ---------- 사건 정보·저장 ---------- */
@@ -1144,6 +1144,92 @@
   }
   function sheetSave() {
     openSheet('save', '💾 저장', '<div class="row"><button class="on" data-ex="png">🖼 그림(PNG)으로 저장</button><button data-ex="print">🖨 인쇄(A4)</button></div><div class="row"><button data-ex="json">📄 작업 파일 저장</button><button data-ex="open">📂 작업 파일 열기</button><button data-ex="new">🗑 새로 그리기</button></div><p class="note">그림과 인쇄에는 지금 화면에 보이는 범위·방향이 그대로 들어갑니다. 파일에는 적은 글이 함께 들어가니 보관에 주의하세요.</p><div id="out"></div>');
+  }
+  /* v8 최초 보고(소유자 2026-12-09 「이걸 최초 보고로 써야겠다」) — 폰 한 장 그림 + 보고 글 · 글에 섞인 전화·주민번호·차 번호 뒷자리는 가린다(이름은 못 가리니 적지 말 것) */
+  function mask(t) {
+    return String(t || '').replace(/\d{6}\s?-?\s?[1-8]\d{6}/g, '******-*******').replace(/(01[016789])[-. ]?\d{3,4}[-. ]?\d{4}/g, '$1-****-****').replace(/(\d{2,3})\s?([가-힣])\s?\d{4}/g, '$1$2****');
+  }
+  function whenText() {
+    var w = DOC.info.when, d = new Date(w.slice(0, 10) + 'T00:00:00');
+    if (!w || isNaN(d)) return w || '';
+    return d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.(' + '일월화수목금토'.charAt(d.getDay()) + ') ' + w.slice(11, 16) + '경';
+  }
+  function reportText() {
+    var i = DOC.info, L = [], vs = [], hit = [], imp = [];
+    legendLines().forEach(function (t) { if (t.indexOf('💥') === 0) hit.push(t.replace(/^💥 /, '').replace(' 최초 접촉 — ', ' ')); else if (/^충격\d/.test(t)) imp.push(t.replace(' 충격지점', '')); else if (/^(#\d|불상)/.test(t)) vs.push(t); });
+    L.push('[교통사고 최초 보고]');
+    L.push('○ 일시 : ' + whenText());
+    L.push('○ 장소 : ' + (i.place || '(장소)'));
+    if (i.note) L.push('○ 개요 : ' + i.note);
+    if (vs.length) L.push('○ 관련 : ' + vs.join(' / '));
+    if (hit.length) L.push('○ 최초 접촉 : ' + hit.join(' / '));
+    if (imp.length) L.push('○ 충격지점 : ' + imp.join(' / '));
+    L.push('○ 피해 : ' + (i.harm || '확인 중'));
+    L.push('○ 조치 : ' + (i.act || '확인 중'));
+    if (i.by) L.push('○ 보고 : ' + i.by);
+    L.push('※ 약도 첨부 — 개략도(실측 아님) · 번호(#)는 구분용이며 가해·피해가 아님');
+    return mask(L.join('\n'));
+  }
+  function reportCanvas() {
+    var W = 1080, M = 36, i = DOC.info, boxW = W - 2 * M, boxH = Math.round(clamp(boxW * V.h / V.w, 640, 1240));
+    var leg = legendLines().slice(0, 14).map(mask), tmp = document.createElement('canvas').getContext('2d');
+    tmp.font = '600 30px system-ui, sans-serif';
+    var head = [['일시', whenText()], ['장소', mask(i.place)]].concat(i.note ? [['개요', mask(i.note)]] : []).concat([['피해', mask(i.harm || '확인 중')], ['조치', mask(i.act || '확인 중')]]);
+    var hn = head.map(function (r) { return Math.max(1, Math.min(3, wrap(tmp, r[1], 0, -999, boxW - 120, 40, 3))); });
+    var headH = hn.reduce(function (a, n) { return a + n * 40 + 14; }, 0), legH = leg.length * 40 + (leg.length ? 20 : 0);
+    var H = M + 70 + headH + 16 + boxH + 16 + legH + 110;
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#b91c1c'; g.fillRect(0, 0, W, M + 62);
+    g.fillStyle = '#ffffff'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.font = '800 44px system-ui, sans-serif'; g.fillText('교통사고 최초 보고', M, M + 34);
+    g.textAlign = 'right'; g.font = '600 26px system-ui, sans-serif'; g.fillText('약도(개략도)', W - M, M + 32); g.textAlign = 'left';
+    var y = M + 70;
+    head.forEach(function (r, n) {
+      g.fillStyle = '#6b7280'; g.font = '700 28px system-ui, sans-serif'; g.fillText(r[0], M, y + 34);
+      g.fillStyle = '#111827'; g.font = '600 30px system-ui, sans-serif'; wrap(g, r[1], M + 100, y + 34, boxW - 120, 40, 3);
+      y += hn[n] * 40 + 14;
+    });
+    var boxY = y + 8, k = Math.min(boxW / V.w, boxH / V.h);
+    var v = { cx: V.cx, cz: V.cz, s: V.s * k, rot: V.rot, w: boxW, h: boxH, dpr: 1, ox: M, oy: boxY, u: Math.max(1.5, k) };
+    g.save(); g.beginPath(); g.rect(M, boxY, boxW, boxH); g.clip();
+    drawBase(g, v); drawObjs(g, v); screenT(g, v);
+    drawCompass(g, v, M + boxW - 26 * v.u, boxY + 26 * v.u);
+    drawScale(g, v, M + 16 * v.u, boxY + boxH - 12 * v.u);
+    g.restore();
+    g.setTransform(1, 0, 0, 1, 0, 0); g.setLineDash([]); g.strokeStyle = '#111827'; g.lineWidth = 3; g.strokeRect(M, boxY, boxW, boxH);
+    y = boxY + boxH + 16;
+    g.fillStyle = '#111827'; g.textAlign = 'left'; g.font = '600 28px system-ui, sans-serif';
+    leg.forEach(function (t, n) { g.save(); g.beginPath(); g.rect(M, y, boxW, 40 * (n + 1) + 10); g.clip(); g.fillText(t, M + 4, y + 32 + n * 40); g.restore(); });
+    y += legH;
+    g.fillStyle = '#4b5563'; g.font = '500 21px system-ui, sans-serif';
+    g.fillText('개략도 — 실측 도면이 아닙니다. 번호(#)는 구분용이며 가해·피해를 뜻하지 않습니다.', M, y + 30);
+    g.fillText(DOC.base.mode === 'tpl' ? '도로: 작성자가 고른 틀 도로(모양만 맞춘 그림)' : '도로·노면표시: 서울시 교통안전시설물 공개 자료 — 현장과 다를 수 있음' + (approxSeen(V) ? ' · 보라 = 근사 차선' : ''), M, y + 60);
+    if (i.by) { g.textAlign = 'right'; g.font = '700 24px system-ui, sans-serif'; g.fillText('보고 ' + mask(i.by), W - M, y + 94); }
+    return c;
+  }
+  function sheetReport() {
+    var i = DOC.info;
+    openSheet('report', '📤 최초 보고', '<div class="row"><input class="wide" id="rH" maxlength="80" placeholder="피해 (예: 경상 2 · 물피 / 비우면 「확인 중」)" value="' + esc(i.harm) + '"></div><div class="row"><input class="wide" id="rA" maxlength="80" placeholder="조치 (예: 현장 통제 · 견인 요청 / 비우면 「확인 중」)" value="' + esc(i.act) + '"></div><div class="row"><textarea id="rT" rows="9" style="min-height:180px">' + esc(reportText()) + '</textarea></div><div class="row"><button class="on" data-ex="rshare">📤 보내기(그림+글)</button><button data-ex="rcopy">📋 글 복사</button><button data-ex="rpng">🖼 그림 저장</button></div><p class="note">그림은 지금 화면에 보이는 범위 그대로입니다 — 차가 작으면 확대한 뒤 보내세요. 일시·장소·개요는 「📝 사건」, 관련 차·최초 접촉·충격지점은 그린 약도에서 저절로 옵니다. 위 글은 고쳐서 보낼 수 있습니다(피해·조치 칸을 다시 고치면 새로 만들어짐). 전화·주민번호·차 번호 뒷자리는 가려서 나갑니다 — <b>이름은 가리지 못하니 적지 마세요.</b> 이 화면은 어디에도 스스로 보내지 않습니다.</p><div id="out"></div>');
+    [['rH', 'harm'], ['rA', 'act']].forEach(function (a) { $(a[0]).oninput = function () { i[a[1]] = $(a[0]).value; save(); $('rT').value = reportText(); }; });
+  }
+  function copyText(t) {
+    try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return copyOld(t); }); } catch (e) { }
+    return Promise.resolve(copyOld(t));
+  }
+  function copyOld(t) { var a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { } a.remove(); return ok; }
+  function dataBlob(u) { var p = u.split(','), b = atob(p[1]), a = new Uint8Array(b.length); for (var n = 0; n < b.length; n++) a[n] = b.charCodeAt(n); return new Blob([a], { type: 'image/png' }); }
+  function reportAct(a) {
+    var o = $('out'), t = ($('rT') ? $('rT').value : reportText()), name = '최초보고_' + DOC.info.when.replace(/[^0-9]/g, '').slice(0, 12) + '.png';
+    var show = function (msgT, c) { if (!o) return; o.innerHTML = '<p class="note">' + msgT + '</p>'; if (c) { var im = new Image(); im.src = c.toDataURL('image/png'); im.alt = '최초 보고 약도'; im.style.maxWidth = '100%'; o.appendChild(im); } };
+    if (a === 'rcopy') { copyText(t).then(function (ok) { show(ok ? '글을 복사했습니다. 메신저에 붙여 넣으세요.' : '복사가 막혔습니다. 위 글을 길게 눌러 복사하세요.'); }); return; }
+    var c = reportCanvas(), blob = dataBlob(c.toDataURL('image/png'));
+    if (a === 'rpng') { download(blob, name); show('그림을 저장했습니다. 내려받기가 안 되면 아래 그림을 길게 눌러 저장하세요.', c); return; }
+    var f = null; try { f = new File([blob], name, { type: 'image/png' }); } catch (e) { }
+    copyText(t);
+    if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
+      navigator.share({ files: [f], text: t, title: '교통사고 최초 보고' }).then(function () { show('보냈습니다. 받는 앱이 글을 빼먹었으면 붙여 넣기 하세요(글은 복사해 두었습니다).'); }, function (e) { show(e && e.name === 'AbortError' ? '보내기를 그만두었습니다. 글은 복사해 두었습니다.' : '보내기가 막혀 그림을 아래에 띄웠습니다 — 길게 눌러 저장하거나 공유하세요. 글은 복사해 두었습니다.', e && e.name === 'AbortError' ? null : c); });
+    } else { download(blob, name); show('이 기기는 바로 보내기가 안 됩니다 — 그림을 저장하고 글을 복사했습니다. 메신저에서 그림을 붙이고 글을 붙여 넣으세요.', c); }
   }
   function wrap(g, text, x, y, w, lh, max) {
     var out = [], line = '';
@@ -1255,7 +1341,7 @@
     var d = blank([Number(j.c[0]), Number(j.c[1])]);
     ['info', 'base', 'view', 'phase'].forEach(function (k) { if (j[k] && typeof j[k] === 'object') d[k] = Object.assign(d[k], j[k]); });
     d.base.ly = Object.assign({}, DEF_LY, d.base.ly || {}); d.base.tpl = Object.assign({}, DEF_TPL, d.base.tpl || {});
-    ['when', 'place', 'note', 'by'].forEach(function (k) { d.info[k] = String(d.info[k] || ''); });
+    ['when', 'place', 'note', 'by', 'harm', 'act'].forEach(function (k) { d.info[k] = String(d.info[k] || ''); });
     d.phase.list = (Array.isArray(d.phase.list) ? d.phase.list : []).map(function (p) { return { mv: (p.mv || []).map(Number).filter(function (m) { return MV[m]; }), ped: (p.ped || []).filter(function (s) { return PEDS[s]; }), sec: String(p.sec || ''), tx: String(p.tx || '') }; });
     d.objs = j.objs.map(function (o) { var c = Object.assign({}, o); c.id = Number(c.id) || 0; if (c.n != null) c.n = Number(c.n) || 1; if (c.memo != null) c.memo = String(c.memo); if (c.val != null) c.val = String(c.val); if ((c.t === 'sig' || c.t === 'psig') && !c.st) c.st = 'u'; if ((c.t === 'debris' || c.t === 'liquid') && !(c.r > 0)) c.r = 1; return c; });
     d.phase.at = Number.isInteger(d.phase.at) ? d.phase.at : -1;
@@ -1321,6 +1407,7 @@
   $('nPhase').onclick = function () { if (SHEET === 'phase') closeSheet(); else sheetPhase(); };
   $('nBase').onclick = function () { if (SHEET === 'base') closeSheet(); else sheetBase(); };
   $('bInfo').onclick = function () { if (SHEET === 'info') closeSheet(); else sheetInfo(); };
+  $('bRep').onclick = function () { if (SHEET === 'report') closeSheet(); else sheetReport(); };
   $('bSave').onclick = function () { if (SHEET === 'save') closeSheet(); else sheetSave(); };
   $('bUndo').onclick = undo; $('bUndo').disabled = true;
   $('vIn').onclick = function () { zoom(V.s * 1.45, V.w / 2, V.h / 2); };
@@ -1339,7 +1426,7 @@
   /* 점검용 — 읽기만 */
   window.tgYakdo = {
     doc: function () { return DOC; }, view: function () { return V; }, base: function () { return base(); }, legend: function () { return legendLines(); },
-    screen: function (q) { return T(V, q); }, sheet: function () { return sheetCanvas(); },
+    screen: function (q) { return T(V, q); }, sheet: function () { return sheetCanvas(); }, report: function () { return reportText(); }, reportImg: function () { return reportCanvas(); },
     plans: function (ids, when) { return planData().then(function () { var by = {}; sites().forEach(function (a) { by[a.id] = a; }); var dt = new Date(when.slice(0, 10) + 'T00:00:00'), t = when.slice(11, 13) + when.slice(14, 16); return ids.map(function (id) { var a = by[id]; return a.ksc ? kscPhases(a.x, dt, t) : planPhases(a.x, dt, t); }); }); },
     plan: function (no, when) { return planData().then(function () { var a = sites().filter(function (q) { return q.no === String(no); })[0]; var dt = new Date(when.slice(0, 10) + 'T00:00:00'), t = when.slice(11, 13) + when.slice(14, 16); return a.ksc ? kscPhases(a.x, dt, t) : planPhases(a.x, dt, t); }); }
   };

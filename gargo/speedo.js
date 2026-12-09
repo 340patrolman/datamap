@@ -126,8 +126,8 @@
   window.addEventListener('popstate', function () { if (W) close(true); });
   document.addEventListener('visibilitychange', function () { if (W && document.visibilityState === 'visible') wake(); });
   function addBtn() {
-    var ov = $('gOv'); if (!ov || $('gSpdoB')) return;
-    var b = document.createElement('button'); b.id = 'gSpdoB'; b.type = 'button'; b.title = '비행기·기차에서 지금 속도·고도 — 통신 없이 GPS 만'; b.innerHTML = (window.gi ? gi('plane') : '✈') + ' 속도';
+    var ov = $('gBtn'); if (!ov || $('gSpdoB')) return;   /* v0.59.0 지도 층(신호·소통) 줄과 섞지 않는다 — 오른쪽 단추 기둥 맨 아래 */
+    var b = document.createElement('button'); b.id = 'gSpdoB'; b.type = 'button'; b.title = '비행기·기차에서 지금 속도·고도 — 통신 없이 GPS 만'; b.setAttribute('aria-label', '이동 속도 — 비행기·기차'); b.innerHTML = (window.gi ? gi('plane') : '✈');
     b.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); open(); }, true);
     ov.appendChild(b);
   }

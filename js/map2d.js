@@ -10945,11 +10945,19 @@
     el.innerHTML = '<div class="sheet"><div class="sh"><span>데이터 압축지도</span><button data-o="skip" class="lnk">그냥 지도 보기</button></div><h2>무엇부터 볼까요?</h2><p class="sub">' + why + '</p><div class="opts">' +
       AQ.map(function (q) { return '<button data-o="q:' + q[0] + '" class="opt' + (last === q[0] ? ' on' : '') + '"><em>' + q[1] + '</em><b>' + q[2] + '</b><small>' + q[3] + '</small></button>'; }).join('') + '</div>' +
       '<div class="more"><span>고른 질문에 맞는 레이어만 켭니다 · 🏠 를 누르면 이 질문으로 돌아옵니다</span><button data-o="wiz">🗂 레이어를 직접 고르기</button></div></div>'; }
+  /* v2.421.0 ② 질문을 고른 뒤 위 막대 = 그 질문에 맞는 것만(형님 「위쪽 버튼은 질문을 고른 뒤에만 · 그 질문에 맞는 것만 · 레이어 고르기는 더 보기 뒤로」)
+     body[data-ask] 하나로 CSS 가 가린다(index.html) — 단추 자체는 지우지 않는다 · 「더 보기 ›」 = 다 보임 · 「❓ 질문 ▾」 = 질문 창 · 🏠 = 풀고 질문 창 · 기억 tg_map2d_askon */
+  var ASKN = { sig: '🚦 신호 어긋남', dong: '🏘 이 동네', trd: '🔎 상권 흐름' };
+  function askSet(k) { var bd = document.body; if (k && ASKN[k]) bd.setAttribute('data-ask', k); else { bd.removeAttribute('data-ask'); k = ''; } try { localStorage.setItem('tg_map2d_askon', k); } catch (e) {}
+    var p = $('m2dAskP'), ch = $('m2dChips'); if (!p && k && ch) { p = document.createElement('span'); p.id = 'm2dAskP'; ch.insertBefore(p, ch.firstChild);
+      p.addEventListener('click', function (e) { var t = e.target.closest('[data-ap]'); if (!t) return; if (t.getAttribute('data-ap') === 'q') askOpen(); else { askSet(''); toast('위 단추를 모두 보인다 — 🏠 를 누르면 다시 질문부터'); } }); }
+    if (p) p.innerHTML = k ? '<button data-ap="q" class="on" title="다른 질문 고르기">❓ ' + ASKN[k] + ' ▾</button><button data-ap="all" title="숨긴 단추(레이어·빠른 묶음·이용방법·계산기)를 모두 보인다">더 보기 ›</button>' : '';
+    window.dispatchEvent(new Event('resize')); }
   function askGo(k) { onbClose(); try { localStorage.setItem('tg_map2d_ask', k); } catch (e) {}
     try { var T9 = JSON.parse(localStorage.getItem('tg_map2d_tip_v1') || '{}') || {}, d9 = new Date(); if (!T9.f) T9.f = Date.now(); T9.l = d9.getFullYear() + '-' + (d9.getMonth() + 1) + '-' + d9.getDate(); localStorage.setItem('tg_map2d_tip_v1', JSON.stringify(T9)); } catch (e) {}   /* 질문을 고른 날은 「💡 오늘의 사용법」(show.js tip · 하루 한 번)이 답 카드를 덮지 않게 그날 몫을 본 것으로 */
     LAYERS.forEach(function (l) { if (KEEP.indexOf(l[0]) < 0) on[l[0]] = false; }); on.dong = true; on.road = true; on.base = true;
     (k === 'sig' ? ['sgm'] : k === 'trd' ? ['tdg'] : ['jgg', 'live250']).forEach(function (q) { if (hasL(q)) on[q] = true; });
-    unitKeep(); saveOn(); paintLayers(); paintPre(); summary(); setHour(null); view.s = 0.16; view.cx = 0; view.cy = 0;
+    unitKeep(); saveOn(); paintLayers(); paintPre(); summary(); setHour(null); view.s = 0.16; view.cx = 0; view.cy = 0; askSet(k);
     if (k === 'sig') { SGLF = 1; sel = null; show({ kind: 'sgl' }); draw(); toast('🚦 계획과 다른 곳만 — 줄을 누르면 그 교차로 카드'); return; }
     if (k === 'trd') { sel = null; show(null); draw(); toast('🔎 점을 누르면 그 상권의 조기 신호 카드'); return; }
     var d = dongAtM([0, 0]); if (!d) { draw(); toast('동 자료를 받는 중 — 지도에서 동을 누르세요'); return; }
@@ -11008,7 +11016,8 @@
   cv.addEventListener('pointerdown', function () { if (window.innerWidth < 760) regOpen(false); });
   paintLayers(); ctrPaint(); dnApply();
   (function () { var hs = location.hash || ''; var seen = '1'; try { seen = localStorage.getItem('tg_map2d_ask1'); } catch (e) {} if (seen || /(^|[#&])(lat|ly|here|gps|v|dec|orc|day)=/.test(hs)) return;
-    if (document.documentElement.classList.contains('gated')) window.addEventListener('tggate', function () { setTimeout(askOpen, 300); }); else setTimeout(askOpen, 700); })();   /* v2.420.0 처음 창 = 질문(처음 세팅 3단계는 그 안 「레이어를 직접 고르기」) · 확인코드 관문 뒤에 */   // 처음 안내는 확인코드 관문 뒤에
+    if (document.documentElement.classList.contains('gated')) window.addEventListener('tggate', function () { setTimeout(askOpen, 300); }); else setTimeout(askOpen, 700); })();
+  (function () { var a0 = ''; try { a0 = localStorage.getItem('tg_map2d_askon') || ''; } catch (e) {} if (a0 && ASKN[a0] && !/(^|[#&])(lat|ly|here|gps|v|dec|orc|day)=/.test(location.hash || '')) askSet(a0); })();   /* v2.421.0 고른 질문 막대를 다음에 열어도 — 현장 주소로 열면 안 함 */   /* v2.420.0 처음 창 = 질문(처음 세팅 3단계는 그 안 「레이어를 직접 고르기」) · 확인코드 관문 뒤에 */   // 처음 안내는 확인코드 관문 뒤에
   /* v2.245.0 사용설명서를 찾기 쉽게(소유자 「사용설명서를 어디다 붙여 놓았는지 안 보인다」) — 위 칩 줄 맨 앞 「📖 사용법」 · 레이어 판 맨 위 줄 · 🧰 도구 맨 위 · 아직 안 열어 본 기기엔 「새」 */
   function guideSeen() { try { return localStorage.getItem('tg_map2d_guide1') === '1'; } catch (e) { return true; } }
   function guideDot() { var b = $('m2dGuideB'); if (!b) return; var d = b.querySelector('.newdot'); if (guideSeen()) { if (d) d.remove(); } else if (!d) b.insertAdjacentHTML('beforeend', '<i class="newdot">새</i>'); }
@@ -11122,7 +11131,7 @@
   /* v2.338.0 형님 「홈 단추를 누르면 최초로 세팅된 화면이 다시 나오게」 — 🏠 = 처음 세팅 화면으로(자리·확대·레이어·시각을 처음대로 · 카드·판 닫음) · 「🏠 처음 보기」로 지정한 저장 보기가 있으면 그것 · 홈 칸(상황·도구 목록)은 ← 로 */
   function homeFirst() { try { sel = null; show(null); } catch (e) {} var pn = $('m2dPanel'); if (pn) pn.classList.remove('on'); ['m2dDeal', 'm2dLive'].forEach(function (id) { var e = $(id); if (e) e.classList.remove('on'); }); document.body.classList.remove('dealon');
     if (MYST >= 0 && MY[MYST]) { myApply(MYST, true); setHour(null); toast('🏠 처음 보기 「' + MY[MYST].n + '」로 돌아왔다'); return; }
-    HF = { p: 0, a: 0, y: 0 }; layersReset(); view.s = 0.16; view.cx = 0; view.cy = 0; setHour(null); draw(); askOpen(); }   /* v2.420.0 처음대로 되돌린 뒤 질문 창 */
+    HF = { p: 0, a: 0, y: 0 }; layersReset(); view.s = 0.16; view.cx = 0; view.cy = 0; setHour(null); draw(); askSet(''); askOpen(); }   /* v2.420.0 처음대로 되돌린 뒤 질문 창 · v2.421.0 질문 막대도 풂 */
   if ($('m2dHomeB')) $('m2dHomeB').onclick = homeGo; if ($('m2dHomeB2')) $('m2dHomeB2').onclick = homeFirst;
   window.addEventListener('popstate', function (e) { var st = e.state || {};
     if (st.m2ds) { if (!HOME.on) homeOpen(); setPaint(); setEl().classList.add('on'); return; }

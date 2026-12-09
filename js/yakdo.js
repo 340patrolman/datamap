@@ -386,11 +386,20 @@
     shape(g, o.k, o.L, o.W, col, Math.max(0.08, 1.5 * v.u / v.s) / f);
     if (o.hit) drawHit(g, v, o, f);
     g.restore(); screenT(g, v);
-    var q = T(v, [o.x, o.z]), half = Math.max(o.L, o.W) * f * v.s / 2, br = 9.5 * v.u;
+    var q = T(v, [o.x, o.z]), half = Math.max(o.L, o.W) * f * v.s / 2, br = 9.5 * v.u, tag = o.unk ? '불상' : '#' + (o.n || '');
+    /* v7 실무 약도처럼 차 몸 안에 「#1」(불상 차량은 「불상」) — 차가 작게 보일 때만 예전 동그라미 */
+    if (Math.min(o.L, o.W) * f * v.s >= 15 * v.u && Math.max(o.L, o.W) * f * v.s >= 30 * v.u) {
+      var fs9 = Math.min(13 * v.u, Math.min(o.L, o.W) * f * v.s * 0.62);
+      g.save(); g.globalAlpha = o.ghost ? 0.7 : 1; g.font = '800 ' + fs9.toFixed(1) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      var tw9 = g.measureText(tag).width + 5 * v.u; g.fillStyle = 'rgba(255,255,255,.9)'; rr(g, q[0] - tw9 / 2, q[1] - fs9 * 0.7, tw9, fs9 * 1.4, 3 * v.u); g.fill();
+      g.fillStyle = o.unk ? '#111827' : col; g.fillText(tag, q[0], q[1] + 0.5 * v.u); g.restore();
+      if (o.memo) label(g, v, q[0], q[1] + Math.max(br + 4 * v.u, o.W * f * v.s / 2 + 11 * v.u), o.memo, col);
+      return;
+    }
     var bx = q[0], by = q[1];
     if (half < 26 * v.u) { bx = q[0] + half * 0.6 + br; by = q[1] - half * 0.6 - br * 0.5; }
     g.save(); g.globalAlpha = o.ghost ? 0.6 : 1; g.beginPath(); g.arc(bx, by, br, 0, TAU); g.fillStyle = o.ghost ? '#ffffff' : col; g.fill(); g.lineWidth = 1.5 * v.u; g.strokeStyle = o.ghost ? col : '#ffffff'; g.stroke();
-    g.fillStyle = o.ghost ? col : '#ffffff'; g.font = '800 ' + (11.5 * v.u) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(o.n || ''), bx, by + 0.5 * v.u);
+    g.fillStyle = o.ghost ? col : '#ffffff'; g.font = '800 ' + (11.5 * v.u) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + ((o.unk ? 8.5 : 11.5) * v.u) + 'px system-ui, sans-serif'; g.fillText(o.unk ? '불상' : String(o.n || ''), bx, by + 0.5 * v.u);
     g.restore();
     if (o.memo) label(g, v, q[0], q[1] + Math.max(br + 4 * v.u, o.W * f * v.s / 2 + 11 * v.u), o.memo, col);
   }
@@ -445,7 +454,7 @@
     var u = v.u, s = v.s;
     if (o.t === 'path') {
       var Q = o.pts.map(function (p) { return T(v, p); });
-      g.save(); g.strokeStyle = '#111827'; g.fillStyle = '#111827'; g.lineWidth = 2.2 * u; g.setLineDash([9 * u, 5 * u]); g.lineJoin = 'round';
+      g.save(); g.strokeStyle = '#dc2626'; g.fillStyle = '#dc2626'; g.lineWidth = 2.2 * u; g.setLineDash([9 * u, 5 * u]); g.lineJoin = 'round';
       g.beginPath(); Q.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke(); g.setLineDash([]);
       if (Q.length > 1) arrowHead(g, Q[Q.length - 2], Q[Q.length - 1], 13 * u);
       g.restore();
@@ -472,7 +481,38 @@
       g.restore(); label(g, v, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (o.memo ? o.memo + ' ' : '') + lenText(o), '#b91c1c');
       return;
     }
+    if (o.t === 'note') {
+      /* v7 설명 상자(실무 약도의 노란 글 상자 + 끌어온 선) — pts[0] 가리키는 자리 · pts[1] 상자 */
+      var A9 = T(v, o.pts[0]), B9 = T(v, o.pts[1]), lines = wrapLines(g, o.memo || '설명', 13 * u, 190 * u).slice(0, 5), lh = 17 * u, bw = 0;
+      g.save(); g.font = '700 ' + (13 * u) + 'px system-ui, sans-serif'; lines.forEach(function (t) { bw = Math.max(bw, g.measureText(t).width); }); bw += 14 * u;
+      var bh = lines.length * lh + 10 * u, bx9 = B9[0] - bw / 2, by9 = B9[1] - bh / 2, ex = clamp(A9[0], bx9, bx9 + bw), ey = clamp(A9[1], by9, by9 + bh);
+      g.strokeStyle = '#374151'; g.lineWidth = 1.2 * u; ln(g, A9[0], A9[1], ex, ey); g.fillStyle = '#374151'; g.beginPath(); g.arc(A9[0], A9[1], 2.6 * u, 0, TAU); g.fill();
+      g.fillStyle = '#fef9c3'; g.fillRect(bx9, by9, bw, bh); g.strokeStyle = '#6b7280'; g.strokeRect(bx9, by9, bw, bh);
+      g.fillStyle = '#111827'; g.textAlign = 'left'; g.textBaseline = 'middle'; lines.forEach(function (t, i) { g.fillText(t, bx9 + 7 * u, by9 + 5 * u + lh * (i + 0.5)); }); g.restore();
+      return;
+    }
     var q = T(v, [o.x, o.z]);
+    if (o.t === 'place') {
+      /* v7 건물·장소 이름표(실무 약도의 아파트·성당 + 이름·주소 상자) — 글은 「이름 / 주소」로 두 줄 */
+      var pl = String(o.memo || '건물·장소').split('/').map(function (t) { return t.trim(); }).filter(Boolean).slice(0, 3), pw = 0, ph = 16 * u;
+      g.save(); g.fillStyle = '#e5e7eb'; g.strokeStyle = '#4b5563'; g.lineWidth = 1.2 * u;
+      g.fillRect(q[0] - 9 * u, q[1] - 24 * u, 18 * u, 22 * u); g.strokeRect(q[0] - 9 * u, q[1] - 24 * u, 18 * u, 22 * u);
+      g.fillStyle = '#4b5563'; for (var r9 = 0; r9 < 3; r9++) for (var c9 = 0; c9 < 2; c9++) g.fillRect(q[0] - 6 * u + c9 * 7 * u, q[1] - 21 * u + r9 * 6 * u, 4 * u, 3.5 * u);
+      g.font = '700 ' + (12 * u) + 'px system-ui, sans-serif'; pl.forEach(function (t) { pw = Math.max(pw, g.measureText(t).width); }); pw += 12 * u;
+      var py = q[1] + 2 * u; g.fillStyle = 'rgba(255,255,255,.95)'; g.fillRect(q[0] - pw / 2, py, pw, pl.length * ph + 6 * u); g.strokeStyle = '#374151'; g.strokeRect(q[0] - pw / 2, py, pw, pl.length * ph + 6 * u);
+      g.fillStyle = '#111827'; g.textAlign = 'center'; g.textBaseline = 'middle'; pl.forEach(function (t, i) { g.fillText(t, q[0], py + 3 * u + ph * (i + 0.5)); }); g.restore();
+      return;
+    }
+    if (o.t === 'dir') {
+      /* v7 방면 표시(실무 약도의 「과천방면」 + 굵은 화살표) — 화살표는 돌리고 글은 똑바로 */
+      var a9 = o.a != null ? o.a + v.rot : PI / 2, cx = Math.cos(a9), cy = Math.sin(a9), L9 = 16 * u;
+      g.save(); g.fillStyle = '#4b5563'; g.beginPath();
+      var P9 = function (f, r) { return [q[0] + cx * f * L9 - cy * r * L9, q[1] + cy * f * L9 + cx * r * L9]; };
+      [[1, 0], [-0.2, -0.9], [0.1, 0], [-0.2, 0.9]].forEach(function (k, i) { var pp = P9(k[0], k[1]); if (i) g.lineTo(pp[0], pp[1]); else g.moveTo(pp[0], pp[1]); });
+      g.closePath(); g.fill(); g.restore();
+      label(g, v, q[0] - cx * 22 * u, q[1] - cy * 22 * u, o.memo || '○○방면', '#111827', 13);
+      return;
+    }
     if (o.t === 'debris') {
       var rnd = seeded(o.id), R = Math.max(o.r * s, 12 * u);
       g.save(); g.fillStyle = '#334155'; g.strokeStyle = '#334155'; g.setLineDash([3 * u, 4 * u]); g.lineWidth = u; g.beginPath(); g.arc(q[0], q[1], R, 0, TAU); g.stroke(); g.setLineDash([]);
@@ -508,6 +548,11 @@
     if (o.t === 'sig') { drawLamp(g, q[0], q[1], o.st, u); label(g, v, q[0], q[1] + 18 * u, (o.memo ? o.memo + ' ' : '') + nameOf(SIG, o.st)); return; }
     if (o.t === 'psig') { drawPed(g, q[0], q[1], o.st, u); label(g, v, q[0], q[1] + 24 * u, (o.memo ? o.memo + ' ' : '') + nameOf(PSIG, o.st)); }
   }
+  function wrapLines(g, t, fs, max) {
+    g.save(); g.font = '700 ' + fs + 'px system-ui, sans-serif'; var out = [], cur = '';
+    String(t).split('').forEach(function (ch) { if (ch === '\n') { out.push(cur); cur = ''; return; } if (g.measureText(cur + ch).width > max && cur) { out.push(cur); cur = ch.trim() ? ch : ''; } else cur += ch; });
+    if (cur) out.push(cur); g.restore(); return out.length ? out : [''];
+  }
   function nameOf(list, k) { var f = list.filter(function (a) { return a[0] === k; })[0]; return f ? f[1] : k; }
   function drawLamp(g, x, y, st, u) {
     var lit = (SIG.filter(function (a) { return a[0] === st; })[0] || SIG[9])[2];
@@ -536,7 +581,7 @@
   }
 
   /* 겹침 차례: 흔적 → 대상 → 표지·신호 → 충격·치수·글 */
-  var ORDER = { liquid: 0, skid: 1, debris: 2, path: 3, veh: 4, sign: 5, sig: 5, psig: 5, ref: 6, dim: 7, imp: 8, text: 9 };
+  var ORDER = { liquid: 0, skid: 1, debris: 2, path: 3, veh: 4, sign: 5, sig: 5, psig: 5, dir: 5, place: 5, ref: 6, dim: 7, imp: 8, text: 9, note: 9 };
   function ordered() { return DOC.objs.slice().sort(function (a, b) { return (a.t === 'veh' && a.ghost ? 3.5 : ORDER[a.t]) - (b.t === 'veh' && b.ghost ? 3.5 : ORDER[b.t]); }); }
   function drawObjs(g, v) { ordered().forEach(function (o) { screenT(g, v); if (o.t === 'veh') drawVeh(g, v, o); else drawMark(g, v, o); }); screenT(g, v); }
 
@@ -589,7 +634,7 @@
     return hit;
   }
   /* v4 현장 표현 자유롭게(소유자 2026-12-08 「차량·사람의 방향은 차로대로 항상 같을 수 없다 — 적당히 회전」) — 글·표지·신호등도 돌린다 · 놓을 때 자동 맞춤은 켬/끔(tg_yakdo_snap · 이 기기에만) · 차량·사람은 차로와 몇 도인지 글로 */
-  var ROTX = { text: 1, sign: 1, sig: 1, psig: 1 }, SNAPK = 'tg_yakdo_snap';
+  var ROTX = { text: 1, sign: 1, sig: 1, psig: 1, dir: 1 }, SNAPK = 'tg_yakdo_snap';
   function snapOn() { try { return localStorage.getItem(SNAPK) !== '0'; } catch (e) { return true; } }
   function rotBtns(o) { var b = function (a, t) { return '<button data-a="' + a + '">' + t + '</button>'; }; return b('ccw', '⟲ 15°') + b('cw', '⟳ 15°') + (o.a != null ? b('flat', '↺ 가로로') : ''); }
   function angTxt(o) { var f = [Math.cos(o.a), Math.sin(o.a)], s9 = nearSeg([o.x, o.z], ['m', 'l', 'e', 'b', 'n', 'v', 'A', 'E'], 7);
@@ -643,7 +688,7 @@
         var Q = o.pts.map(function (p) { return T(V, p); });
         for (var j = 1; j < Q.length; j++) if (segDist([x, y], Q[j - 1], Q[j]) < 16) return o;
       } else {
-        var q = T(V, [o.x, o.z]), r = o.t === 'debris' || o.t === 'liquid' ? Math.max(16, o.r * V.s) : o.t === 'text' ? 30 : 22;
+        var q = T(V, [o.x, o.z]), r = o.t === 'debris' || o.t === 'liquid' ? Math.max(16, o.r * V.s) : o.t === 'text' || o.t === 'place' ? 30 : 22;
         if (Math.hypot(x - q[0], y - q[1]) < r) return o;
       }
     }
@@ -768,10 +813,10 @@
       mark();
       var o = add({ t: 'veh', k: p.k, x: w[0], z: w[1], a: -PI / 2 - V.rot, L: KM[p.k].L, W: KM[p.k].W, n: nextNo('veh') });
       var msg = snapOn() ? snap(o, 1) : '놓은 자리·방향 그대로(자동 맞춤 꺼짐) — ↻ 손잡이·⟲⟳ 로 돌립니다'; PLACE = null; SEL = o.id; hint(msg || '끌어서 옮기고 ↻ 손잡이로 돌립니다', 3500);
-    } else if (p.t === 'path' || p.t === 'skid' || p.t === 'dim') {
+    } else if (p.t === 'path' || p.t === 'skid' || p.t === 'dim' || p.t === 'note') {
       p.pts.push([w[0], w[1]]);
       if (p.t !== 'path' && p.pts.length >= 2) { finishLine(); return; }
-      hint(p.t === 'path' ? '지나간 자리를 차례로 누르고 「✔ 완료」' : '끝점을 누르세요'); selbar(); draw(); return;
+      hint(p.t === 'path' ? '지나간 자리를 차례로 누르고 「✔ 완료」' : p.t === 'note' ? '글 상자를 놓을 자리를 누르세요' : '끝점을 누르세요'); selbar(); draw(); return;
     } else {
       mark();
       var m = { t: p.t, x: w[0], z: w[1] };
@@ -781,9 +826,10 @@
       if (p.t === 'sig') m.st = 'u';
       if (p.t === 'psig') m.st = 'u';
       if (p.t === 'sign') m.k = p.k;
-      if (p.t === 'text') m.memo = '';
+      if (p.t === 'text' || p.t === 'place' || p.t === 'dir') m.memo = '';
+      if (p.t === 'dir') m.a = PI / 2 - V.rot;
       var n = add(m); PLACE = null; SEL = n.id; hint('');
-      if (p.t === 'text') { save(); selbar(); sheetMemo(n); draw(); return; }
+      if (p.t === 'text' || p.t === 'place' || p.t === 'dir') { save(); selbar(); sheetMemo(n); draw(); return; }
       if (p.t === 'sig' || p.t === 'psig') hint('아래에서 신호 색을 고릅니다', 2500);
     }
     save(); selbar(); draw();
@@ -793,7 +839,9 @@
     if (p.pts.length < 2) { endPlace(); return; }
     mark();
     var o = add({ t: p.t, pts: p.pts });
-    PLACE = null; SEL = o.id; hint(p.t === 'path' ? '' : '실측값이 있으면 「📏 실측값」에 적으세요', 3000); save(); selbar(); draw();
+    PLACE = null; SEL = o.id;
+    if (p.t === 'note') { o.memo = ''; hint(''); save(); selbar(); sheetMemo(o); draw(); return; }
+    hint(p.t === 'path' ? '' : '실측값이 있으면 「📏 실측값」에 적으세요', 3000); save(); selbar(); draw();
   }
 
   /* ---------- 고른 것 막대 ---------- */
@@ -803,10 +851,10 @@
     if (PLACE) {
       h = '<b>' + esc(PLACE.name) + '</b>' + (PLACE.t === 'path' ? b('done', '✔ 완료') : '') + (PLACE.t === 'veh' ? b('asnap', snapOn() ? '🧲 놓을 때 차로 방향 맞춤: 켬' : '🧲 놓을 때 차로 방향 맞춤: 끔') : '') + b('cancel', '✕ 그만');
     } else if (o) {
-      if (o.t === 'veh') h = '<b>#' + o.n + ' ' + KM[o.k].nm + ' <small style="font-weight:600;color:#475569">' + angTxt(o) + '</small></b>' + b('ccw', '⟲ 15°') + b('cw', '⟳ 15°') + b('ccw3', '⟲ 3°') + b('cw3', '⟳ 3°') + b('flip', '↔ 반대로') + b('snap', '🧲 차로 맞춤') + b('hit', HITPICK === o.id ? '💥 접촉 부위를 누르세요' : o.hit ? '💥 접촉: ' + hitName(o) : '💥 최초 접촉 부위') + (o.hit ? b('unhit', '✕ 접촉 지움') : '') + b('ghost', o.ghost ? '◼ 실선' : '👻 진행 전(점선)') + b('copy', '⧉ 같은 번호 복사') + b('memo', '✏️ 글') + b('size', '📏 크기·번호') + b('del', '🗑');
+      if (o.t === 'veh') h = '<b>#' + o.n + ' ' + KM[o.k].nm + ' <small style="font-weight:600;color:#475569">' + angTxt(o) + '</small></b>' + b('ccw', '⟲ 15°') + b('cw', '⟳ 15°') + b('ccw3', '⟲ 3°') + b('cw3', '⟳ 3°') + b('flip', '↔ 반대로') + b('snap', '🧲 차로 맞춤') + b('hit', HITPICK === o.id ? '💥 접촉 부위를 누르세요' : o.hit ? '💥 접촉: ' + hitName(o) : '💥 최초 접촉 부위') + (o.hit ? b('unhit', '✕ 접촉 지움') : '') + b('unk', o.unk ? '#번호로' : '❓ 불상') + b('ghost', o.ghost ? '◼ 실선' : '👻 진행 전(점선)') + b('copy', '⧉ 같은 번호 복사') + b('memo', '✏️ 글') + b('size', '📏 크기·번호') + b('del', '🗑');
       else if (o.t === 'sig' || o.t === 'psig') h = '<b>' + (o.t === 'sig' ? '차량 신호' : '보행 신호') + '</b>' + (o.t === 'sig' ? SIG : PSIG).map(function (s) { return '<button data-st="' + s[0] + '"' + (o.st === s[0] ? ' class="on"' : '') + '>' + s[1].replace('보행 ', '') + '</button>'; }).join('') + rotBtns(o) + b('memo', '✏️ 글') + b('del', '🗑');
       else {
-        var nm = { imp: '충격지점', path: '진행 방향', skid: '노면 흔적', dim: '치수선', debris: '파편', liquid: '액체 흔적', ref: '기준점', text: '글', sign: SIGNNM[o.k] }[o.t];
+        var nm = { imp: '충격지점', path: '진행 방향', skid: '노면 흔적', dim: '치수선', debris: '파편', liquid: '액체 흔적', ref: '기준점', text: '글', note: '설명 상자', place: '건물·장소', dir: '방면 표시', sign: SIGNNM[o.k] }[o.t];
         h = '<b>' + esc(nm) + '</b>';
         if (o.t === 'skid' || o.t === 'dim') h += b('val', '📏 실측값');
         if (o.t === 'skid') h += b('gap', o.gap === 0 ? '두 줄로' : '한 줄로');
@@ -835,6 +883,7 @@
     else if (a === 'unhit') { mark(); delete o.hit; HITPICK = null; }
     else if (a === 'snap') { mark(); hint(snap(o), 3000); }
     else if (a === 'ghost') { mark(); o.ghost = !o.ghost; }
+    else if (a === 'unk') { mark(); if (o.unk) delete o.unk; else o.unk = 1; }
     else if (a === 'copy') { mark(); var c = JSON.parse(JSON.stringify(o)); c.x -= Math.cos(o.a) * (o.L + 1.5); c.z -= Math.sin(o.a) * (o.L + 1.5); c.ghost = !o.ghost; c.memo = ''; SEL = add(c).id; hint('같은 번호를 하나 더 놓았습니다 — 진행 전 위치로 옮기세요', 3000); }
     else if (a === 'memo') { sheetMemo(o); return; }
     else if (a === 'val') { sheetVal(o); return; }
@@ -934,14 +983,14 @@
     });
   }
   function sheetMark() {
-    openSheet('mark', '💥 충격지점·흔적', '<div class="grid">' + [['imp', '💥 충격지점'], ['path', '➡ 진행 방향'], ['skid', '〓 스키드·노면 흔적'], ['debris', '🔺 파편'], ['liquid', '💧 액체 흔적'], ['liquid:blood', '🩸 혈흔'], ['dim', '↔ 치수선'], ['ref', '◎ 기준점'], ['text', '🔤 글']].map(function (a) { return '<button data-mk="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div><p class="note">치수·흔적 길이는 실측값을 적으면 그 값이 나오고, 적지 않으면 「약 ○m」(약도에서 잰 어림)로 나옵니다.</p>');
+    openSheet('mark', '💥 충격지점·흔적', '<div class="grid">' + [['imp', '💥 충격지점'], ['path', '➡ 진행 방향'], ['skid', '〓 스키드·노면 흔적'], ['debris', '🔺 파편'], ['liquid', '💧 액체 흔적'], ['liquid:blood', '🩸 혈흔'], ['dim', '↔ 치수선'], ['ref', '◎ 기준점'], ['text', '🔤 글'], ['note', '🗨 설명 상자(끌어온 선)'], ['place', '🏢 건물·장소 이름표'], ['dir', '⬇ ○○방면']].map(function (a) { return '<button data-mk="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div><p class="note">치수·흔적 길이는 실측값을 적으면 그 값이 나오고, 적지 않으면 「약 ○m」(약도에서 잰 어림)로 나옵니다.</p>');
   }
   function sheetSig() {
     openSheet('sig', '🚦 신호등·표지', '<div class="grid"><button data-mk="sig">🚥 차량 신호등</button><button data-mk="psig">🚶 보행 신호등</button></div><h3>표지</h3><div class="grid">' + SIGNS.map(function (s) { return '<button data-sg="' + s[0] + '"><canvas width="144" height="48" data-sc="' + s[0] + '"></canvas>' + s[1] + '</button>'; }).join('') + '</div><p class="note">서초 등 자료가 있는 곳의 금지표지는 이미 도로 위에 나옵니다(공개 자료 — 현장과 다를 수 있음). 여기서는 현장에서 본 것을 더 놓습니다. 신호 색은 작성자가 확인한 것만 고르세요.</p>');
     Array.prototype.forEach.call($('sheet').querySelectorAll('canvas[data-sc]'), function (c) { var g = c.getContext('2d'); drawSign(g, 72, 24, c.getAttribute('data-sc'), 21); });
   }
   function sheetMemo(o) {
-    openSheet('memo', '✏️ 글 적기', '<div class="row"><input class="wide" id="inMemo" maxlength="40" value="' + esc(o.memo || '') + '" placeholder="' + (o.t === 'veh' ? '예: 검정 승용 · 1차로 직진' : '짧게 적기') + '"><button class="on" id="okMemo">확인</button></div><p class="note">이 화면은 적은 글을 어디에도 보내지 않습니다.</p>');
+    openSheet('memo', '✏️ 글 적기', '<div class="row"><input class="wide" id="inMemo" maxlength="' + (o.t === 'note' || o.t === 'place' ? 90 : 40) + '" value="' + esc(o.memo || '') + '" placeholder="' + (o.t === 'veh' ? '예: 검정 승용 · 1차로 직진' : o.t === 'place' ? '예: ○○아파트 / ○○구 ○○로 12 (줄 나눔은 /)' : o.t === 'dir' ? '예: 과천방면' : o.t === 'note' ? '예: #1 차량이 신호대기 중인 #2를 추돌' : '짧게 적기') + '"><button class="on" id="okMemo">확인</button></div><p class="note">이 화면은 적은 글을 어디에도 보내지 않습니다.</p>');
     var done = function () { mark(); o.memo = $('inMemo').value.trim(); closeSheet(); save(); draw(); };
     $('okMemo').onclick = done; $('inMemo').onkeydown = function (e) { if (e.key === 'Enter') done(); };
     $('inMemo').focus();
@@ -1065,9 +1114,9 @@
     if (d('data-veh')) { startPlace({ t: 'veh', k: d('data-veh'), name: KM[d('data-veh')].nm, msg: KM[d('data-veh')].nm + ' — 누르면 그 자리 · 누른 채 끌면 끈 쪽이 앞(인도·차로 걸침도 그대로) · 지도 옮기기는 두 손가락' }); return; }
     if (d('data-mk')) {
       var p = d('data-mk').split(':'), k = p[0];
-      var nm = { imp: '충격지점', path: '진행 방향', skid: '노면 흔적', debris: '파편', liquid: p[1] ? '혈흔' : '액체 흔적', dim: '치수선', ref: '기준점', text: '글', sig: '차량 신호등', psig: '보행 신호등' }[k];
-      var line = k === 'path' || k === 'skid' || k === 'dim';
-      startPlace({ t: k, kind: p[1], name: nm, pts: line ? [] : null, msg: line ? (k === 'path' ? '지나간 자리를 차례로 누르고 「✔ 완료」' : '시작점을 누르세요') : nm + ' 놓을 자리를 누르세요' }); return;
+      var nm = { imp: '충격지점', path: '진행 방향', skid: '노면 흔적', debris: '파편', liquid: p[1] ? '혈흔' : '액체 흔적', dim: '치수선', ref: '기준점', text: '글', sig: '차량 신호등', psig: '보행 신호등', note: '설명 상자', place: '건물·장소 이름표', dir: '방면 표시' }[k];
+      var line = k === 'path' || k === 'skid' || k === 'dim' || k === 'note';
+      startPlace({ t: k, kind: p[1], name: nm, pts: line ? [] : null, msg: line ? (k === 'path' ? '지나간 자리를 차례로 누르고 「✔ 완료」' : k === 'note' ? '설명할 자리(선이 닿을 곳)를 누르세요' : '시작점을 누르세요') : nm + ' 놓을 자리를 누르세요' }); return;
     }
     if (d('data-sg')) { startPlace({ t: 'sign', k: d('data-sg'), name: SIGNNM[d('data-sg')], msg: SIGNNM[d('data-sg')] + ' 표지 자리를 누르세요' }); return; }
     if (d('data-md')) { DOC.base.mode = d('data-md'); BASEKEY = ''; save(); sheetBase(); draw(); return; }
@@ -1109,7 +1158,7 @@
     DOC.objs.filter(function (o) { return o.t === 'veh'; }).sort(function (x, y) { return x.n - y.n || (x.ghost ? 1 : -1); }).forEach(function (o) {
       var k = o.n + o.k;
       if (seen[k] != null) { if (o.memo) a[seen[k]] += ' / ' + (o.ghost ? '(점선) ' : '') + o.memo; return; }
-      seen[k] = a.length; a.push('#' + o.n + ' ' + KM[o.k].nm + (o.memo ? ' — ' + o.memo : ''));
+      seen[k] = a.length; a.push((o.unk ? '불상(#' + o.n + ') ' : '#' + o.n + ' ') + KM[o.k].nm + (o.memo ? ' — ' + o.memo : ''));
     });
     DOC.objs.filter(function (o) { return o.t === 'veh' && o.hit && !o.ghost; }).sort(function (x, y) { return x.n - y.n; }).forEach(function (o) { a.push('💥 #' + o.n + ' 최초 접촉 — ' + hitName(o)); });
     DOC.objs.filter(function (o) { return o.t === 'imp'; }).sort(function (x, y) { return x.n - y.n; }).forEach(function (o) { a.push('충격' + o.n + ' 충격지점' + (o.memo ? ' — ' + o.memo : '')); });
@@ -1197,7 +1246,7 @@
   function valid(j) {
     return !!j && j.app === 'tg-yakdo' && j.v === 1 && Array.isArray(j.c) && isFinite(j.c[0]) && isFinite(j.c[1]) && Array.isArray(j.objs) && j.objs.every(function (o) {
       if (!o || ORDER[o.t] == null) return false;
-      if (o.t === 'path' || o.t === 'skid' || o.t === 'dim') return Array.isArray(o.pts) && o.pts.length > 1 && o.pts.every(function (p) { return isFinite(p[0]) && isFinite(p[1]); });
+      if (o.t === 'path' || o.t === 'skid' || o.t === 'dim' || o.t === 'note') return Array.isArray(o.pts) && o.pts.length > 1 && o.pts.every(function (p) { return isFinite(p[0]) && isFinite(p[1]); });
       return isFinite(o.x) && isFinite(o.z) && (o.t !== 'veh' || (!!KM[o.k] && o.L > 0 && o.W > 0 && isFinite(o.a)));
     });
   }

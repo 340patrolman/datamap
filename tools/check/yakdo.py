@@ -11,6 +11,7 @@
   ④ 자동 맞춤을 끄면 놓은 자리·방향 그대로 · 고른 차에 차로와 각도 · ⟳ 3° · 글도 돌리고 「가로로」로 되돌린다
   ⑤ 자동 맞춤을 켜도 자리는 누른 그대로(방향만) · 누른 채 끌면 끈 쪽이 앞
   ⑥ 최초 접촉 부위 — 누른 자리가 가장 가까운 면에 붙고 · 차를 돌려도 따라가고 · 출력 범례에 실린다
+  ⑧ 실무 약도 꼴(2026-12-09 사고조사계 범례·약도 사진) — 차 몸 안 「#1」·불상 · 설명 상자(끌어온 선) · 건물·장소 이름표 · ○○방면
   ⑦ 근사 차선 — 올림픽대로 T-GIS 빈 구간·자료 밖(강동)에 보라 선 · 자료 밖이어도 틀 도로로 바꾸지 않는다
 """
 import sys, os, time, json, math, threading, functools, re, http.server
@@ -200,6 +201,22 @@ try:
     check('출력 범례에 「최초 접촉」', any('최초 접촉 — 왼쪽 옆면 앞쪽' in x for x in leg), leg)
     press('[data-a="unhit"]')
     check('✕ 접촉 지움', 'hit' not in q('tgYakdo.doc().objs')[-1])
+    # ⑧ 실무 약도 꼴
+    press('#nCar'); press('[data-veh="car"]'); tap(wx + 20, wz)
+    tap(*[q('tgYakdo.doc().objs')[-1][k] for k in ('x', 'z')]); press('[data-a="unk"]')
+    vv = q('tgYakdo.doc().objs')[-1]
+    check('❓ 불상 — 범례에 「불상」', vv.get('unk') == 1 and any(x.startswith('불상(#') for x in q('tgYakdo.legend()')), q('tgYakdo.legend()')[-3:])
+    press('#nMark'); press('[data-mk="note"]'); tap(wx + 20, wz); tap(wx + 26, wz - 8)
+    q("(function(){var e=document.getElementById('inMemo');e.value='#1 차량이 신호대기 중인 #2 차량을 추돌하는 가상의 상황';document.getElementById('okMemo').click();return 1})()")
+    nt = q('tgYakdo.doc().objs')[-1]
+    check('🗨 설명 상자 — 두 점(가리키는 곳 · 상자) + 글', nt['t'] == 'note' and len(nt['pts']) == 2 and '가상의 상황' in nt['memo'], nt)
+    press('#nMark'); press('[data-mk="place"]'); tap(wx - 15, wz + 10)
+    q("(function(){var e=document.getElementById('inMemo');e.value='○○아파트 / ○○구 ○○로 1';document.getElementById('okMemo').click();return 1})()")
+    press('#nMark'); press('[data-mk="dir"]'); tap(wx, wz + 25)
+    q("(function(){var e=document.getElementById('inMemo');e.value='과천방면';document.getElementById('okMemo').click();return 1})()")
+    dd = q('tgYakdo.doc().objs')[-1]
+    bar = q("document.getElementById('selbar').innerText")
+    check('🏢 이름표 · ⬇ 방면(돌림 단추 있음)', dd['t'] == 'dir' and dd['memo'] == '과천방면' and dd.get('a') is not None and '⟳ 15°' in bar and q('tgYakdo.doc().objs')[-2]['t'] == 'place', [dd, bar[:40]])
     press('#bInfo')
     q("(function(){var e=document.getElementById('iW');e.value='2026-12-04T16:30';e.dispatchEvent(new Event('input'))})()")
     press('#sheet [data-x]'); press('#nPhase'); press('[data-pa="plan"]'); time.sleep(2); press('[data-pn]'); time.sleep(0.4)

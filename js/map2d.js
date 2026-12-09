@@ -10347,10 +10347,13 @@
   function rpCopyBtn(p) { var ll = [p[0] / KX + LON0, LAT0 - p[1] / KY]; return '<button data-copy="' + ll[1].toFixed(6) + ', ' + ll[0].toFixed(6) + '">📋 좌표 복사 ' + ll[1].toFixed(5) + ', ' + ll[0].toFixed(5) + '</button>'; }
   /* v2.400.0 🚓 사고 약도(yakdo.html) — 누른 자리(또는 지금 화면 가운데)를 주소 뒤에 실어 같은 창에서 연다 */
   function yakdoGo(m) { try { hLastSave(); } catch (e) {} location.href = 'yakdo.html#lat=' + (LAT0 - m[1] / KY).toFixed(6) + '&lon=' + (m[0] / KX + LON0).toFixed(6); }
-  function yakdoBtn(m) { var q = Math.round(m[0] * 10) / 10 + ',' + Math.round(m[1] * 10) / 10; return '<button data-yakdo="' + q + '">🚓 여기 사고 약도</button><button data-sago="' + q + '">🔎 사고조사</button>'; }
+  function yakdoBtn(m) { var q = Math.round(m[0] * 10) / 10 + ',' + Math.round(m[1] * 10) / 10; return '<button data-yakdo="' + q + '">🚓 여기 사고 약도</button><button data-sago="' + q + '">🔎 사고조사</button><button data-yodo="' + q + '">🗺 여기 요도</button>'; }
   /* v2.412.0 🔎 사고조사 도우미(sago.html) — 같은 자리를 주소 뒤에 실어 연다(일시는 그 쪽에서 고른다) */
   function sagoGo(m) { try { hLastSave(); } catch (e) {} location.href = 'sago.html#lat=' + (LAT0 - m[1] / KY).toFixed(6) + '&lon=' + (m[0] / KX + LON0).toFixed(6); }
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-sago]'); if (!b) return; var a = b.getAttribute('data-sago').split(','); sagoGo([+a[0], +a[1]]); });
+  /* v2.422.0 🗺 요도(yodo.html · 경비·교통·행사·마라톤·VIP·작전 요도) — 같은 자리를 주소 뒤에 실어 연다 */
+  function yodoGo(m) { try { hLastSave(); } catch (e) {} location.href = 'yodo.html#lat=' + (LAT0 - m[1] / KY).toFixed(6) + '&lon=' + (m[0] / KX + LON0).toFixed(6); }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-yodo]'); if (!b) return; var a = b.getAttribute('data-yodo').split(','); yodoGo([+a[0], +a[1]]); });
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-yakdo]'); if (!b) return; var a = b.getAttribute('data-yakdo').split(','); yakdoGo([+a[0], +a[1]]); });
   function rpCard(it) {
     var L = RP && RP.sets.lamp, srcT = src((L ? L.source + ' · ' + L.license : '서울특별시 가로등 위치 정보') + ' · 기준일 2022-11-08 — 그 뒤 바뀐 번호는 다를 수 있다');

@@ -10,6 +10,8 @@
   var SMIN = 1.5, SMAX = 240, TMPKEY = 'tg_yakdo_tmp';
   var $ = function (id) { return document.getElementById(id); };
   var cv = $('cv'), ctx = cv.getContext('2d');
+  var YODO = document.body.getAttribute('data-mode') === 'yodo';
+  if (YODO) { SMIN = 0.03; TMPKEY = 'tg_yodo_tmp'; }
 
   function P(lon, lat) { return [(lon - LON0) * KX, -(lat - LAT0) * KY]; }
   function LL(q) { return [LAT0 - q[1] / KY, LON0 + q[0] / KX]; }
@@ -24,7 +26,8 @@
     ['ped', '보행자', 0.5, 0.6], ['down', '쓰러진 사람', 1.7, 0.7], ['bike', '자전거', 1.8, 0.6], ['pm', '킥보드(PM)', 1.2, 0.55],
     ['moto', '이륜차', 2.1, 0.8], ['car', '승용차', 4.8, 1.85], ['van', '승합차', 5.2, 1.95], ['bus', '버스', 11.0, 2.5],
     ['truck', '화물차(1톤)', 5.1, 1.75], ['truck2', '대형 화물차', 9.5, 2.5], ['trailer', '트레일러', 16.0, 2.5], ['dump', '덤프트럭', 8.0, 2.5],
-    ['mixer', '레미콘', 8.6, 2.5], ['excav', '굴착기', 7.0, 2.6], ['fork', '지게차', 3.8, 1.4], ['crane', '기중기', 11.0, 2.75]
+    ['mixer', '레미콘', 8.6, 2.5], ['excav', '굴착기', 7.0, 2.6], ['fork', '지게차', 3.8, 1.4], ['crane', '기중기', 11.0, 2.75],
+    ['pbus', '경찰버스', 12.0, 2.5], ['pcar', '순찰차', 4.8, 1.85], ['amb', '구급차', 5.2, 1.95]
   ];
   var KM = {}; KIND.forEach(function (k) { KM[k[0]] = { nm: k[1], L: k[2], W: k[3] }; });
   var SMALL = { ped: 15, down: 24, bike: 24, pm: 20, moto: 26 };
@@ -50,8 +53,8 @@
     return {
       app: 'tg-yakdo', v: 1,
       c: center,
-      info: { when: now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes()), place: '', note: '', by: '', harm: '', act: '' },
-      base: { mode: 'tgis', tpl: JSON.parse(JSON.stringify(DEF_TPL)), ly: JSON.parse(JSON.stringify(DEF_LY)) },
+      info: { when: now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes()), place: '', note: '', by: '', harm: '', act: '', title: '', yt: 'guard', cls: '' },
+      base: { mode: 'tgis', tpl: JSON.parse(JSON.stringify(DEF_TPL)), ly: Object.assign(JSON.parse(JSON.stringify(DEF_LY)), YODO ? yLy0('guard') : {}) },
       objs: [],
       phase: { list: [], at: -1, ref: null },
       view: { cx: 0, cz: 0, s: 0, rot: 0 },
@@ -105,6 +108,7 @@
   }
   function needCells() {
     if (!DOC || DOC.base.mode !== 'tgis') return;
+    if (YODO) { yNeed(); if (!DOC.base.ly.lane || V.s < 0.8) return; }
     if (!IDX) { loadIndex().then(function () { needCells(); draw(); }).catch(function () { hint('도로 자료를 받지 못했습니다. 「🛣 도로」에서 틀 도로를 쓸 수 있습니다.'); }); return; }
     var b = bounds(V), near = [-220, -220, 220, 220];
     var names = cellNames(near).concat(cellNames(b));
@@ -217,6 +221,7 @@
 
   function drawBase(g, v) {
     var B = base(), ly = DOC.base.ly, s = v.s, u = v.u;
+    if (YODO) { LB = []; drawOSM(g, v); if (!ly.lane || s < 0.8) { drawYLabels(g, v); return; } }
     var w = function (m, px) { return Math.max(m, px * u / s); };
     worldT(g, v); g.setLineDash([]); g.lineJoin = 'round'; g.lineCap = 'round';
     var FACE = '#e3e6eb';
@@ -262,6 +267,7 @@
       var R = clamp(s * 0.8, 7 * u, 15 * u);
       B.signs.forEach(function (a) { if (!seen(a)) return; var q = T(v, a); drawSign(g, q[0], q[1], a[2], R); });
     }
+    if (YODO) drawYLabels(g, v);
   }
   /* 노면 화살표(세계 좌표) — ang 동 0°·반시계 · S 직진 L 좌 R 우 U 유턴 */
   function laneArrow(g, a) {
@@ -335,16 +341,16 @@
       g.beginPath(); g.ellipse(k === 'pm' ? -L * 0.05 : -L * 0.1, 0, L * 0.09, W * 0.34, 0, 0, TAU); g.fillStyle = F; g.fill(); g.stroke();
       dot(g, k === 'pm' ? -L * 0.02 : -L * 0.06, 0, Math.min(W * 0.2, 0.15), col); chevron(); return;
     }
-    if (k === 'car') {
+    if (k === 'car' || k === 'pcar') {
       box(g, -h, -w, L, W, 0.5, F);
       poly(g, [[L * 0.2, -w * 0.82], [L * 0.06, -w * 0.72], [L * 0.06, w * 0.72], [L * 0.2, w * 0.82]], G);
       poly(g, [[-L * 0.3, -w * 0.76], [-L * 0.21, -w * 0.7], [-L * 0.21, w * 0.7], [-L * 0.3, w * 0.76]], G);
       ln(g, L * 0.06, -w * 0.72, -L * 0.21, -w * 0.7); ln(g, L * 0.06, w * 0.72, -L * 0.21, w * 0.7);
-    } else if (k === 'van') {
+    } else if (k === 'van' || k === 'amb') {
       box(g, -h, -w, L, W, 0.35, F);
       poly(g, [[L * 0.4, -w * 0.84], [L * 0.28, -w * 0.78], [L * 0.28, w * 0.78], [L * 0.4, w * 0.84]], G);
       ln(g, L * 0.28, -w * 0.78, -L * 0.45, -w * 0.78); ln(g, L * 0.28, w * 0.78, -L * 0.45, w * 0.78); ln(g, -L * 0.45, -w * 0.78, -L * 0.45, w * 0.78); ln(g, -L * 0.05, -w * 0.78, -L * 0.05, w * 0.78);
-    } else if (k === 'bus') {
+    } else if (k === 'bus' || k === 'pbus') {
       box(g, -h, -w, L, W, 0.3, F);
       box(g, h - 0.75, -w + 0.15, 0.55, W - 0.3, 0.12, G);
       for (var i = 0; i < 6; i++) { var x = -h + 0.5 + i * (L - 1.9) / 6; box(g, x, -w + 0.06, (L - 1.9) / 6 - 0.2, 0.26, 0.05, G); box(g, x, w - 0.32, (L - 1.9) / 6 - 0.2, 0.26, 0.05, G); }
@@ -373,6 +379,9 @@
       box(g, -h, -w, bd, W, 0.35, F); ln(g, -h + bd, -w, -h + bd, w); box(g, -h + bd * 0.3, -w * 0.55, bd * 0.45, W * 0.55, 0.1, G);
       box(g, -h + bd, -w * 0.62, L - bd, 0.17, 0.03, '#475569'); box(g, -h + bd, w * 0.62 - 0.17, L - bd, 0.17, 0.03, '#475569');
     } else box(g, -h, -w, L, W, 0.2, F);
+    if (k === 'pcar') { box(g, -L * 0.1, -w * 0.62, L * 0.09, w * 0.62, 0.04, '#dc2626'); box(g, -L * 0.1, 0, L * 0.09, w * 0.62, 0.04, '#2563eb'); }
+    if (k === 'amb') { g.save(); g.fillStyle = '#dc2626'; g.fillRect(-L * 0.18 - 0.14, -0.5, 0.28, 1); g.fillRect(-L * 0.18 - 0.5, -0.14, 1, 0.28); g.restore(); }
+    if (k === 'pbus') box(g, -h + 0.3, -0.16, L - 1.5, 0.32, 0.05, '#1d4ed8');
     chevron();
   }
 
@@ -452,6 +461,7 @@
 
   function drawMark(g, v, o) {
     var u = v.u, s = v.s;
+    if (YLINE[o.t] || o.t === 'unit') { drawY(g, v, o); return; }
     if (o.t === 'path') {
       var Q = o.pts.map(function (p) { return T(v, p); });
       g.save(); g.strokeStyle = '#dc2626'; g.fillStyle = '#dc2626'; g.lineWidth = 2.2 * u; g.setLineDash([9 * u, 5 * u]); g.lineJoin = 'round';
@@ -581,7 +591,7 @@
   }
 
   /* 겹침 차례: 흔적 → 대상 → 표지·신호 → 충격·치수·글 */
-  var ORDER = { liquid: 0, skid: 1, debris: 2, path: 3, veh: 4, sign: 5, sig: 5, psig: 5, dir: 5, place: 5, ref: 6, dim: 7, imp: 8, text: 9, note: 9 };
+  var ORDER = { liquid: 0, skid: 1, debris: 2, path: 3, veh: 4, sign: 5, sig: 5, psig: 5, dir: 5, place: 5, ref: 6, dim: 7, imp: 8, text: 9, note: 9, area: 0.2, route: 2.6, bar: 2.8, busrow: 3.7, unit: 6.5 };
   function ordered() { return DOC.objs.slice().sort(function (a, b) { return (a.t === 'veh' && a.ghost ? 3.5 : ORDER[a.t]) - (b.t === 'veh' && b.ghost ? 3.5 : ORDER[b.t]); }); }
   function drawObjs(g, v) { ordered().forEach(function (o) { screenT(g, v); if (o.t === 'veh') drawVeh(g, v, o); else drawMark(g, v, o); }); screenT(g, v); }
 
@@ -642,7 +652,7 @@
     return '· 북쪽 기준 ' + Math.round((Math.atan2(f[0], -f[1]) / D2R + 360) % 360) + '°'; }
   function handles(o) {
     if (!o) return [];
-    if (o.pts) return o.pts.map(function (p, i) { return { i: i, q: T(V, p) }; });
+    if (o.pts) { var hp = o.pts.map(function (p, i) { return { i: i, q: T(V, p) }; }); return o.t === 'route' && hp.length > 12 ? [hp[0], hp[hp.length - 1]] : hp; }
     if (o.t === 'veh') { var f = grow(V, o), d = o.L * f / 2 + 30 / V.s; return [{ i: 'rot', q: T(V, [o.x + Math.cos(o.a) * d, o.z + Math.sin(o.a) * d]) }]; }
     if (ROTX[o.t]) { var a9 = o.a != null ? o.a : -V.rot, d9 = 38 / V.s; return [{ i: 'rot', q: T(V, [o.x + Math.cos(a9) * d9, o.z + Math.sin(a9) * d9]) }]; }
     return [];
@@ -813,9 +823,10 @@
       mark();
       var o = add({ t: 'veh', k: p.k, x: w[0], z: w[1], a: -PI / 2 - V.rot, L: KM[p.k].L, W: KM[p.k].W, n: nextNo('veh') });
       var msg = snapOn() ? snap(o, 1) : '놓은 자리·방향 그대로(자동 맞춤 꺼짐) — ↻ 손잡이·⟲⟳ 로 돌립니다'; PLACE = null; SEL = o.id; hint(msg || '끌어서 옮기고 ↻ 손잡이로 돌립니다', 3500);
-    } else if (p.t === 'path' || p.t === 'skid' || p.t === 'dim' || p.t === 'note') {
-      p.pts.push([w[0], w[1]]);
-      if (p.t !== 'path' && p.pts.length >= 2) { finishLine(); return; }
+    } else if (p.t === 'path' || p.t === 'skid' || p.t === 'dim' || p.t === 'note' || YLINE[p.t]) {
+      if (p.t === 'route') routeAppend(p, [w[0], w[1]]); else p.pts.push([w[0], w[1]]);
+      if (p.t !== 'path' && !YMULTI[p.t] && p.pts.length >= 2) { finishLine(); return; }
+      if (YLINE[p.t]) { hint(p.t === 'busrow' ? '버스 줄 끝을 누르세요' : p.t === 'area' ? '꼭짓점을 차례로 누르고 「✔ 완료」(셋 이상) · 지금 ' + p.pts.length + '개' : '다음 자리를 누르고 끝나면 「✔ 완료」 · 지금 ' + kmTxt(lengthOf(p.pts))); selbar(); draw(); return; }
       hint(p.t === 'path' ? '지나간 자리를 차례로 누르고 「✔ 완료」' : p.t === 'note' ? '글 상자를 놓을 자리를 누르세요' : '끝점을 누르세요'); selbar(); draw(); return;
     } else {
       mark();
@@ -826,6 +837,7 @@
       if (p.t === 'sig') m.st = 'u';
       if (p.t === 'psig') m.st = 'u';
       if (p.t === 'sign') m.k = p.k;
+      if (p.t === 'unit') m.k = p.k;
       if (p.t === 'text' || p.t === 'place' || p.t === 'dir') m.memo = '';
       if (p.t === 'dir') m.a = PI / 2 - V.rot;
       var n = add(m); PLACE = null; SEL = n.id; hint('');
@@ -837,9 +849,13 @@
   function finishLine() {
     var p = PLACE; if (!p || !p.pts) return;
     if (p.pts.length < 2) { endPlace(); return; }
+    if (p.t === 'area' && p.pts.length < 3) { hint('구역은 꼭짓점이 셋 이상이어야 합니다', 2500); return; }
     mark();
     var o = add({ t: p.t, pts: p.pts });
     PLACE = null; SEL = o.id;
+    if (p.t === 'route') { var rk = RK[p.k] || RK.march; o.rk = RK[p.k] ? p.k : 'march'; o.sp = rk[2] ? String(rk[2]) : ''; o.sp2 = rk[3] ? String(rk[3]) : ''; o.t0 = (DOC.info.when || '').slice(11, 16); o.memo = ''; tilesFor(o.pts); hint(''); save(); selbar(); draw(); sheetRoute(o); return; }
+    if (p.t === 'busrow') { o.L = BUS.L; o.W = BUS.W; o.gap = BUS.gap; var sn9 = snapOn() ? busSnap(o) : ''; hint((sn9 ? sn9 + ' · ' : '') + busText(o), 7000); save(); selbar(); draw(); return; }
+    if (p.t === 'bar' || p.t === 'area') { o.k = p.k; hint(''); save(); selbar(); draw(); return; }
     if (p.t === 'note') { o.memo = ''; hint(''); save(); selbar(); sheetMemo(o); draw(); return; }
     hint(p.t === 'path' ? '' : '실측값이 있으면 「📏 실측값」에 적으세요', 3000); save(); selbar(); draw();
   }
@@ -849,9 +865,10 @@
     var el = $('selbar'), o = obj(SEL), h = '';
     var b = function (a, t) { return '<button data-a="' + a + '">' + t + '</button>'; };
     if (PLACE) {
-      h = '<b>' + esc(PLACE.name) + '</b>' + (PLACE.t === 'path' ? b('done', '✔ 완료') : '') + (PLACE.t === 'veh' ? b('asnap', snapOn() ? '🧲 놓을 때 차로 방향 맞춤: 켬' : '🧲 놓을 때 차로 방향 맞춤: 끔') : '') + b('cancel', '✕ 그만');
+      h = '<b>' + esc(PLACE.name) + '</b>' + (PLACE.t === 'path' || YMULTI[PLACE.t] ? b('done', '✔ 완료') : '') + (PLACE.t === 'route' ? b('follow', PLACE.follow ? '🛣 길 따라: 켬' : '🛣 길 따라: 끔(곧은 선)') : '') + (PLACE.t === 'veh' ? b('asnap', snapOn() ? '🧲 놓을 때 차로 방향 맞춤: 켬' : '🧲 놓을 때 차로 방향 맞춤: 끔') : '') + b('cancel', '✕ 그만');
     } else if (o) {
       if (o.t === 'veh') h = '<b>#' + o.n + ' ' + KM[o.k].nm + ' <small style="font-weight:600;color:#475569">' + angTxt(o) + '</small></b>' + b('ccw', '⟲ 15°') + b('cw', '⟳ 15°') + b('ccw3', '⟲ 3°') + b('cw3', '⟳ 3°') + b('flip', '↔ 반대로') + b('snap', '🧲 차로 맞춤') + b('hit', HITPICK === o.id ? '💥 접촉 부위를 누르세요' : o.hit ? '💥 접촉: ' + hitName(o) : '💥 최초 접촉 부위') + (o.hit ? b('unhit', '✕ 접촉 지움') : '') + b('unk', o.unk ? '#번호로' : '❓ 불상') + b('ghost', o.ghost ? '◼ 실선' : '👻 진행 전(점선)') + b('copy', '⧉ 같은 번호 복사') + b('memo', '✏️ 글') + b('size', '📏 크기·번호') + b('del', '🗑');
+      else if (YLINE[o.t] || o.t === 'unit') h = ySelbar(o, b);
       else if (o.t === 'sig' || o.t === 'psig') h = '<b>' + (o.t === 'sig' ? '차량 신호' : '보행 신호') + '</b>' + (o.t === 'sig' ? SIG : PSIG).map(function (s) { return '<button data-st="' + s[0] + '"' + (o.st === s[0] ? ' class="on"' : '') + '>' + s[1].replace('보행 ', '') + '</button>'; }).join('') + rotBtns(o) + b('memo', '✏️ 글') + b('del', '🗑');
       else {
         var nm = { imp: '충격지점', path: '진행 방향', skid: '노면 흔적', dim: '치수선', debris: '파편', liquid: '액체 흔적', ref: '기준점', text: '글', note: '설명 상자', place: '건물·장소', dir: '방면 표시', sign: SIGNNM[o.k] }[o.t];
@@ -874,6 +891,7 @@
     if (a === 'cancel') { endPlace(); return; }
     if (a === 'asnap') { try { localStorage.setItem(SNAPK, snapOn() ? '0' : '1'); } catch (e2) {} hint(snapOn() ? '톡 누르면 차로 방향에 맞춥니다(자리는 누른 그대로)' : '톡 누르면 방향도 그대로 둡니다 — 필요하면 🧲 차로 맞춤 단추', 2500); selbar(); return; }
     if (a === 'done') { finishLine(); return; }
+    if (a === 'follow' && PLACE) { PLACE.follow = !PLACE.follow; if (PLACE.follow) yNav().then(function () { hint('길 자료 준비됨 — 누른 점 사이를 길 따라 잇습니다', 2500); }); selbar(); return; }
     if (!o) return;
     if (st) { mark(); o.st = st; }
     else if (a === 'ccw' || a === 'cw' || a === 'ccw3' || a === 'cw3') { mark(); o.a = (o.a != null ? o.a : -V.rot) + (a.charAt(0) === 'c' && a.charAt(1) === 'w' ? 1 : -1) * (a.slice(-1) === '3' ? 3 : 15) * D2R; }
@@ -888,6 +906,11 @@
     else if (a === 'memo') { sheetMemo(o); return; }
     else if (a === 'val') { sheetVal(o); return; }
     else if (a === 'size') { sheetSize(o); return; }
+    else if (a === 'rset') { sheetRoute(o); return; }
+    else if (a === 'rrev') { mark(); o.pts.reverse(); }
+    else if (a === 'bset') { sheetBus(o); return; }
+    else if (a === 'npl') { sheetUnit(o); return; }
+    else if (a === 'den') { sheetArea(o); return; }
     else if (a === 'gap') { mark(); o.gap = o.gap === 0 ? 1.5 : 0; }
     else if (a === 'bigger' || a === 'smaller') { mark(); o.r = clamp(o.r * (a === 'bigger' ? 1.35 : 0.74), 0.3, 12); }
     else if (a === 'kind') { mark(); o.kind = o.kind === 'blood' ? 'oil' : 'blood'; }
@@ -1120,7 +1143,14 @@
     }
     if (d('data-sg')) { startPlace({ t: 'sign', k: d('data-sg'), name: SIGNNM[d('data-sg')], msg: SIGNNM[d('data-sg')] + ' 표지 자리를 누르세요' }); return; }
     if (d('data-md')) { DOC.base.mode = d('data-md'); BASEKEY = ''; save(); sheetBase(); draw(); return; }
-    if (d('data-ly')) { DOC.base.ly[d('data-ly')] = DOC.base.ly[d('data-ly')] ? 0 : 1; save(); sheetBase(); draw(); return; }
+    if (d('data-ly')) { DOC.base.ly[d('data-ly')] = DOC.base.ly[d('data-ly')] ? 0 : 1; save(); (YODO ? sheetLayer : sheetBase)(); draw(); return; }
+    if (d('data-yr')) { var rk9 = d('data-yr'); startPlace({ t: 'route', k: rk9, name: RK[rk9][0], pts: [], follow: true, msg: RK[rk9][0] + ' — 출발점부터 지나갈 자리를 차례로 누르고 「✔ 완료」' }); yNav(); return; }
+    if (d('data-yu')) { var uk9 = d('data-yu'); startPlace({ t: 'unit', k: uk9, name: UKM[uk9].nm, msg: UKM[uk9].nm + ' — 놓을 자리를 누르세요' }); return; }
+    if (d('data-ybus')) { startPlace({ t: 'busrow', name: '경찰버스 줄', pts: [], msg: '버스를 세울 차로의 시작점을 누르세요(크게 확대하면 차선이 보입니다)' }); return; }
+    if (d('data-yb')) { var bk9 = d('data-yb'); startPlace({ t: 'bar', k: bk9, name: BK[bk9][0], pts: [], msg: BK[bk9][0] + ' — 시작점부터 차례로 누르고 「✔ 완료」' }); return; }
+    if (d('data-ya')) { var ak9 = d('data-ya'); startPlace({ t: 'area', k: ak9, name: AK[ak9][0], pts: [], msg: AK[ak9][0] + ' — 꼭짓점을 차례로 누르고 「✔ 완료」' }); return; }
+    if (d('data-yt')) { DOC.info.yt = d('data-yt'); yPreset(DOC.info.yt); BASEKEY = ''; save(); sheetLayer(); draw(); return; }
+    if (d('data-yly')) { var lk9 = d('data-yly'); DOC.base.ly[lk9] = DOC.base.ly[lk9] ? 0 : 1; BASEKEY = ''; save(); sheetLayer(); draw(); return; }
     if (d('data-tcw')) { DOC.base.tpl.cw = DOC.base.tpl.cw ? 0 : 1; save(); sheetBase(); draw(); return; }
     if (d('data-ta')) { DOC.base.tpl.ang = (+DOC.base.tpl.ang + +d('data-ta') + 360) % 360; save(); draw(); return; }
     if (d('data-pa')) { phaseAct(d('data-pa')); return; }
@@ -1136,14 +1166,614 @@
     if (d('data-ex')) { var ex = d('data-ex'); if (/^r(share|copy|png)$/.test(ex)) reportAct(ex); else exportAct(ex); }
   });
 
+  /* ======================================================================
+     🗺 요도 모드(yodo.html · 소유자 2026-12-09 「경비요도·교통요도·행사요도·마라톤 요도 — 도로 폭·길이로 기동대 경찰버스 주정차, 행진로, 경비 경력 배치,
+     VIP 진행 도상, 군 작전도까지 · 건물·지형지물은 층으로 골라서 · 사거리 이름·총거리·주파 시간」 → 「모두 진행 · 경찰버스는 관광버스 길이 정도」)
+     같은 엔진에 대상 다섯 갈래(경로 route · 버스 줄 busrow · 배치 부호 unit · 선 bar · 구역 area)와 바탕 층(OSM 도로·물·녹지 · 건물 · 이름 · 관서)을 더한다.
+     그린 것은 이 탭(sessionStorage tg_yodo_tmp)과 내려받는 파일에만 남는다 — 보내기 단추를 두지 않는다(경비·경호 요도는 대외비일 수 있다).
+     속도·버스 크기·라바콘 간격은 설정값이고 화면·출력에 그렇게 밝힌다. */
+  var YT = [['guard', '경비요도'], ['traffic', '교통요도'], ['event', '행사요도'], ['march', '마라톤·행진 요도'], ['vip', 'VIP 진행 도상'], ['mil', '작전 요도']];
+  var YTM = {}; YT.forEach(function (a) { YTM[a[0]] = a[1]; });
+  var YLY = [['osm', '도로 바탕'], ['rn', '도로 이름'], ['jn', '교차로·지명'], ['bld', '건물 윤곽'], ['bnm', '건물 이름'], ['pol', '경찰 관서'], ['fire', '소방서·119'], ['gov', '시청·구청'], ['sub', '지하철 역·출구'], ['lane', '차선(T-GIS)']];
+  var YPRE = { guard: 'osm rn jn bld bnm pol sub lane', traffic: 'osm rn jn pol sub lane', event: 'osm rn jn bld bnm pol fire sub lane', march: 'osm rn jn pol fire sub lane', vip: 'osm rn jn bld bnm pol fire gov lane', mil: 'osm jn bld' };
+  function yLy0(t) { var on = {}; YLY.forEach(function (a) { on[a[0]] = 0; }); (YPRE[t] || YPRE.guard).split(' ').forEach(function (k) { on[k] = 1; }); return on; }
+  function yPreset(t) { Object.assign(DOC.base.ly, yLy0(t)); }
+  /* 경로 — [이름, 색, 선두 속도 km/h, 후미 속도 km/h] · 속도는 설정값(바꿔 쓰라고 화면에 적는다) */
+  var RK = { march: ['행진로', '#dc2626', 3, 0], run: ['마라톤 코스', '#2563eb', 20, 8.5], vip: ['VIP 동선', '#7e22ce', 40, 0], alt: ['대체 동선', '#a855f7', 40, 0], detour: ['차량 우회로', '#16a34a', 0, 0], axis: ['축선·이동로(군)', '#1d4ed8', 0, 0] };
+  var RKO = ['march', 'run', 'vip', 'alt', 'detour', 'axis'];
+  var UG = [['pol', '경찰', '#1d4ed8'], ['evt', '행사', '#15803d'], ['vip', 'VIP', '#7e22ce'], ['mil', '군대부호', '#1e3a8a']];
+  var UK = [
+    ['cmd', '현장 지휘소', '지휘', 'pol'], ['co', '기동대 중대', '중대', 'pol'], ['pl', '기동대 소대', '소대', 'pol'], ['team', '근무조', '조', 'pol'], ['traf', '교통경찰', '교통', 'pol'], ['moto', '싸이카', '싸이카', 'pol'], ['post', '근무 지점', '근무', 'pol'], ['ckp', '검문·검색', '검문', 'pol'],
+    ['stage', '무대·집회 장소', '무대', 'evt'], ['assem', '집결지', '집결', 'evt'], ['aid', '의료·구급', '의료', 'evt'], ['water', '급수대', '급수', 'evt'], ['info', '안내소', '안내', 'evt'], ['gate', '출입구', '출입', 'evt'], ['wc', '화장실', 'WC', 'evt'],
+    ['vipm', 'VIP', 'VIP', 'vip'], ['esc', '선도·경호', '경호', 'vip'], ['key', '중요 시설', '중요', 'vip'], ['safe', '대피 장소', '대피', 'vip'],
+    ['f_inf', '아군 보병', '', 'mil'], ['f_arm', '아군 기갑', '', 'mil'], ['f_art', '아군 포병', '', 'mil'], ['f_rec', '아군 정찰', '', 'mil'], ['f_hq', '아군 지휘소', '', 'mil'], ['e_unit', '적 부대', '', 'mil'], ['obj', '목표(OBJ)', '', 'mil'], ['aa', '집결지(AA)', '', 'mil'], ['op', '관측소(OP)', '', 'mil'], ['cp', '검문소(CP)', '', 'mil']
+  ];
+  var UKM = {}; UK.forEach(function (a) { UKM[a[0]] = { nm: a[1], sh: a[2], g: a[3] }; });
+  var UGC = {}; UG.forEach(function (a) { UGC[a[0]] = a[2]; });
+  var ECH = [['', '규모 없음'], ['sq', '분대 •'], ['pl', '소대 •••'], ['co', '중대 I'], ['bn', '대대 II'], ['rg', '연대 III'], ['bd', '여단 X']];
+  var ECHM = { sq: '•', pl: '•••', co: 'I', bn: 'II', rg: 'III', bd: 'X' };
+  var BK = { fence: ['안전펜스', '#1d4ed8'], cone: ['라바콘', '#ea580c'], pline: ['폴리스라인', '#ca8a04'], ctl: ['차량 통제선', '#dc2626'], pl: ['통제선(PL)', '#111827'] };
+  var CONE_GAP = 5;
+  var AK = { rally: ['집회 구역', '#f59e0b'], ctl: ['통제 구역', '#ef4444'], hold: ['대기·집결 구역', '#22c55e'], safe: ['안전 구역', '#3b82f6'] };
+  var BUS = { L: 12, W: 2.5, gap: 1 };
+  var YMULTI = { route: 1, bar: 1, area: 1 }, YLINE = { route: 1, bar: 1, area: 1, busrow: 1 };
+  var JRX = /(사거리|삼거리|오거리|교차로|네거리|입구|IC|JC|나들목|분기점|교|역|광장|로터리|측\))$/;
+
+  function polyArea(Q) { var a = 0; for (var i = 0, j = Q.length - 1; i < Q.length; j = i++) a += Q[j][0] * Q[i][1] - Q[i][0] * Q[j][1]; return Math.abs(a) / 2; }
+  /* p 를 선에 내린 자리 → [선을 따라 잰 거리, 떨어진 거리] */
+  function along(pts, p) {
+    var best = [0, 1e12], acc = 0;
+    for (var i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz, L = Math.sqrt(l2), t = l2 ? clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2, 0, 1) : 0, d = Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t);
+      if (d < best[1]) best = [acc + L * t, d];
+      acc += L;
+    }
+    return best;
+  }
+  function atLen(pts, s) {
+    for (var i = 1; i < pts.length; i++) { var a = pts[i - 1], b = pts[i], L = dist(a, b); if (s <= L || i === pts.length - 1) { var t = L ? clamp(s / L, 0, 1) : 0; return { p: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], a: Math.atan2(b[1] - a[1], b[0] - a[0]) }; } s -= L; }
+    return { p: pts[0], a: 0 };
+  }
+  function hm(t0, min) {
+    var m = /^(\d\d?):(\d\d)$/.exec(t0 || ''); if (!m || !isFinite(min)) return '';
+    var x = Math.round(+m[1] * 60 + +m[2] + min), d = Math.floor(x / 1440); x = ((x % 1440) + 1440) % 1440;
+    return pad(Math.floor(x / 60)) + ':' + pad(x % 60) + (d > 0 ? '(+' + d + '일)' : '');
+  }
+  function durTxt(min) { min = Math.round(min); return min >= 60 ? Math.floor(min / 60) + '시간 ' + (min % 60) + '분' : min + '분'; }
+  function kmTxt(m) { return m >= 1000 ? (Math.round(m / 10) / 100) + 'km' : Math.round(m) + 'm'; }
+  function paceTxt(sp) { if (!sp) return ''; var s = Math.round(3600 / sp); return Math.floor(s / 60) + ':' + pad(s % 60) + '/km'; }
+
+  /* ---------- 경로 ---------- */
+  function routeInfo(o) {
+    var L = lengthOf(o.pts), k = RK[o.rk] || RK.march, sp = +o.sp || 0, sp2 = +o.sp2 || 0;
+    return { L: L, nm: k[0], col: k[1], sp: sp, sp2: sp2, min: sp ? L / 1000 / sp * 60 : NaN, min2: sp2 ? L / 1000 / sp2 * 60 : NaN };
+  }
+  function routeSum(o) {
+    var r = routeInfo(o), two = !!r.sp2, t = (o.memo || r.nm) + ' — 총 ' + kmTxt(r.L);
+    if (r.sp) t += ' · ' + (two ? '선두 ' : '') + durTxt(r.min) + '(' + r.sp + 'km/h' + (o.rk === 'run' ? ' ' + paceTxt(r.sp) : '') + ')' + (o.t0 ? ' ' + o.t0 + '→' + hm(o.t0, r.min) : '');
+    if (two) t += ' · 후미 ' + durTxt(r.min2) + (o.t0 ? ' →' + hm(o.t0, r.min2) : '');
+    return t;
+  }
+  function namedPts(box) {
+    var o = origin(), out = [], inB = function (p) { return !box || (p[0] > box[0] && p[0] < box[2] && p[1] > box[1] && p[1] < box[3]); };
+    Object.keys(YD.tiles).forEach(function (k) { (YD.tiles[k].jn || []).forEach(function (j) { var p = [j.p[0] - o[0], j.p[1] - o[1]]; if (inB(p)) out.push({ nm: j.nm, p: p }); }); });
+    if (YD.nav) {
+      if (!YD.navJ) YD.navJ = YD.nav.list.filter(function (n) { return n.nm && JRX.test(n.nm) && !/학교$/.test(n.nm); });
+      YD.navJ.forEach(function (n) { var p = [n.p[0] - o[0], n.p[1] - o[1]]; if (inB(p)) out.push({ nm: n.nm, p: p }); });
+    }
+    return out;
+  }
+  function ptsBox(pts, pad9) { var b = [1e12, 1e12, -1e12, -1e12]; pts.forEach(function (q) { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); }); return [b[0] - pad9, b[1] - pad9, b[2] + pad9, b[3] + pad9]; }
+  /* 지나는 교차로·지명 — 경로에서 35m 안 · 같은 이름은 처음 한 번 · 앞 이름과 40m 안이면 묶는다 */
+  function routeTable(o) {
+    var ri = routeInfo(o), out = [], seen = {}, keep = [];
+    namedPts(ptsBox(o.pts, 40)).forEach(function (c) { var a = along(o.pts, c.p); if (a[1] <= 35) out.push({ nm: c.nm, d: a[0] }); });
+    out.sort(function (a, b) { return a.d - b.d; });
+    out.forEach(function (r) { if (seen[r.nm] || r.d < 30 || r.d > ri.L - 30) return; if (keep.length && r.d - keep[keep.length - 1].d < 40) return; seen[r.nm] = 1; keep.push(r); });
+    var rows = [{ nm: '출발', d: 0 }].concat(keep).concat([{ nm: '도착', d: ri.L }]);
+    rows.forEach(function (r) { r.t1 = ri.sp ? hm(o.t0, r.d / 1000 / ri.sp * 60) : ''; r.t2 = ri.sp2 ? hm(o.t0, r.d / 1000 / ri.sp2 * 60) : ''; });
+    return rows;
+  }
+  function tilesFor(pts) {
+    if (!YD.bidx) return;
+    var o = origin(), b = ptsBox(pts, 60), T = YD.bidx.size, n = 0;
+    for (var ix = Math.floor((b[0] + o[0]) / T); ix <= Math.floor((b[2] + o[0]) / T); ix++) for (var iz = Math.floor((b[1] + o[1]) / T); iz <= Math.floor((b[3] + o[1]) / T); iz++) { var k = ix + '_' + iz; if (YD.bset[k] && n++ < 16) yTile(k); }
+  }
+
+  /* ---------- 길 따라 잇기 — 국가표준 노드링크(가르고 그래프 nav-six·nav-arterial·nav-express) ---------- */
+  function yNav() {
+    if (YD.navP) return YD.navP;
+    YD.navP = Promise.all(['data/nav-six.json', 'data/nav-arterial.json', 'data/nav-express.json'].map(function (u) { return getJ(u).catch(function () { return null; }); })).then(function (A) {
+      var N = {}, LK = [], seen = {};
+      A.forEach(function (j) {
+        if (!j) return;
+        Object.keys(j.nodes).forEach(function (id) { if (N[id]) return; var n = j.nodes[id]; N[id] = { p: P(n[0], n[1]), nm: n[3] || '', adj: [] }; });
+        j.links.forEach(function (l) {
+          if (seen[l[0]]) return; seen[l[0]] = 1;
+          var a = N[l[1]], b = N[l[2]], c = l[9]; if (!a || !b || !c) return;
+          var x = c[0], y = c[1], pts = [P(x / 1e5, y / 1e5)];
+          for (var i = 2; i < c.length; i += 2) { x += c[i]; y += c[i + 1]; pts.push(P(x / 1e5, y / 1e5)); }
+          var k = LK.length; LK.push({ a: a, b: b, L: +l[3] || lengthOf(pts), pts: pts, ln: +l[6] || 0, nm: l[7] || '' });
+          a.adj.push([b, k, 1]); b.adj.push([a, k, -1]);
+        });
+      });
+      YD.nav = { LK: LK, list: Object.keys(N).map(function (k) { return N[k]; }) }; YD.navJ = null; return YD.nav;
+    });
+    return YD.navP;
+  }
+  function nearNode(q, r) { var best = null, bd = r; YD.nav.list.forEach(function (n) { if (!n.adj.length) return; var d = Math.abs(n.p[0] - q[0]) < bd && Math.abs(n.p[1] - q[1]) < bd ? Math.hypot(n.p[0] - q[0], n.p[1] - q[1]) : 1e9; if (d < bd) { bd = d; best = n; } }); return best; }
+  function hpush(H, e) { H.push(e); var i = H.length - 1; while (i) { var p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; var t = H[p]; H[p] = H[i]; H[i] = t; i = p; } }
+  function hpop(H) { var top = H[0], last = H.pop(); if (H.length) { H[0] = last; var i = 0; for (;;) { var l = i * 2 + 1, r = l + 1, m = i; if (l < H.length && H[l][0] < H[m][0]) m = l; if (r < H.length && H[r][0] < H[m][0]) m = r; if (m === i) break; var t = H[m]; H[m] = H[i]; H[i] = t; i = m; } } return top; }
+  /* 두 점 사이 가장 짧은 길(m) — directed = 차가 가는 길(링크 방향 지킴) · 사람 행진은 양쪽 */
+  function navPath(p0, p1, directed) {
+    if (!YD.nav) return null;
+    var o = origin(), a = nearNode([p0[0] + o[0], p0[1] + o[1]], 150), b = nearNode([p1[0] + o[0], p1[1] + o[1]], 150);
+    if (!a || !b) return null;
+    if (a === b) return [[b.p[0] - o[0], b.p[1] - o[1]]];
+    var DD = new Map(), PV = new Map(), H = [[0, a]]; DD.set(a, 0);
+    while (H.length) {
+      var top = hpop(H), d = top[0], n = top[1];
+      if (n === b) break;
+      if (d > DD.get(n) || d > 80000) continue;
+      for (var i = 0; i < n.adj.length; i++) { var e = n.adj[i]; if (directed && e[2] < 0) continue; var nd = d + YD.nav.LK[e[1]].L, m = e[0]; if (!DD.has(m) || nd < DD.get(m)) { DD.set(m, nd); PV.set(m, e); hpush(H, [nd, m]); } }
+    }
+    if (!PV.has(b)) return null;
+    var seq = [], c = b, guard = 0;
+    while (c !== a && guard++ < 20000) { var e2 = PV.get(c), L = YD.nav.LK[e2[1]]; seq.unshift(e2[2] > 0 ? L.pts : L.pts.slice().reverse()); c = e2[2] > 0 ? L.a : L.b; }
+    var out = [];
+    seq.forEach(function (pts) { pts.forEach(function (q) { var w = [q[0] - o[0], q[1] - o[1]]; if (!out.length || dist(out[out.length - 1], w) > 0.5) out.push(w); }); });
+    return out;
+  }
+  function routeAppend(p, w) {
+    var last = p.pts[p.pts.length - 1];
+    if (!p.follow || !last) { p.pts.push(w); return; }
+    if (!YD.nav) { p.pts.push(w); hint('길 자료를 받는 중이라 이번 점은 곧은 선으로 이었습니다', 2500); return; }
+    var path = navPath(last, w, p.k === 'vip' || p.k === 'alt' || p.k === 'detour');
+    if (!path) { p.pts.push(w); hint('길을 못 찾아 곧은 선으로 이었습니다(노드링크 자료 밖이거나 누른 자리 150m 안에 길이 없음)', 3500); return; }
+    path.forEach(function (q) { p.pts.push(q); });
+  }
+
+  /* ---------- 버스 줄 · 길 단면 ---------- */
+  function busInfo(o) {
+    var L = dist(o.pts[0], o.pts[1]), bl = +o.L || BUS.L, gp = o.gap != null && o.gap !== '' ? +o.gap : BUS.gap, bw = +o.W || BUS.W;
+    var n = L + gp >= bl ? Math.floor((L + gp) / (bl + gp)) : 0;
+    return { len: L, n: n, bl: bl, bw: bw, gap: gp };
+  }
+  /* 점 p 에서 진행 방향 d 의 직각으로 ±30m 쏘아 만나는 선 — 가장 가까운 테두리(중앙선·가변·길가장자리) 둘 사이의 폭과 차로 수 */
+  function xsec(p, d) {
+    var B = base(), nx = -d[1], nz = d[0], hits = [], BND = { m: 1, v: 1, e: 1, E: 1 };
+    ['m', 'v', 'e', 'E', 'l', 'n', 'b', 'A'].forEach(function (t) {
+      (B.lines[t] || []).forEach(function (Q) {
+        for (var i = 1; i < Q.length; i++) {
+          var a = Q[i - 1], b = Q[i], ex = b[0] - a[0], ez = b[1] - a[1], L = Math.hypot(ex, ez);
+          if (L < 0.3 || Math.abs((ex * d[0] + ez * d[1]) / L) < 0.8) continue;
+          var den = nx * ez - nz * ex; if (Math.abs(den) < 1e-6) continue;
+          var tt = ((a[0] - p[0]) * ez - (a[1] - p[1]) * ex) / den, s = ((a[0] - p[0]) * nz - (a[1] - p[1]) * nx) / den;
+          if (s < -0.02 || s > 1.02 || Math.abs(tt) > 30) continue;
+          hits.push([tt, t]);
+        }
+      });
+    });
+    hits.sort(function (a, b) { return a[0] - b[0]; });
+    var H = []; hits.forEach(function (h) { var q = H[H.length - 1]; if (q && Math.abs(q[0] - h[0]) < 0.45) { if (BND[h[1]]) q[1] = h[1]; return; } H.push(h.slice()); });
+    var lo = null, hi = null;
+    H.forEach(function (h) { if (!BND[h[1]]) return; if (h[0] < 0 && (lo == null || h[0] > lo)) lo = h[0]; if (h[0] >= 0 && (hi == null || h[0] < hi)) hi = h[0]; });
+    /* 가장자리 선이 한쪽에 없으면(T-GIS 에 길가장자리가 빠진 곳) 그쪽 맨 바깥 차선 + 차로 폭 하나 = 추정 */
+    var est = false, S = H.filter(function (h) { return !BND[h[1]]; }).map(function (h) { return h[0]; });
+    var gp = []; for (var i = 1; i < S.length; i++) { var g9 = S[i] - S[i - 1]; if (g9 > 2.5 && g9 < 4.2) gp.push(g9); }
+    gp.sort(function (a, b) { return a - b; }); var lw0 = gp.length ? gp[gp.length >> 1] : 3.25;
+    if (lo == null && hi != null) { var o1 = S.filter(function (x) { return x < 0 && x > hi - 30; }); if (o1.length) { lo = Math.min.apply(null, o1) - lw0; est = true; } else { lo = Math.min(0, hi) - lw0; est = true; } }
+    if (hi == null && lo != null) { var o2 = S.filter(function (x) { return x >= 0 && x < lo + 30; }); if (o2.length) { hi = Math.max.apply(null, o2) + lw0; est = true; } else { hi = Math.max(0, lo) + lw0; est = true; } }
+    if (lo == null || hi == null || hi - lo < 2.4) return null;
+    var sep = 0; H.forEach(function (h) { if (!BND[h[1]] && h[0] > lo + 0.4 && h[0] < hi - 0.4) sep++; });
+    var n = sep + 1, w = hi - lo;
+    return { n: n, w: w, lw: w / n, est: est, src: (H.some(function (h) { return h[1] === 'A' || h[1] === 'E'; }) ? '근사 차선' : 'T-GIS 차선') + (est ? ' · 가장자리 선이 없어 차로 하나 더해 추정' : '') };
+  }
+  var XS = {};
+  function busSec(o) {
+    var k = o.pts[0].join() + '|' + o.pts[1].join() + '|' + (BASE ? BASE.lines.l.length + BASE.lines.A.length : 0);
+    if (XS[o.id] && XS[o.id].k === k) return XS[o.id].r;
+    var a = o.pts[0], b = o.pts[1], L = dist(a, b) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], r = xsec([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d);
+    XS[o.id] = { k: k, r: r }; return r;
+  }
+  /* 누른 두 점을 가장 가까운 차로의 가운데·방향에 맞춘다(길이는 그대로) — 🧲 자동 맞춤이 꺼져 있으면 누른 그대로 */
+  function busSnap(o) {
+    var a = o.pts[0], b = o.pts[1], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s9 = nearSeg(m, ['l', 'e', 'm', 'b', 'n', 'v', 'A', 'E'], 7);
+    if (!s9) return '';
+    var d = s9.dir, L = dist(a, b); if ((b[0] - a[0]) * d[0] + (b[1] - a[1]) * d[1] < 0) d = [-d[0], -d[1]];
+    var lat = lateral(m, d), c = m;
+    if (lat[0] != null && lat[1] != null && lat[1] - lat[0] > 2.2 && lat[1] - lat[0] < 5.2) { var mid = (lat[0] + lat[1]) / 2; c = [m[0] - d[1] * mid, m[1] + d[0] * mid]; }
+    o.pts = [[c[0] - d[0] * L / 2, c[1] - d[1] * L / 2], [c[0] + d[0] * L / 2, c[1] + d[1] * L / 2]];
+    return '차로 가운데·방향에 맞췄습니다';
+  }
+  function busText(o) {
+    var bi = busInfo(o), x = busSec(o), t = '경찰버스 ' + bi.n + '대 · 줄 길이 약 ' + Math.round(bi.len) + 'm(대당 ' + bi.bl + 'm + 간격 ' + bi.gap + 'm 설정값)';
+    if (x) { var take = Math.max(1, Math.ceil(bi.bw / x.lw - 0.05)); t += ' · 이쪽 ' + x.n + '차로(폭 약 ' + x.w.toFixed(1) + 'm · ' + x.src + ') → 버스 폭 ' + bi.bw + 'm 가 ' + take + '차로 차지 · ' + Math.max(0, x.n - take) + '차로 남음'; }
+    else t += ' · 차선 자료가 없어 남는 차로는 현장 확인';
+    return t;
+  }
+
+  /* ---------- 요도 대상 그리기 ---------- */
+  function yTrace(g, Q) { g.beginPath(); Q.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); }
+  function yEvery(Q, gap, first, fn) { var acc = 0, next = first; for (var i = 1; i < Q.length; i++) { var a = Q[i - 1], b = Q[i], L = dist(a, b); while (L > 0 && acc + L >= next) { var t = (next - acc) / L; fn([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], Math.atan2(b[1] - a[1], b[0] - a[0])); next += gap; } acc += L; } }
+  function yFlag(g, v, q, t, col) {
+    var u = v.u; g.save(); g.beginPath(); g.arc(q[0], q[1], 7 * u, 0, TAU); g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 3 * u; g.strokeStyle = col; g.stroke(); g.restore();
+    label(g, v, q[0], q[1] - 16 * u, t, col, 11);
+  }
+  function drawUnit(g, x, y, o, u) {
+    var m = UKM[o.k] || UKM.post, col = UGC[m.g] || '#334155', fr = '#111827';
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.setLineDash([]);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (m.g === 'mil') {
+      var w = 15 * u, h = 10 * u, top = y - h;
+      g.lineWidth = 2 * u; g.strokeStyle = fr;
+      if (o.k === 'e_unit') {
+        g.beginPath(); g.moveTo(x, y - 15 * u); g.lineTo(x + 15 * u, y); g.lineTo(x, y + 15 * u); g.lineTo(x - 15 * u, y); g.closePath(); g.fillStyle = '#fca5a5'; g.fill(); g.stroke();
+        ln(g, x - 6 * u, y - 6 * u, x + 6 * u, y + 6 * u); ln(g, x + 6 * u, y - 6 * u, x - 6 * u, y + 6 * u); top = y - 15 * u;
+      } else if (o.k === 'obj' || o.k === 'aa') {
+        g.beginPath(); g.ellipse(x, y, 22 * u, 13 * u, 0, 0, TAU); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill(); if (o.k === 'aa') g.setLineDash([5 * u, 3 * u]); g.stroke(); g.setLineDash([]);
+        g.fillStyle = fr; g.font = '800 ' + 11 * u + 'px system-ui, sans-serif'; g.fillText(o.k === 'obj' ? 'OBJ' : 'AA', x, y); top = y - 13 * u;
+      } else if (o.k === 'op') {
+        g.beginPath(); g.moveTo(x, y - 12 * u); g.lineTo(x + 11 * u, y + 8 * u); g.lineTo(x - 11 * u, y + 8 * u); g.closePath(); g.fillStyle = '#93c5fd'; g.fill(); g.stroke(); dot(g, x, y + 2 * u, 2 * u, fr); top = y - 12 * u;
+      } else if (o.k === 'cp') {
+        g.fillStyle = '#ffffff'; g.fillRect(x - w, y - h, w * 2, h * 2); g.strokeRect(x - w, y - h, w * 2, h * 2); g.fillStyle = fr; g.font = '800 ' + 11 * u + 'px system-ui, sans-serif'; g.fillText('CP', x, y);
+      } else {
+        g.fillStyle = '#93c5fd'; g.fillRect(x - w, y - h, w * 2, h * 2); g.strokeRect(x - w, y - h, w * 2, h * 2);
+        if (o.k === 'f_inf') { ln(g, x - w, y - h, x + w, y + h); ln(g, x + w, y - h, x - w, y + h); }
+        else if (o.k === 'f_arm') { g.beginPath(); g.ellipse(x, y, w * 0.62, h * 0.5, 0, 0, TAU); g.stroke(); }
+        else if (o.k === 'f_art') dot(g, x, y, 3 * u, fr);
+        else if (o.k === 'f_rec') ln(g, x - w, y + h, x + w, y - h);
+        else if (o.k === 'f_hq') { ln(g, x - w, y - h, x - w, y + h + 14 * u); g.font = '800 ' + 9 * u + 'px system-ui, sans-serif'; g.fillStyle = fr; g.fillText('HQ', x, y); }
+      }
+      if (o.ech && ECHM[o.ech]) { g.fillStyle = fr; g.font = '800 ' + 11 * u + 'px system-ui, sans-serif'; g.fillText(ECHM[o.ech], x, top - 7 * u); }
+      g.restore(); return;
+    }
+    if (o.k === 'cmd') {
+      g.strokeStyle = fr; g.lineWidth = 2 * u; ln(g, x - 12 * u, y + 13 * u, x - 12 * u, y - 15 * u);
+      g.beginPath(); g.moveTo(x - 12 * u, y - 15 * u); g.lineTo(x + 15 * u, y - 8 * u); g.lineTo(x - 12 * u, y - 1 * u); g.closePath(); g.fillStyle = col; g.fill(); g.stroke();
+      g.fillStyle = '#ffffff'; g.font = '800 ' + 8.5 * u + 'px system-ui, sans-serif'; g.fillText('지휘', x - 2 * u, y - 8 * u); g.restore(); return;
+    }
+    var R = 13 * u, sh = m.sh || '';
+    g.beginPath(); if (m.g === 'evt') { rr(g, x - R, y - R, R * 2, R * 2, 4 * u); } else g.arc(x, y, R, 0, TAU);
+    g.fillStyle = col; g.fill(); g.lineWidth = 2 * u; g.strokeStyle = '#ffffff'; g.stroke();
+    g.fillStyle = '#ffffff'; g.font = '800 ' + (sh.length > 2 ? 7.5 : sh.length > 1 ? 9.5 : 12) * u + 'px system-ui, sans-serif'; g.fillText(sh, x, y + 0.5 * u);
+    g.restore();
+  }
+  function drawY(g, v, o) {
+    var u = v.u, s = v.s;
+    if (o.t === 'route') {
+      var ri = routeInfo(o), Q = o.pts.map(function (p) { return T(v, p); }), col = ri.col;
+      g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+      if (o.rk === 'axis') { g.globalAlpha = 0.25; g.strokeStyle = col; g.lineWidth = 18 * u; yTrace(g, Q); g.stroke(); g.globalAlpha = 1; }
+      g.strokeStyle = '#ffffff'; g.lineWidth = 8 * u; yTrace(g, Q); g.stroke();
+      g.strokeStyle = col; g.lineWidth = 4.5 * u; if (o.rk === 'detour' || o.rk === 'alt') g.setLineDash([12 * u, 7 * u]); yTrace(g, Q); g.stroke(); g.setLineDash([]);
+      g.fillStyle = col; yEvery(Q, 150 * u, 80 * u, function (q, a) { arrowHead(g, [q[0] - Math.cos(a), q[1] - Math.sin(a)], q, 12 * u); });
+      if (Q.length > 1) arrowHead(g, Q[Q.length - 2], Q[Q.length - 1], 17 * u);
+      g.restore();
+      if (ri.L >= 1000 && 1000 * s >= 10 * u) {
+        var every = 1000 * s >= 70 * u ? 1 : 1000 * s >= 18 * u ? 5 : 10;
+        for (var km = 1; km * 1000 < ri.L; km++) {
+          var at = atLen(o.pts, km * 1000), q = T(v, at.p);
+          g.save(); g.beginPath(); g.arc(q[0], q[1], 4 * u, 0, TAU); g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 2 * u; g.strokeStyle = col; g.stroke(); g.restore();
+          if (km % every === 0) label(g, v, q[0] + 16 * u, q[1] - 10 * u, km + 'km', col, 10.5);
+        }
+      }
+      if (Q.length) { yFlag(g, v, Q[0], '출발', col); if (Q.length > 1) yFlag(g, v, Q[Q.length - 1], '도착', col); }
+      if (Q.length > 1) { var mid = atLen(o.pts, ri.L / 2), mq = T(v, mid.p); label(g, v, mq[0], mq[1] + 18 * u, (o.memo || ri.nm) + ' ' + kmTxt(ri.L) + (ri.sp ? ' · ' + durTxt(ri.min) : ''), col, 12); }
+      return;
+    }
+    if (o.t === 'busrow') {
+      var bi = busInfo(o), a = o.pts[0], b = o.pts[1], L = bi.len || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], ang = Math.atan2(d[1], d[0]);
+      worldT(g, v); g.save();
+      g.strokeStyle = '#1e3a8a'; g.lineWidth = Math.max(0.08, 1 * u / s); g.setLineDash([Math.max(0.5, 4 * u / s), Math.max(0.4, 3 * u / s)]); ln(g, a[0], a[1], b[0], b[1]); g.setLineDash([]);
+      for (var i = 0; i < bi.n; i++) { var c = i * (bi.bl + bi.gap) + bi.bl / 2; g.save(); g.translate(a[0] + d[0] * c, a[1] + d[1] * c); g.rotate(ang); shape(g, 'pbus', bi.bl, bi.bw, '#1e3a8a', Math.max(0.06, 1.2 * u / s)); g.restore(); }
+      g.restore(); screenT(g, v);
+      var A9 = T(v, a), B9 = T(v, b);
+      label(g, v, (A9[0] + B9[0]) / 2, (A9[1] + B9[1]) / 2 - 16 * u, '🚌 경찰버스 ' + bi.n + '대' + (o.memo ? ' · ' + o.memo : ''), '#1e3a8a', 12);
+      return;
+    }
+    if (o.t === 'bar') {
+      var bk = BK[o.k] || BK.fence, Q2 = o.pts.map(function (p) { return T(v, p); }), len = lengthOf(o.pts), cb = bk[1];
+      g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+      if (o.k === 'pline') { g.strokeStyle = '#facc15'; g.lineWidth = 5 * u; yTrace(g, Q2); g.stroke(); g.strokeStyle = '#111827'; g.setLineDash([7 * u, 7 * u]); g.lineCap = 'butt'; yTrace(g, Q2); g.stroke(); g.setLineDash([]); }
+      else if (o.k === 'cone') { g.strokeStyle = cb; g.lineWidth = 1.5 * u; g.setLineDash([4 * u, 4 * u]); yTrace(g, Q2); g.stroke(); g.setLineDash([]); g.fillStyle = cb; yEvery(Q2, Math.max(9 * u, CONE_GAP * s), 0, function (q) { g.beginPath(); g.moveTo(q[0], q[1] - 4.5 * u); g.lineTo(q[0] + 3.5 * u, q[1] + 3 * u); g.lineTo(q[0] - 3.5 * u, q[1] + 3 * u); g.closePath(); g.fill(); }); }
+      else if (o.k === 'ctl') { g.strokeStyle = cb; g.lineWidth = 3.5 * u; yTrace(g, Q2); g.stroke(); g.lineWidth = 2.5 * u; yEvery(Q2, 40 * u, 20 * u, function (q) { ln(g, q[0] - 6 * u, q[1] - 6 * u, q[0] + 6 * u, q[1] + 6 * u); ln(g, q[0] + 6 * u, q[1] - 6 * u, q[0] - 6 * u, q[1] + 6 * u); }); }
+      else if (o.k === 'pl') { g.strokeStyle = cb; g.lineWidth = 2.5 * u; g.setLineDash([16 * u, 5 * u, 3 * u, 5 * u]); yTrace(g, Q2); g.stroke(); g.setLineDash([]); }
+      else { g.strokeStyle = cb; g.lineWidth = 3 * u; yTrace(g, Q2); g.stroke(); g.lineWidth = 1.6 * u; yEvery(Q2, 10 * u, 5 * u, function (q, a2) { var nx = -Math.sin(a2) * 5 * u, ny = Math.cos(a2) * 5 * u; ln(g, q[0] - nx, q[1] - ny, q[0] + nx, q[1] + ny); }); }
+      g.restore();
+      if (Q2.length > 1) { var m2 = atLen(o.pts, len / 2), q2 = T(v, m2.p); label(g, v, q2[0], q2[1] - 13 * u, (o.k === 'pl' ? 'PL ' : '') + (o.memo || bk[0]) + ' ' + Math.round(len) + 'm' + (o.k === 'cone' ? ' · 약 ' + coneN(len) + '개' : ''), cb, 10.5); }
+      return;
+    }
+    if (o.t === 'area') {
+      var ak = AK[o.k] || AK.rally, Q3 = o.pts.map(function (p) { return T(v, p); }), A = polyArea(o.pts), cx = 0, cy = 0;
+      g.save(); yTrace(g, Q3); g.closePath(); g.globalAlpha = 0.2; g.fillStyle = ak[1]; g.fill(); g.globalAlpha = 1; g.strokeStyle = ak[1]; g.lineWidth = 2.2 * u; if (o.k === 'ctl') g.setLineDash([8 * u, 5 * u]); g.stroke(); g.restore();
+      Q3.forEach(function (q) { cx += q[0] / Q3.length; cy += q[1] / Q3.length; });
+      label(g, v, cx, cy, (o.memo || ak[0]) + ' ' + Math.round(A).toLocaleString() + '㎡' + (+o.den > 0 ? ' · 약 ' + Math.round(A * o.den).toLocaleString() + '명' : ''), ak[1], 11.5);
+      return;
+    }
+    if (o.t === 'unit') {
+      var q4 = T(v, [o.x, o.z]), um = UKM[o.k] || UKM.post;
+      drawUnit(g, q4[0], q4[1], o, u);
+      var lt = (o.memo || (um.g === 'mil' ? '' : um.nm)) + (+o.n > 0 ? ' ' + o.n + '명' : '');
+      if (lt) label(g, v, q4[0], q4[1] + (um.g === 'mil' ? 24 : 22) * u, lt, UGC[um.g] || '#111827', 10.5);
+    }
+  }
+  function coneN(len) { return Math.floor(len / CONE_GAP) + 1; }
+
+  /* ---------- 바탕 층 받기 ---------- */
+  var YD = { tiles: {}, tload: {}, bidx: null, bset: {}, bake: '', bld: {}, bload: {}, bix: null, bn: null, pol: null, fire: null, gov: null, sub: null, nav: null, navJ: null };
+  var ONGH = /github\.io$/.test(location.hostname);
+  var BX = -2438 + (127.0077 - LON0) * KX, BZ = -1743 - (37.4917 - LAT0) * KY;
+  function getJ(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
+  function tileUrl(k) { return (ONGH ? '/datamap-tiles/t/' : 'data/base/t/') + k + '.json' + (YD.bake ? '?b=' + encodeURIComponent(YD.bake) : ''); }
+  function vbox() { var o = origin(), b = bounds(V); return [b[0] + o[0], b[1] + o[1], b[2] + o[0], b[3] + o[1]]; }
+  function yNeed() {
+    if (!YODO || !DOC) return;
+    var ly = DOC.base.ly;
+    if (ly.osm || ly.rn || ly.jn) yTiles();
+    if (ly.bld) yBld();
+    if (ly.bnm && !YD.bnP) YD.bnP = getJ('data/maps/bld6/names.json').then(function (j) { YD.bn = j.n.filter(function (a) { return a[0] && !/^[0-9A-Za-z\-]+동?$/.test(a[0]); }).map(function (a) { return { nm: a[0], p: [a[1] + BX, a[2] + BZ] }; }); draw(); }).catch(function () {});
+    if (ly.pol && !YD.polP) YD.polP = getJ('data/police.json').then(function (j) { YD.pol = j.stations.map(function (s) { return { nm: s[1], p: P(s[3], s[2]), k: 'st' }; }).concat(j.pbox.map(function (b) { return { nm: b[0] + (b[1] ? '파출소' : '지구대'), p: P(b[4], b[3]), k: 'pb' }; })); draw(); }).catch(function () {});
+    if (ly.fire && !YD.fireP) YD.fireP = getJ('data/agency-pts.json').then(function (j) { var out = []; (j.fire || []).forEach(function (f) { out.push({ nm: f.n, p: P(f.lon, f.lat), k: 'fs' }); (f.c || []).forEach(function (c) { out.push({ nm: c[0], p: P(c[4], c[3]), k: 'fc' }); }); }); YD.fire = out; draw(); }).catch(function () {});
+    if (ly.gov && !YD.govP) YD.govP = getJ('data/gov-offices.json').then(function (j) { YD.gov = j.items.map(function (a) { return { nm: /청$/.test(a[1]) ? a[1] : a[1] + (a[0] === '구청' ? '청' : ''), p: P(a[3], a[4]), k: 'gv' }; }); draw(); }).catch(function () {});
+    if (ly.sub && !YD.subP) YD.subP = Promise.all([getJ('data/r/stations.json').catch(function () { return { items: [] }; }), getJ('data/stations-kr.json').catch(function () { return { items: [] }; }), getJ('data/exits-kr.json').catch(function () { return { pts: [] }; })]).then(function (a) {
+      var seen = {}, st = [];
+      a[0].items.concat(a[1].items.map(function (s) { return [s[0], s[1], s[2], s[3]]; })).forEach(function (s) { var k = s[0] + Math.round(s[2] * 500) + '_' + Math.round(s[3] * 500); if (seen[k]) return; seen[k] = 1; st.push({ nm: /역$/.test(s[0]) ? s[0] : s[0] + '역', p: P(s[2], s[3]), k: 'sb' }); });
+      YD.sub = st.concat(a[2].pts.map(function (e) { return { nm: e[2] ? String(e[2]) : '', p: P(e[1], e[0]), k: 'ex' }; })); draw();
+    });
+  }
+  function yTiles() {
+    if (!YD.bidx) { if (!YD.bip) YD.bip = getJ('data/base/index.json').then(function (j) { YD.bidx = j; YD.bake = String(j.bake || ''); j.tiles.forEach(function (t) { YD.bset[t[0] + '_' + t[1]] = 1; }); draw(); }).catch(function () {}); return; }
+    var b = vbox(), T9 = YD.bidx.size, ks = [];
+    for (var ix = Math.floor(b[0] / T9); ix <= Math.floor(b[2] / T9); ix++) for (var iz = Math.floor(b[1] / T9); iz <= Math.floor(b[3] / T9); iz++) if (YD.bset[ix + '_' + iz]) ks.push(ix + '_' + iz);
+    if (ks.length <= 12) ks.forEach(yTile);
+  }
+  function yTile(k) {
+    if (YD.tiles[k] || YD.tload[k]) return; YD.tload[k] = 1;
+    getJ(tileUrl(k)).then(function (j) { YD.tiles[k] = yPrep(j); draw(); }).catch(function () { YD.tiles[k] = { fail: 1 }; });
+  }
+  function decAdd(pa, a, from) { var x = a[from], z = a[from + 1], L = 0; pa.moveTo(x, z); for (var i = from + 2; i < a.length; i += 2) { x += a[i]; z += a[i + 1]; pa.lineTo(x, z); L += Math.hypot(a[i], a[i + 1]); } return L; }
+  function decPts(a, from) { var out = [[a[from], a[from + 1]]], x = a[from], z = a[from + 1]; for (var i = from + 2; i < a.length; i += 2) { x += a[i]; z += a[i + 1]; out.push([x, z]); } return out; }
+  function yPrep(B) {
+    var K = { road: {}, water: new Path2D(), green: new Path2D(), ww: new Path2D(), rail: new Path2D(), rl: [], jn: (B.junctions || []).map(function (j) { return { nm: j[0], p: [j[1], j[2]], major: JRX.test(j[0]) }; }) }, NM = B.names || [];
+    Object.keys(B.roads || {}).forEach(function (c) {
+      var R = K.road[c] = { n: new Path2D(), t: new Path2D() };
+      B.roads[c].forEach(function (f) {
+        var L = decAdd(f[1] & 2 ? R.t : R.n, f, 2), nm = f[0] >= 0 ? NM[f[0]] : '';
+        if (nm && !(f[1] & 2) && 'mpst'.indexOf(c) >= 0 && L > 60) { var pts = decPts(f, 2), m = atLen(pts, L / 2); K.rl.push({ nm: nm, c: c, p: m.p, a: m.a, L: L }); }
+      });
+    });
+    K.rl.sort(function (a, b) { return 'mpst'.indexOf(a.c) - 'mpst'.indexOf(b.c) || b.L - a.L; });
+    (B.water || []).forEach(function (w) { w[1].forEach(function (a) { decAdd(K.water, a, 0); K.water.closePath(); }); });
+    (B.green || []).forEach(function (g9) { g9[2].forEach(function (a) { decAdd(K.green, a, 0); K.green.closePath(); }); });
+    (B.waterways || []).forEach(function (w) { if (!(w[2] & 2)) decAdd(K.ww, w, 3); });
+    (B.rail || []).forEach(function (r) { if (!(r[2] & 2)) decAdd(K.rail, r, 3); });
+    return K;
+  }
+  function yBld() {
+    if (V.s < 0.15) return;
+    if (!YD.bix) { if (!YD.bxp) YD.bxp = getJ('data/maps/bld6/index.json').then(function (j) { YD.bix = j; draw(); }).catch(function () {}); return; }
+    var b = vbox(), C = YD.bix.cell, ks = [];
+    for (var ix = Math.floor((b[0] - BX) / C); ix <= Math.floor((b[2] - BX) / C); ix++) for (var iz = Math.floor((b[1] - BZ) / C); iz <= Math.floor((b[3] - BZ) / C); iz++) if (YD.bix.tiles[ix + '_' + iz]) ks.push(ix + '_' + iz);
+    if (ks.length > 12) return;
+    ks.forEach(function (k) {
+      if (YD.bld[k] || YD.bload[k]) return; YD.bload[k] = 1;
+      getJ('data/maps/bld6/c/' + k + '.json').then(function (j) { var pa = new Path2D(); (j.buildings || []).forEach(function (bd) { bd.p.forEach(function (q, i) { if (i) pa.lineTo(q[0] + BX, q[1] + BZ); else pa.moveTo(q[0] + BX, q[1] + BZ); }); pa.closePath(); }); YD.bld[k] = pa; draw(); }).catch(function () {});
+    });
+  }
+
+  /* ---------- 바탕 층 그리기 ---------- */
+  var RW = { m: [22, 3], p: [18, 2.6], s: [14, 2.2], t: [10, 1.8], l: [7, 1.4], r: [6, 1.1], v: [4, 0.7], f: [1.5, 0.6], c: [1.5, 0.6] };
+  var RMIN = { m: 0, p: 0, s: 0.03, l: 0.05, t: 0.05, r: 0.08, v: 0.25, f: 0.6, c: 0.6 };
+  var RO = ['f', 'c', 'v', 'r', 't', 'l', 's', 'p', 'm'];
+  function drawOSM(g, v) {
+    var o = origin(), ly = DOC.base.ly, ks = Object.keys(YD.tiles).filter(function (k) { return YD.tiles[k].road; });
+    var px = function (n) { return n * v.u / v.s; };
+    g.save(); worldT(g, v); g.translate(-o[0], -o[1]); g.lineJoin = 'round'; g.lineCap = 'round';
+    if (ly.osm && ks.length) {
+      ks.forEach(function (k) { var K = YD.tiles[k]; g.fillStyle = '#ecfdf3'; g.fill(K.green, 'evenodd'); g.fillStyle = '#dbeafe'; g.fill(K.water, 'evenodd'); g.strokeStyle = '#93c5fd'; g.lineWidth = Math.max(3, px(1.2)); g.stroke(K.ww); });
+      /* 차선(T-GIS)을 그리는 칸에서는 OSM 도로를 빼고 그린다 — 두 자료의 길 가운데가 몇 m 어긋나 겹치면 길이 둘로 보인다 */
+      if (ly.lane && v.s >= 0.8 && IDX) { var cs = IDX.cell, bb = vbox(), inl = Object.keys(CELLS).filter(function (n) { return CELLS[n].j && n.charAt(0) !== 'a'; }); if (inl.length) { g.save(); g.beginPath(); g.rect(bb[0] - 50, bb[1] - 50, bb[2] - bb[0] + 100, bb[3] - bb[1] + 100); inl.forEach(function (n) { var ij = n.split('_'); g.rect(+ij[0] * cs, +ij[1] * cs, cs, cs); }); g.clip('evenodd'); g.CLIPPED = 1; } }
+      RO.forEach(function (c) { if (v.s < RMIN[c]) return; g.strokeStyle = '#c3c9d3'; g.lineWidth = Math.max(RW[c][0], px(RW[c][1])) + px(1.6); ks.forEach(function (k) { var R = YD.tiles[k].road[c]; if (R) g.stroke(R.n); }); });
+      RO.forEach(function (c) {
+        if (v.s < RMIN[c]) return; var w9 = Math.max(RW[c][0], px(RW[c][1]));
+        g.strokeStyle = c === 'm' ? '#fde68a' : c === 'p' ? '#fef3c7' : c === 'f' || c === 'c' ? '#e5e7eb' : '#ffffff'; g.lineWidth = w9; ks.forEach(function (k) { var R = YD.tiles[k].road[c]; if (R) g.stroke(R.n); });
+        g.strokeStyle = '#d1d5db'; g.setLineDash([px(4), px(3)]); g.lineWidth = Math.max(1, w9 * 0.35); ks.forEach(function (k) { var R = YD.tiles[k].road[c]; if (R) g.stroke(R.t); }); g.setLineDash([]);
+      });
+      if (g.CLIPPED) { g.restore(); g.CLIPPED = 0; }
+      g.strokeStyle = '#9ca3af'; g.lineWidth = Math.max(2, px(1.4)); g.setLineDash([px(6), px(4)]); ks.forEach(function (k) { g.stroke(YD.tiles[k].rail); }); g.setLineDash([]);
+    }
+    if (ly.bld && v.s >= 0.15) { g.fillStyle = '#e7e5e4'; g.strokeStyle = '#a8a29e'; g.lineWidth = px(0.8); Object.keys(YD.bld).forEach(function (k) { g.fill(YD.bld[k]); g.stroke(YD.bld[k]); }); }
+    g.restore();
+  }
+  var LB = [];
+  function yLab(g, v, x, y, t, fs, col, wt, rot) {
+    if (!t) return false;
+    g.font = (wt || 700) + ' ' + fs + 'px system-ui, sans-serif';
+    var w = g.measureText(t).width + 4, h = fs + 3, ca = Math.abs(Math.cos(rot || 0)), sa = Math.abs(Math.sin(rot || 0)), bw = w * ca + h * sa, bh = w * sa + h * ca;
+    if (x - bw / 2 < v.ox || y - bh / 2 < v.oy || x + bw / 2 > v.ox + v.w || y + bh / 2 > v.oy + v.h) return false;
+    for (var i = 0; i < LB.length; i++) { var r = LB[i]; if (x - bw / 2 < r[2] && x + bw / 2 > r[0] && y - bh / 2 < r[3] && y + bh / 2 > r[1]) return false; }
+    LB.push([x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2]);
+    g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.lineWidth = 3.2 * v.u; g.strokeStyle = 'rgba(255,255,255,.95)'; g.strokeText(t, 0, 0); g.fillStyle = col; g.fillText(t, 0, 0); g.restore();
+    return true;
+  }
+  var PSY = { st: ['경', '#1d4ed8', 0.03, 9], pb: ['', '#3b82f6', 0.25, 5], fs: ['소', '#dc2626', 0.05, 8], fc: ['', '#ef4444', 0.25, 5], gv: ['청', '#475569', 0.03, 8], sb: ['', '#059669', 0.08, 5], ex: ['', '#10b981', 1.2, 3.5] };
+  function drawYLabels(g, v) {
+    var o = origin(), ly = DOC.base.ly, u = v.u, s = v.s;
+    screenT(g, v);
+    var SC = function (p) { return T(v, [p[0] - o[0], p[1] - o[1]]); }, inV = function (q) { return q[0] > v.ox - 20 && q[1] > v.oy - 20 && q[0] < v.ox + v.w + 20 && q[1] < v.oy + v.h + 20; };
+    var pois = [];
+    if (ly.pol && YD.pol) pois = pois.concat(YD.pol);
+    if (ly.fire && YD.fire) pois = pois.concat(YD.fire);
+    if (ly.gov && YD.gov) pois = pois.concat(YD.gov);
+    if (ly.sub && YD.sub) pois = pois.concat(YD.sub);
+    pois.forEach(function (a) {
+      var sy = PSY[a.k]; if (s < sy[2]) return; var q = SC(a.p); if (!inV(q)) return;
+      g.save(); g.beginPath(); g.arc(q[0], q[1], sy[3] * u, 0, TAU); g.fillStyle = sy[1]; g.fill(); g.lineWidth = 1.5 * u; g.strokeStyle = '#ffffff'; g.stroke();
+      if (sy[0]) { g.fillStyle = '#ffffff'; g.font = '800 ' + (sy[3] * 1.15) * u + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sy[0], q[0], q[1] + 0.5 * u); }
+      g.restore();
+      if (a.k === 'ex') { if (a.nm) yLab(g, v, q[0] + 7 * u, q[1] - 6 * u, a.nm, 9 * u, sy[1], 800); return; }
+      if (a.k === 'pb' || a.k === 'fc' ? s >= 0.4 : s >= 0.08) yLab(g, v, q[0], q[1] + (sy[3] + 8) * u, a.nm, 10.5 * u, sy[1], 700);
+    });
+    var tiles = Object.keys(YD.tiles).map(function (k) { return YD.tiles[k]; }).filter(function (K) { return K.road; });
+    if (ly.jn) {
+      [1, 0].forEach(function (pass) {
+        if (s < (pass ? 0.1 : 0.4)) return;
+        tiles.forEach(function (K) { K.jn.forEach(function (j) { if (!!j.major !== !!pass) return; var q = SC(j.p); if (!inV(q)) return; if (yLab(g, v, q[0], q[1] - 9 * u, j.nm, (pass ? 11.5 : 10.5) * u, pass ? '#7c2d12' : '#57534e', pass ? 800 : 700)) { g.save(); g.beginPath(); g.arc(q[0], q[1], 2.6 * u, 0, TAU); g.fillStyle = '#7c2d12'; g.fill(); g.restore(); } }); });
+      });
+    }
+    if (ly.rn) {
+      var named = {};
+      tiles.forEach(function (K) {
+        K.rl.forEach(function (r) {
+          if (s < ('mp'.indexOf(r.c) >= 0 ? 0.05 : 0.3) || r.L * s < 60 * u) return;
+          var q = SC(r.p); if (!inV(q)) return;
+          var prev = named[r.nm]; if (prev && prev.some(function (pq) { return dist(pq, q) < 260 * u; })) return;
+          var a = r.a + v.rot; while (a > PI / 2) a -= PI; while (a < -PI / 2) a += PI;
+          if (yLab(g, v, q[0], q[1], r.nm, 10.5 * u, '#334155', 700, a)) (named[r.nm] = named[r.nm] || []).push(q);
+        });
+      });
+    }
+    if (ly.bnm && YD.bn && s >= 0.45) YD.bn.forEach(function (b) { var q = SC(b.p); if (inV(q)) yLab(g, v, q[0], q[1], b.nm, 10 * u, '#57534e', 600); });
+  }
+
+  /* ---------- 요도 판 ---------- */
+  function sheetRoutePick() {
+    openSheet('yroute', '🛣 경로 — 고르고 지나갈 자리를 차례로 누르세요', '<div class="grid">' + RKO.map(function (k) { return '<button data-yr="' + k + '"><b style="color:' + RK[k][1] + '">━━➤</b>' + RK[k][0] + '</button>'; }).join('') + '</div><p class="note">「🛣 길 따라」를 켜면 누른 두 점 사이를 실제 길(국가표준 노드링크)로 잇습니다 — 서초·강남·송파·동작·관악·용산은 모든 길, 그 밖은 큰길·고속도로만 · 자료 밖은 곧은 선. 끝나면 총거리·주파 시간·지나는 교차로별 통과 시각이 나옵니다(속도는 설정값 — 바꿔 쓰세요).</p>');
+  }
+  function sheetUnitPick() {
+    var h = UG.map(function (gr) { return '<h3>' + gr[1] + '</h3><div class="grid">' + UK.filter(function (a) { return a[3] === gr[0]; }).map(function (a) { return '<button data-yu="' + a[0] + '"><canvas width="144" height="48" data-yi="' + a[0] + '"></canvas>' + a[1] + '</button>'; }).join('') + '</div>'; }).join('');
+    h += '<h3>차량(실제 크기)</h3><div class="grid">' + ['pbus', 'pcar', 'amb', 'moto', 'car', 'bus'].map(function (k) { return '<button data-veh="' + k + '"><canvas width="144" height="48" data-ic="' + k + '"></canvas>' + KM[k].nm + '</button>'; }).join('') + '</div><p class="note">부호를 놓은 뒤 「👥 인원」에 사람 수를 적으면 아래 집계에 더해집니다. 경찰버스는 관광버스 크기(길이 12m · 폭 2.5m 설정값) — 줄로 세우려면 「🚌 버스·통제」.</p>';
+    openSheet('yunit', '👮 배치 — 고르고 놓을 자리를 누르세요', h);
+    Array.prototype.forEach.call($('sheet').querySelectorAll('canvas[data-yi]'), function (c) { var g = c.getContext('2d'); g.fillStyle = '#f8fafc'; g.fillRect(0, 0, 144, 48); var k = c.getAttribute('data-yi'); drawUnit(g, 72, UKM[k].g === 'mil' ? 26 : 24, { k: k, ech: '' }, 1.25); });
+    Array.prototype.forEach.call($('sheet').querySelectorAll('canvas[data-ic]'), function (c) { var g = c.getContext('2d'), k = c.getAttribute('data-ic'), m = KM[k], sc = Math.min(112 / (m.L + 0.8), 38 / (m.W + 0.2)); g.translate(68, 24); g.scale(sc, sc); shape(g, k, m.L, m.W, '#1e3a8a', 2.2 / sc); });
+  }
+  function sheetBarPick() {
+    var h = '<div class="grid"><button data-ybus="1">🚌 경찰버스 줄(차벽·주차)</button></div><p class="note">버스를 세울 차로의 시작과 끝을 누르면 몇 대 서는지(대당 12m + 간격 1m 설정값 · 바꿀 수 있음)와 그 쪽 차로 수·폭(T-GIS 차선 · 고속·도시고속은 근사 차선)으로 몇 차로가 남는지 셉니다.</p>';
+    h += '<h3>통제선</h3><div class="grid">' + Object.keys(BK).map(function (k) { return '<button data-yb="' + k + '"><b style="color:' + BK[k][1] + '">━━━</b>' + BK[k][0] + '</button>'; }).join('') + '</div>';
+    h += '<h3>구역</h3><div class="grid">' + Object.keys(AK).map(function (k) { return '<button data-ya="' + k + '"><b style="color:' + AK[k][1] + '">▧</b>' + AK[k][0] + '</button>'; }).join('') + '</div><p class="note">선과 구역은 꼭짓점을 차례로 누르고 「✔ 완료」. 라바콘 개수는 5m 간격 설정값으로 어림합니다. 구역은 넓이(㎡)를 재고, 「👥 밀도」에 ㎡당 사람 수를 넣으면 인원을 어림합니다(입력값 기준).</p>';
+    openSheet('ybar', '🚌 버스·통제', h);
+  }
+  function sheetYMark() {
+    openSheet('mark', '🏷 글·표시', '<div class="grid">' + [['text', '🔤 글'], ['note', '🗨 설명 상자(끌어온 선)'], ['place', '🏢 건물·장소 이름표'], ['dir', '⬇ ○○방면'], ['dim', '↔ 치수선(폭·길이 재기)'], ['ref', '◎ 기준점'], ['path', '➡ 진행 방향(짧은 화살)'], ['imp', '💥 사고·위험 지점']].map(function (a) { return '<button data-mk="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div><p class="note">치수선은 두 점을 누르면 길이(약)를 적습니다 — 도로 폭을 재려면 길가장자리 선 두 곳을 누르세요.</p>');
+  }
+  function sheetLayer() {
+    var ly = DOC.base.ly, yt = DOC.info.yt || 'guard';
+    var h = '<h3>요도 종류(고르면 층 묶음이 바뀝니다)</h3><div class="row">' + YT.map(function (a) { return '<button data-yt="' + a[0] + '"' + (yt === a[0] ? ' class="on"' : '') + '>' + a[1] + '</button>'; }).join('') + '</div>';
+    h += '<h3>보일 것</h3><div class="row">' + YLY.map(function (a) { return '<button data-yly="' + a[0] + '"' + (ly[a[0]] ? ' class="on"' : '') + '>' + a[1] + '</button>'; }).join('') + '</div>';
+    if (ly.lane) h += '<div class="row">' + [['arrow', '노면 화살표'], ['text', '노면 글자'], ['ban', '금지표지'], ['zone', '안전지대'], ['park', '주정차 금지선']].map(function (a) { return '<button data-ly="' + a[0] + '"' + (ly[a[0]] ? ' class="on"' : '') + '>' + a[1] + '</button>'; }).join('') + '</div>';
+    h += '<p class="note">요도에는 배치·통행 판단에 쓰는 것만 — 일반 상가·건물 이름은 끄는 편이 읽기 좋습니다. 도로 바탕·이름 © OpenStreetMap(ODbL) · 교차로 이름 서울 C-ITS·OSM · 건물 윤곽 OSM(서초·강남·송파·동작·관악·용산 + 2km만 · 빠진 건물 있음) · 차선 서울시 T-GIS(7개 구 · 크게 확대했을 때) · 관서 좌표 경찰청·소방 공개 자료 · 지하철 출구 OSM.</p>';
+    h += '<h3>자리</h3><p class="note">가운데 ' + DOC.c[0].toFixed(5) + ', ' + DOC.c[1].toFixed(5) + ' — 다른 자리는 지도에서 길게 눌러 「🗺 여기 요도」.</p>';
+    openSheet('base', '🗺 층', h);
+  }
+  function sheetRoute(o) {
+    var ri = routeInfo(o), rows = routeTable(o), two = o.rk === 'run' || o.rk === 'march';
+    var h = '<div class="row"><label>종류 <select id="rK">' + RKO.map(function (k) { return '<option value="' + k + '"' + (o.rk === k ? ' selected' : '') + '>' + RK[k][0] + '</option>'; }).join('') + '</select></label><label>출발 <input type="time" id="rT0" value="' + esc(o.t0 || '') + '"></label></div>';
+    h += '<div class="row"><label>' + (two ? '선두 ' : '') + '속도 <input class="num" id="rS1" inputmode="decimal" value="' + esc(o.sp || '') + '"> km/h</label>' + (two ? '<label>후미 속도 <input class="num" id="rS2" inputmode="decimal" value="' + esc(o.sp2 || '') + '"> km/h</label>' : '') + '<button class="on" id="rOk">다시 셈</button><button id="rRev">🔄 방향 뒤집기</button></div>';
+    h += '<p class="note"><b>' + esc(routeSum(o)) + '</b></p>';
+    h += '<table class="yt"><tr><th>지나는 곳</th><th>누적</th><th>' + (two ? '선두' : '통과') + '</th>' + (ri.sp2 ? '<th>후미</th>' : '') + '</tr>' + rows.map(function (r) { return '<tr><td>' + esc(r.nm) + '</td><td>' + kmTxt(r.d) + '</td><td>' + (r.t1 || '-') + '</td>' + (ri.sp2 ? '<td>' + (r.t2 || '-') + '</td>' : '') + '</tr>'; }).join('') + '</table>';
+    h += '<p class="note">거리는 지도 위에서 잰 길이(약)입니다. 속도는 설정값 — ' + (o.rk === 'run' ? '선두는 대회 예상 기록, 후미는 제한 시간으로 바꿔 쓰세요(선두~후미 사이가 그 교차로 통제 시간).' : o.rk === 'march' ? '행진 걸음 빠르기로 바꿔 쓰세요(후미를 넣으면 꼬리가 지나는 시각도).' : '차량 이동 속도로 바꿔 쓰세요.') + ' 지나는 곳 이름 = 서울 C-ITS·OSM 교차로·지명과 노드링크 교차로 이름(경로 35m 안) — 받은 바탕 조각 안의 것만 나옵니다.</p>';
+    openSheet('yrinfo', '🛣 ' + esc(o.memo || ri.nm), h);
+    var redo = function () { mark(); o.rk = $('rK').value; o.t0 = $('rT0').value; o.sp = $('rS1').value.trim().replace(',', '.'); if ($('rS2')) o.sp2 = $('rS2').value.trim().replace(',', '.'); else o.sp2 = ''; save(); draw(); selbar(); sheetRoute(o); };
+    $('rOk').onclick = redo; $('rK').onchange = function () { var k = RK[$('rK').value]; $('rS1').value = k[2] || ''; if ($('rS2')) $('rS2').value = k[3] || ''; redo(); };
+    $('rRev').onclick = function () { mark(); o.pts.reverse(); save(); draw(); sheetRoute(o); };
+  }
+  function sheetBus(o) {
+    var bi = busInfo(o);
+    openSheet('ybus', '🚌 경찰버스 줄', '<div class="row"><label>대당 길이 <input class="num" id="bL" inputmode="decimal" value="' + bi.bl + '"> m</label><label>폭 <input class="num" id="bW" inputmode="decimal" value="' + bi.bw + '"> m</label><label>간격 <input class="num" id="bG" inputmode="decimal" value="' + bi.gap + '"> m</label><button class="on" id="bOk">다시 셈</button></div><p class="note"><b>' + esc(busText(o)) + '</b></p><p class="note">기본값은 관광버스 크기(길이 12m · 폭 2.5m)와 간격 1m — 모두 설정값입니다. 실제 차량 제원·주차 간격으로 바꿔 쓰세요. 차로 수·폭은 줄 가운데에서 직각으로 잰 차선(T-GIS 2021년 기록 · 고속·도시고속 빈 곳은 근사 차선)이라 현장과 다를 수 있습니다.</p>');
+    $('bOk').onclick = function () { mark(); o.L = clamp(+$('bL').value || BUS.L, 3, 25); o.W = clamp(+$('bW').value || BUS.W, 1, 4); o.gap = clamp(+$('bG').value || 0, 0, 20); save(); draw(); selbar(); sheetBus(o); };
+  }
+  function sheetUnit(o) {
+    var m = UKM[o.k] || UKM.post;
+    openSheet('yu', '👥 ' + m.nm, '<div class="row"><label>인원 <input class="num" id="uN" inputmode="numeric" value="' + esc(o.n || '') + '"> 명</label>' + (m.g === 'mil' ? '<label>규모 <select id="uE">' + ECH.map(function (a) { return '<option value="' + a[0] + '"' + ((o.ech || '') === a[0] ? ' selected' : '') + '>' + a[1] + '</option>'; }).join('') + '</select></label>' : '') + '<button class="on" id="uOk">확인</button></div><p class="note">인원은 적은 값 그대로 집계에 더합니다(지어 넣지 않음 · 비우면 0).</p>');
+    $('uOk').onclick = function () { mark(); var n = parseInt($('uN').value, 10); o.n = n > 0 ? Math.min(n, 99999) : 0; if ($('uE')) o.ech = $('uE').value; closeSheet(); save(); selbar(); draw(); };
+  }
+  function sheetArea(o) {
+    openSheet('ya', '👥 ' + (AK[o.k] || AK.rally)[0] + ' 인원 어림', '<div class="row"><label>밀도 <input class="num" id="aD" inputmode="decimal" value="' + esc(o.den || '') + '"> 명/㎡</label><button class="on" id="aOk">확인</button></div><p class="note">넓이 ' + Math.round(polyArea(o.pts)).toLocaleString() + '㎡(지도 위 어림). 밀도는 형님이 넣는 값이고, 인원 = 넓이 × 밀도로만 셉니다.</p>');
+    $('aOk').onclick = function () { mark(); var d = +$('aD').value.replace(',', '.'); o.den = d > 0 ? Math.min(d, 10) : 0; closeSheet(); save(); selbar(); draw(); };
+  }
+  function ySelbar(o, b) {
+    if (o.t === 'route') return '<b>' + esc((o.memo || routeInfo(o).nm) + ' ' + kmTxt(routeInfo(o).L)) + '</b>' + b('rset', '⏱ 속도·통과 시각') + b('rrev', '🔄 방향') + b('memo', '✏️ 이름') + b('del', '🗑');
+    if (o.t === 'busrow') return '<b>경찰버스 ' + busInfo(o).n + '대</b>' + b('bset', '⚙ 크기·간격·남는 차로') + b('memo', '✏️ 글') + b('del', '🗑');
+    if (o.t === 'unit') { var m = UKM[o.k] || UKM.post; return '<b>' + esc(m.nm + (+o.n > 0 ? ' ' + o.n + '명' : '')) + '</b>' + b('npl', m.g === 'mil' ? '👥 인원·규모' : '👥 인원') + b('memo', '✏️ 이름') + b('del', '🗑'); }
+    if (o.t === 'bar') return '<b>' + esc((BK[o.k] || BK.fence)[0] + ' ' + Math.round(lengthOf(o.pts)) + 'm') + '</b>' + b('memo', '✏️ 이름') + b('del', '🗑');
+    if (o.t === 'area') return '<b>' + esc((AK[o.k] || AK.rally)[0] + ' ' + Math.round(polyArea(o.pts)).toLocaleString() + '㎡') + '</b>' + b('den', '👥 밀도') + b('memo', '✏️ 이름') + b('del', '🗑');
+    return '';
+  }
+
+  /* ---------- 집계·범례·출력 ---------- */
+  function yTally() {
+    var a = [], units = {}, per = 0, veh = {}, bars = {}, bus = 0;
+    DOC.objs.forEach(function (o) {
+      if (o.t === 'unit') { var u = units[o.k] = units[o.k] || { c: 0, n: 0 }; u.c++; u.n += +o.n || 0; per += +o.n || 0; }
+      else if (o.t === 'veh' && !o.ghost) { veh[o.k] = (veh[o.k] || 0) + 1; if (o.k === 'pbus') bus++; }
+      else if (o.t === 'busrow') bus += busInfo(o).n;
+      else if (o.t === 'bar') bars[o.k] = (bars[o.k] || 0) + lengthOf(o.pts);
+    });
+    if (bus) a.push('🚌 경찰버스 모두 ' + bus + '대');
+    UK.forEach(function (k) { var u = units[k[0]]; if (u) a.push(k[1] + ' ' + u.c + '곳' + (u.n ? ' · ' + u.n + '명' : '')); });
+    if (per) a.push('👥 적은 인원 합계 ' + per.toLocaleString() + '명');
+    Object.keys(veh).forEach(function (k) { if (k !== 'pbus') a.push(KM[k].nm + ' ' + veh[k] + '대'); });
+    Object.keys(BK).forEach(function (k) { if (bars[k]) a.push(BK[k][0] + ' ' + Math.round(bars[k]) + 'm' + (k === 'cone' ? ' · 약 ' + coneN(bars[k]) + '개(5m 간격 설정값)' : '')); });
+    return a;
+  }
+  function yLegend() {
+    var a = [];
+    DOC.objs.filter(function (o) { return o.t === 'route'; }).forEach(function (o) { a.push('➤ ' + routeSum(o)); });
+    DOC.objs.filter(function (o) { return o.t === 'busrow'; }).forEach(function (o) { a.push('🚌 ' + (o.memo ? o.memo + ' — ' : '') + busText(o)); });
+    DOC.objs.filter(function (o) { return o.t === 'area'; }).forEach(function (o) { var A = polyArea(o.pts); a.push('▧ ' + (o.memo || (AK[o.k] || AK.rally)[0]) + ' ' + Math.round(A).toLocaleString() + '㎡' + (+o.den > 0 ? ' · 약 ' + Math.round(A * o.den).toLocaleString() + '명(' + o.den + '명/㎡ 입력값)' : '')); });
+    a = a.concat(yTally());
+    if (approxSeen(V)) a.push(APXT);
+    return a;
+  }
+  function yodoCanvas() {
+    var W = 1654, H = 2339, M = 70, i = DOC.info, yt = YTM[i.yt] || YTM.guard;
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'), boxW = W - 2 * M;
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    if (i.cls) { g.fillStyle = '#b91c1c'; g.font = '800 34px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i.cls, W / 2, 36); g.fillText(i.cls, W / 2, H - 30); }
+    g.fillStyle = '#111827'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = '800 52px system-ui, sans-serif'; g.fillText(i.title || yt, M, M + 44);
+    g.textAlign = 'right'; g.font = '700 28px system-ui, sans-serif'; g.fillStyle = '#4b5563'; g.fillText(yt + ' (개략도)', W - M, M + 40); g.textAlign = 'left';
+    var y = M + 66, top = y;
+    var row = function (k, v, max) { g.fillStyle = '#111827'; g.font = '700 26px system-ui, sans-serif'; g.fillText(k, M + 16, y + 34); g.font = '500 26px system-ui, sans-serif'; var n = wrap(g, v || '', M + 120, y + 34, boxW - 140, 33, max); y += Math.max(1, n) * 33 + 16; g.strokeStyle = '#9ca3af'; g.lineWidth = 1.5; ln(g, M, y, W - M, y); };
+    row('일시', i.when.replace('T', ' '), 1); row('장소', i.place, 1); if (i.note) row('개요', i.note, 3);
+    g.strokeStyle = '#374151'; g.lineWidth = 2; g.strokeRect(M, top, boxW, y - top);
+    var routes = DOC.objs.filter(function (o) { return o.t === 'route'; }), leg = yLegend();
+    var tabs = routes.slice(0, 2).map(function (o) { return { o: o, rows: routeTable(o) }; });
+    var tabRows = tabs.reduce(function (s9, t) { return s9 + Math.min(t.rows.length, 16) + 2; }, 0), legRows = Math.min(14, leg.length);
+    var lowH = Math.max(tabRows * 30, legRows * 34) + 40, footH = 150;
+    var boxY = y + 20, boxH = Math.max(900, H - M - footH - lowH - boxY - 10);
+    if (boxY + boxH + lowH + footH > H - M) lowH = H - M - footH - boxY - boxH;
+    var k = Math.min(boxW / V.w, boxH / V.h);
+    var v = { cx: V.cx, cz: V.cz, s: V.s * k, rot: V.rot, w: boxW, h: boxH, dpr: 1, ox: M, oy: boxY, u: Math.max(1.5, k) };
+    g.save(); g.beginPath(); g.rect(M, boxY, boxW, boxH); g.clip();
+    drawBase(g, v); drawObjs(g, v); screenT(g, v);
+    drawCompass(g, v, M + boxW - 26 * v.u, boxY + 26 * v.u);
+    drawScale(g, v, M + 16 * v.u, boxY + boxH - 12 * v.u);
+    g.restore();
+    g.setTransform(1, 0, 0, 1, 0, 0); g.setLineDash([]); g.strokeStyle = '#111827'; g.lineWidth = 3; g.strokeRect(M, boxY, boxW, boxH);
+    var yy = boxY + boxH + 18, colW = tabs.length ? boxW * 0.5 : 0, lx = M + (tabs.length ? colW + 24 : 0), lw = boxW - (tabs.length ? colW + 24 : 0);
+    g.textBaseline = 'alphabetic';
+    var ty = yy;
+    tabs.forEach(function (t) {
+      var ri = routeInfo(t.o), two = !!ri.sp2;
+      g.fillStyle = ri.col; g.font = '800 23px system-ui, sans-serif'; g.fillText('➤ ' + (t.o.memo || ri.nm) + ' ' + kmTxt(ri.L) + (t.o.t0 ? ' · 출발 ' + t.o.t0 : ''), M, ty + 24); ty += 32;
+      g.fillStyle = '#6b7280'; g.font = '700 19px system-ui, sans-serif'; g.fillText('지나는 곳', M + 4, ty + 20); g.fillText('누적', M + colW * 0.56, ty + 20); g.fillText(two ? '선두' : '통과', M + colW * 0.72, ty + 20); if (two) g.fillText('후미', M + colW * 0.86, ty + 20); ty += 28;
+      var rows = t.rows.length > 16 ? t.rows.slice(0, 15).concat([t.rows[t.rows.length - 1]]) : t.rows;
+      rows.forEach(function (r) { g.fillStyle = '#111827'; g.font = '600 20px system-ui, sans-serif'; g.save(); g.beginPath(); g.rect(M, ty, colW * 0.55, 30); g.clip(); g.fillText(r.nm, M + 4, ty + 21); g.restore(); g.fillText(kmTxt(r.d), M + colW * 0.56, ty + 21); g.fillText(r.t1 || '-', M + colW * 0.72, ty + 21); if (two) g.fillText(r.t2 || '-', M + colW * 0.86, ty + 21); ty += 29; });
+      ty += 10;
+    });
+    g.fillStyle = '#111827'; g.font = '800 23px system-ui, sans-serif'; g.fillText('집계·범례', lx, yy + 24);
+    g.font = '600 21px system-ui, sans-serif';
+    var ly2 = yy + 34;
+    leg.slice(0, 22).forEach(function (t) { var n = wrap(g, t, lx, ly2 + 22, lw, 27, 4); ly2 += Math.max(1, n) * 27 + 4; });
+    var fy = H - M - footH + 16;
+    g.strokeStyle = '#9ca3af'; g.lineWidth = 1.5; ln(g, M, fy - 8, W - M, fy - 8);
+    g.fillStyle = '#374151'; g.font = '500 19px system-ui, sans-serif';
+    g.fillText('개략도 — 실측 도면이 아닙니다. 거리는 지도 위 길이(약) · 속도·버스 크기(12m×2.5m)·간격·라바콘 간격(5m)은 설정값 · 인원은 적은 값 그대로입니다.', M, fy + 20);
+    g.fillText('바탕: © OpenStreetMap(ODbL) 도로·물·녹지·건물 · 교차로 이름 서울 C-ITS·OSM · 길 따라 잇기 국가표준 노드링크 · 차선 서울시 T-GIS(2021) · 관서 경찰청·소방 공개 좌표', M, fy + 48);
+    g.fillText('부호는 이 요도 안의 약속이며(군대부호는 일반 꼴만), 현장 판단과 상급 지시가 우선합니다.', M, fy + 76);
+    g.textAlign = 'right'; g.font = '700 24px system-ui, sans-serif'; g.fillText('작성 ' + (i.by || '                    ') + '  (서명)', W - M, fy + 112);
+    return c;
+  }
+  function sheetYInfo() {
+    var i = DOC.info, opt = function (list, v) { return list.map(function (a) { return '<option value="' + a[0] + '"' + (v === a[0] ? ' selected' : '') + '>' + a[1] + '</option>'; }).join(''); };
+    openSheet('info', '📝 요도 정보', '<div class="row"><input class="wide" id="iT" maxlength="60" placeholder="제목 (예: ○○ 집회 경비요도)" value="' + esc(i.title) + '"></div><div class="row"><label>종류 <select id="iY">' + opt(YT, i.yt || 'guard') + '</select></label><label>표시 <select id="iC">' + opt([['', '없음'], ['취급주의', '취급주의'], ['대외비', '대외비']], i.cls || '') + '</select></label></div><div class="row"><label>일시 <input type="datetime-local" id="iW" value="' + esc(i.when) + '"></label></div><div class="row"><input class="wide" id="iP" maxlength="80" placeholder="장소 (예: ○○역 광장 · ○○로 일대)" value="' + esc(i.place) + '"></div><div class="row"><textarea id="iN" maxlength="400" placeholder="개요 (행사·집회 이름 · 규모 · 시간 · 임무)">' + esc(i.note) + '</textarea></div><div class="row"><input class="wide" id="iB" maxlength="40" placeholder="작성 (인쇄에 나옵니다 · 비워도 됨)" value="' + esc(i.by) + '"></div><p class="note">「표시」는 인쇄 맨 위·아래에 빨간 글씨로 찍힙니다. 종류를 바꾸면 「🗺 층」 묶음도 그 종류에 맞게 바뀝니다. 적은 내용은 이 기기의 이 탭에만 있고 어디에도 보내지 않습니다 — 경비·경호 요도는 외부 메신저로 보내지 마세요.</p>');
+    [['iT', 'title'], ['iW', 'when'], ['iP', 'place'], ['iN', 'note'], ['iB', 'by']].forEach(function (a) { $(a[0]).oninput = function () { i[a[1]] = $(a[0]).value; save(); }; });
+    $('iY').onchange = function () { i.yt = $('iY').value; yPreset(i.yt); BASEKEY = ''; save(); draw(); };
+    $('iC').onchange = function () { i.cls = $('iC').value; save(); };
+  }
+
   /* ---------- 사건 정보·저장 ---------- */
   function sheetInfo() {
+    if (YODO) { sheetYInfo(); return; }
     var i = DOC.info;
     openSheet('info', '📝 사건', '<div class="row"><label>일시 <input type="datetime-local" id="iW" value="' + esc(i.when) + '"></label></div><div class="row"><input class="wide" id="iP" maxlength="80" placeholder="장소 (예: ○○사거리 남쪽 1차로)" value="' + esc(i.place) + '"></div><div class="row"><textarea id="iN" maxlength="400" placeholder="개요">' + esc(i.note) + '</textarea></div><div class="row"><input class="wide" id="iB" maxlength="40" placeholder="작성 (인쇄에 나옵니다 · 비워도 됨)" value="' + esc(i.by) + '"></div><p class="note">적은 내용은 이 기기의 이 탭에만 있습니다(탭을 닫으면 지워짐). 어디에도 보내지 않습니다. 남기려면 「💾 저장」에서 파일로 내려받으세요.</p>');
     [['iW', 'when'], ['iP', 'place'], ['iN', 'note'], ['iB', 'by']].forEach(function (a) { $(a[0]).oninput = function () { i[a[1]] = $(a[0]).value; save(); }; });
   }
   function sheetSave() {
-    openSheet('save', '💾 저장', '<div class="row"><button class="on" data-ex="png">🖼 그림(PNG)으로 저장</button><button data-ex="print">🖨 인쇄(A4)</button></div><div class="row"><button data-ex="json">📄 작업 파일 저장</button><button data-ex="open">📂 작업 파일 열기</button><button data-ex="new">🗑 새로 그리기</button></div><p class="note">그림과 인쇄에는 지금 화면에 보이는 범위·방향이 그대로 들어갑니다. 파일에는 적은 글이 함께 들어가니 보관에 주의하세요.</p><div id="out"></div>');
+    openSheet('save', '💾 저장', '<div class="row"><button class="on" data-ex="png">🖼 그림(PNG)으로 저장</button><button data-ex="print">🖨 인쇄(A4)</button></div><div class="row"><button data-ex="json">📄 작업 파일 저장</button><button data-ex="open">📂 작업 파일 열기</button><button data-ex="new">🗑 새로 그리기</button></div><p class="note">' + (YODO ? '<b>경비·경호 요도는 대외비일 수 있습니다</b> — 이 화면에는 보내기 단추가 없고 어디에도 스스로 보내지 않습니다. 외부 메신저로 보내지 마세요. ' : '') + '그림과 인쇄에는 지금 화면에 보이는 범위·방향이 그대로 들어갑니다. 파일에는 적은 글이 함께 들어가니 보관에 주의하세요.</p><div id="out"></div>');
   }
   /* v8 최초 보고(소유자 2026-12-09 「이걸 최초 보고로 써야겠다」) — 폰 한 장 그림 + 보고 글 · 글에 섞인 전화·주민번호·차 번호 뒷자리는 가린다(이름은 못 가리니 적지 말 것) */
   function mask(t) {
@@ -1240,6 +1870,7 @@
     return out.length;
   }
   function legendLines() {
+    if (YODO) return yLegend();
     var a = [], seen = {};
     DOC.objs.filter(function (o) { return o.t === 'veh'; }).sort(function (x, y) { return x.n - y.n || (x.ghost ? 1 : -1); }).forEach(function (o) {
       var k = o.n + o.k;
@@ -1254,6 +1885,7 @@
     return a;
   }
   function sheetCanvas() {
+    if (YODO) return yodoCanvas();
     var W = 1654, H = 2339, M = 70;
     var c = document.createElement('canvas'); c.width = W; c.height = H;
     var g = c.getContext('2d');
@@ -1308,7 +1940,7 @@
     g.textAlign = 'right'; g.font = '700 26px system-ui, sans-serif'; g.fillText('작성 ' + (i.by || '                    ') + '  (서명)', W - M, fy + 144);
     return c;
   }
-  function fileName(ext) { return '사고약도_' + DOC.info.when.replace(/[^0-9]/g, '').slice(0, 12) + '.' + ext; }
+  function fileName(ext) { return (YODO ? '요도_' : '사고약도_') + DOC.info.when.replace(/[^0-9]/g, '').slice(0, 12) + '.' + ext; }
   function download(blob, name) {
     var url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -1332,7 +1964,7 @@
   function valid(j) {
     return !!j && j.app === 'tg-yakdo' && j.v === 1 && Array.isArray(j.c) && isFinite(j.c[0]) && isFinite(j.c[1]) && Array.isArray(j.objs) && j.objs.every(function (o) {
       if (!o || ORDER[o.t] == null) return false;
-      if (o.t === 'path' || o.t === 'skid' || o.t === 'dim' || o.t === 'note') return Array.isArray(o.pts) && o.pts.length > 1 && o.pts.every(function (p) { return isFinite(p[0]) && isFinite(p[1]); });
+      if (o.t === 'path' || o.t === 'skid' || o.t === 'dim' || o.t === 'note' || YLINE[o.t]) return Array.isArray(o.pts) && o.pts.length > 1 && o.pts.every(function (p) { return isFinite(p[0]) && isFinite(p[1]); });
       return isFinite(o.x) && isFinite(o.z) && (o.t !== 'veh' || (!!KM[o.k] && o.L > 0 && o.W > 0 && isFinite(o.a)));
     });
   }
@@ -1341,7 +1973,7 @@
     var d = blank([Number(j.c[0]), Number(j.c[1])]);
     ['info', 'base', 'view', 'phase'].forEach(function (k) { if (j[k] && typeof j[k] === 'object') d[k] = Object.assign(d[k], j[k]); });
     d.base.ly = Object.assign({}, DEF_LY, d.base.ly || {}); d.base.tpl = Object.assign({}, DEF_TPL, d.base.tpl || {});
-    ['when', 'place', 'note', 'by', 'harm', 'act'].forEach(function (k) { d.info[k] = String(d.info[k] || ''); });
+    ['when', 'place', 'note', 'by', 'harm', 'act', 'title', 'yt', 'cls'].forEach(function (k) { d.info[k] = String(d.info[k] || ''); });
     d.phase.list = (Array.isArray(d.phase.list) ? d.phase.list : []).map(function (p) { return { mv: (p.mv || []).map(Number).filter(function (m) { return MV[m]; }), ped: (p.ped || []).filter(function (s) { return PEDS[s]; }), sec: String(p.sec || ''), tx: String(p.tx || '') }; });
     d.objs = j.objs.map(function (o) { var c = Object.assign({}, o); c.id = Number(c.id) || 0; if (c.n != null) c.n = Number(c.n) || 1; if (c.memo != null) c.memo = String(c.memo); if (c.val != null) c.val = String(c.val); if ((c.t === 'sig' || c.t === 'psig') && !c.st) c.st = 'u'; if ((c.t === 'debris' || c.t === 'liquid') && !(c.r > 0)) c.r = 1; return c; });
     d.phase.at = Number.isInteger(d.phase.at) ? d.phase.at : -1;
@@ -1367,9 +1999,9 @@
     CELLS = {}; BASEKEY = '';
     resize();
     var v = d.view || {};
-    V.cx = +v.cx || 0; V.cz = +v.cz || 0; V.rot = +v.rot || 0; V.s = clamp(+v.s || V.w / 55, SMIN, SMAX);
+    V.cx = +v.cx || 0; V.cz = +v.cz || 0; V.rot = +v.rot || 0; V.s = clamp(+v.s || (YODO ? 0.6 : V.w / 55), SMIN, SMAX);
     selbar(); save(); draw();
-    if (d.base.mode === 'tgis') loadIndex().then(function () {
+    if (d.base.mode === 'tgis' && !YODO) loadIndex().then(function () {
       if (DOC === d && d.base.mode === 'tgis' && !covered()) { d.base.mode = 'tpl'; BASEKEY = ''; hint('이 자리는 도로 자료가 없어 틀 도로를 깔았습니다 — 「🛣 도로」에서 모양을 맞추세요', 6000); if (SHEET !== 'old') save(); draw(); }
     }).catch(function () {});
   }
@@ -1397,18 +2029,15 @@
     if (old) { use(old); return; }
     var nb = blank(at || LL([0, 0])), hw = hashWhen(); if (hw) nb.info.when = hw;
     use(nb);
-    if (!at) hint('자리를 정하려면 지도에서 길게 눌러 「🚓 여기 사고 약도」를 누르세요', 6000);
+    if (YODO) hint(at ? '「🛣 경로」·「👮 배치」·「🚌 버스·통제」에서 고르고 지도를 누르세요 · 「🗺 층」에서 요도 종류' : '자리를 정하려면 지도에서 길게 눌러 「🗺 여기 요도」를 누르세요', 6000);
+    else if (!at) hint('자리를 정하려면 지도에서 길게 눌러 「🚓 여기 사고 약도」를 누르세요', 6000);
     else hint('「🚗 차·사람」에서 고르고 도로를 누르세요', 4000);
   }
 
-  $('nCar').onclick = function () { if (SHEET === 'car') closeSheet(); else sheetCar(); };
-  $('nMark').onclick = function () { if (SHEET === 'mark') closeSheet(); else sheetMark(); };
-  $('nSig').onclick = function () { if (SHEET === 'sig') closeSheet(); else sheetSig(); };
-  $('nPhase').onclick = function () { if (SHEET === 'phase') closeSheet(); else sheetPhase(); };
-  $('nBase').onclick = function () { if (SHEET === 'base') closeSheet(); else sheetBase(); };
-  $('bInfo').onclick = function () { if (SHEET === 'info') closeSheet(); else sheetInfo(); };
-  $('bRep').onclick = function () { if (SHEET === 'report') closeSheet(); else sheetReport(); };
-  $('bSave').onclick = function () { if (SHEET === 'save') closeSheet(); else sheetSave(); };
+  function onB(id, key, fn) { var el = $(id); if (el) el.onclick = function () { if (SHEET === key) closeSheet(); else fn(); }; }
+  onB('nCar', 'car', sheetCar); onB('nMark', 'mark', YODO ? sheetYMark : sheetMark); onB('nSig', 'sig', sheetSig); onB('nPhase', 'phase', function () { sheetPhase(); }); onB('nBase', 'base', YODO ? sheetLayer : sheetBase);
+  onB('nRoute', 'yroute', sheetRoutePick); onB('nUnit', 'yunit', sheetUnitPick); onB('nBar', 'ybar', sheetBarPick);
+  onB('bInfo', 'info', sheetInfo); onB('bRep', 'report', sheetReport); onB('bSave', 'save', sheetSave);
   $('bUndo').onclick = undo; $('bUndo').disabled = true;
   $('vIn').onclick = function () { zoom(V.s * 1.45, V.w / 2, V.h / 2); };
   $('vOut').onclick = function () { zoom(V.s / 1.45, V.w / 2, V.h / 2); };
@@ -1422,11 +2051,11 @@
   /* 지도에서 왔으면 「←」는 보던 지도로 돌아간다 */
   $('back').addEventListener('click', function (e) { if (history.length > 1 && document.referrer.indexOf(location.origin + location.pathname.replace(/[^/]*$/, '')) === 0) { e.preventDefault(); saveNow(); history.back(); } });
   /* 「🔎 조사」 — 이 약도의 자리·일시로 사고조사 쪽을 연다 */
-  $('toSago').addEventListener('click', function () { if (DOC) { saveNow(); this.href = 'sago.html#lat=' + DOC.c[0].toFixed(6) + '&lon=' + DOC.c[1].toFixed(6) + '&when=' + DOC.info.when; } });
+  if ($('toSago')) $('toSago').addEventListener('click', function () { if (DOC) { saveNow(); this.href = 'sago.html#lat=' + DOC.c[0].toFixed(6) + '&lon=' + DOC.c[1].toFixed(6) + '&when=' + DOC.info.when; } });
   /* 점검용 — 읽기만 */
   window.tgYakdo = {
     doc: function () { return DOC; }, view: function () { return V; }, base: function () { return base(); }, legend: function () { return legendLines(); },
-    screen: function (q) { return T(V, q); }, sheet: function () { return sheetCanvas(); }, report: function () { return reportText(); }, reportImg: function () { return reportCanvas(); },
+    screen: function (q) { return T(V, q); }, sheet: function () { return sheetCanvas(); }, yodo: { rows: function (id) { return routeTable(obj(id)); }, sum: function (id) { return routeSum(obj(id)); }, bus: function (id) { return busText(obj(id)); }, sec: function (id) { return busSec(obj(id)); }, nav: function () { return yNav().then(function () { return YD.nav.list.length; }); }, tiles: function () { return Object.keys(YD.tiles).filter(function (k) { return YD.tiles[k].road; }).length; } }, report: function () { return reportText(); }, reportImg: function () { return reportCanvas(); },
     plans: function (ids, when) { return planData().then(function () { var by = {}; sites().forEach(function (a) { by[a.id] = a; }); var dt = new Date(when.slice(0, 10) + 'T00:00:00'), t = when.slice(11, 13) + when.slice(14, 16); return ids.map(function (id) { var a = by[id]; return a.ksc ? kscPhases(a.x, dt, t) : planPhases(a.x, dt, t); }); }); },
     plan: function (no, when) { return planData().then(function () { var a = sites().filter(function (q) { return q.no === String(no); })[0]; var dt = new Date(when.slice(0, 10) + 'T00:00:00'), t = when.slice(11, 13) + when.slice(14, 16); return a.ksc ? kscPhases(a.x, dt, t) : planPhases(a.x, dt, t); }); }
   };

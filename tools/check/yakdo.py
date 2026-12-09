@@ -13,6 +13,7 @@
   ⑥ 최초 접촉 부위 — 누른 자리가 가장 가까운 면에 붙고 · 차를 돌려도 따라가고 · 출력 범례에 실린다
   ⑧ 실무 약도 꼴(2026-12-09 사고조사계 범례·약도 사진) — 차 몸 안 「#1」·불상 · 설명 상자(끌어온 선) · 건물·장소 이름표 · ○○방면
   ⑨ 최초 보고 — 보고 글(일시·장소·관련·최초 접촉·피해·조치) · 전화·주민번호·차 번호 뒷자리 가림 · 폰 한 장 그림
+  ⑩ 요도(yodo.html) — 행진로 길 따라(거리·주파 시간·지나는 교차로) · 경찰버스 줄(대수·차로 단면) · 배치 · 라바콘 · 집회 구역 넓이 · A4 · 보고·공유 단추 없음
   ⑦ 근사 차선 — 올림픽대로 T-GIS 빈 구간·자료 밖(강동)에 보라 선 · 자료 밖이어도 틀 도로로 바꾸지 않는다
 """
 import sys, os, time, json, math, threading, functools, re, http.server
@@ -255,6 +256,42 @@ try:
         time.sleep(2.5)
         nA = q('(function(){var B=tgYakdo.base();return B.lines.A.length+B.lines.E.length})()')
         check('근사 차선 — ' + nm, q('tgYakdo.doc().base.mode') == 'tgis' and nA > 0 and any('근사 차선' in x for x in q('tgYakdo.legend()')), [q('tgYakdo.doc().base.mode'), nA])
+    # ⑩ 요도
+    YB = BASE.replace('yakdo.html', 'yodo.html')
+    c.go('about:blank', wait=0.3); c.go(YB + '#lat=37.4918&lon=127.0076', wait=2.5)
+    if '이어서' in q("document.getElementById('sheet').textContent"): press('#oNew'); time.sleep(1.5)
+    check('🗺 요도 — 보고·사고 분석 단추 없음 · 바탕 T-GIS', q("!document.getElementById('bRep')&&!document.getElementById('toSago')") and q('tgYakdo.doc().base.mode') == 'tgis')
+    W = lambda la, lo: ((lo - 127.0076) * 88800, -(la - 37.4918) * 111000)
+
+    def view(s9, w):
+        q("(function(){var V=tgYakdo.view();V.s=%f;V.cx=%f;V.cz=%f;dispatchEvent(new Event('resize'))})()" % (s9, w[0], w[1])); time.sleep(2)
+    q('tgYakdo.yodo.nav()'); time.sleep(3)
+    view(0.3, W(37.4952, 127.0109))
+    press('#nRoute'); press('[data-yr="march"]'); time.sleep(0.4)
+    for la, lo in ((37.4918, 127.0076), (37.4934, 127.0142), (37.4985, 127.0126)): tap(*W(la, lo)); time.sleep(0.4)
+    press('[data-a="done"]'); time.sleep(0.6)
+    rid = q("tgYakdo.doc().objs.filter(function(o){return o.t==='route'})[0].id")
+    sm, rows = q('tgYakdo.yodo.sum(%s)' % json.dumps(rid)), q('tgYakdo.yodo.rows(%s).map(function(r){return r.nm})' % json.dumps(rid))
+    check('🗺 행진로 길 따라 — 거리·주파 시간(3km/h 설정값)', re.search(r'총 [12]\.\d+km · \d+분\(3km/h\)', sm or '') is not None and len(q("tgYakdo.doc().objs.filter(function(o){return o.t==='route'})[0].pts")) > 6, sm)
+    check('🗺 행진로 지나는 교차로', rows[0] == '출발' and rows[-1] == '도착' and any('법원' in x for x in rows), rows)
+    press('#sheet [data-x]')
+    view(2.2, W(37.4905, 127.0085))
+    press('#nBar'); press('[data-ybus="1"]'); time.sleep(0.5)
+    tap(*W(37.4910, 127.0081)); tap(*W(37.4898, 127.0084)); time.sleep(0.8)
+    bid = q("tgYakdo.doc().objs.filter(function(o){return o.t==='busrow'})[0].id")
+    bt, sec = q('tgYakdo.yodo.bus(%s)' % json.dumps(bid)), q('tgYakdo.yodo.sec(%s)' % json.dumps(bid))
+    check('🚌 경찰버스 줄 — 대수(12m + 1m 설정값) · 차로 단면 · 남는 차로', '경찰버스 10대' in bt and sec and 3 <= sec['n'] <= 6 and '차로 남음' in bt, bt)
+    press('#nUnit'); press('[data-yu="co"]'); time.sleep(0.4); tap(*W(37.4907, 127.0089))
+    press('#nBar'); press('[data-yb="cone"]'); time.sleep(0.5); tap(*W(37.4911, 127.0079)); tap(*W(37.4899, 127.0081)); press('[data-a="done"]')
+    press('#nBar'); press('[data-ya="rally"]'); time.sleep(0.5)
+    for la, lo in ((37.4916, 127.0089), (37.4916, 127.0093), (37.4911, 127.0093), (37.4911, 127.0089)): tap(*W(la, lo))
+    press('[data-a="done"]'); time.sleep(0.4)
+    ts = q("tgYakdo.doc().objs.map(function(o){return o.t+':'+(o.k||'')})")
+    lg = q('tgYakdo.legend()')
+    check('🗺 배치 · 라바콘 · 집회 구역', 'unit:co' in ts and 'bar:cone' in ts and 'area:rally' in ts, ts)
+    check('🗺 범례 — 라바콘 개수 · 구역 넓이', any('라바콘' in x for x in lg) and any('㎡' in x for x in lg), lg)
+    size = q('(function(){var c=tgYakdo.sheet();return [c.width,c.height]})()')
+    check('🗺 요도 A4 그림', size == [1654, 2339], size)
     err = q('JSON.stringify(window.__ERR)')
     check('화면 오류 0', err == '[]', err)
 finally:

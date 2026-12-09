@@ -5808,12 +5808,12 @@
   }
   function l250Talk(x) {
     var wd = x.wd, s = [], day = (wd[11] + wd[12] + wd[13]) / 3, ngt = (wd[1] + wd[2] + wd[3]) / 3, we = x.we.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, wd.reduce(function (a, b) { return a + b; }, 0));
-    if (ngt > 50 && day / ngt >= 1.6) s.push('낮(11~14시)이 새벽보다 ' + (day / ngt).toFixed(1) + '배 — 일하러·놀러 들어오는 칸이다. 점심 장사가 되는 자리다.');
-    else if (ngt > 50 && day / ngt <= 0.8) s.push('낮이 새벽보다 적다(' + (day / ngt).toFixed(1) + '배) — 사는 사람이 낮에 나가는 주거 칸이다. 저녁·주말 장사 쪽.');
-    if (we >= 1.15) s.push('주말이 평일보다 ' + Math.round((we - 1) * 100) + '% 많다 — 나들이·쇼핑·터미널처럼 주말에 모이는 칸.');
-    else if (we <= 0.8) s.push('주말이 평일보다 ' + Math.round((1 - we) * 100) + '% 적다 — 사무실 칸. 주말 영업은 따져 볼 것.');
-    var ya = x.ad[2] + x.ad[3]; if (ya >= 45) s.push('평일 낮 20·30대가 ' + ya + '% — 젊은 직장인·학생 쪽 소비.');
-    var old = x.an[6] + x.an[7]; if (old >= 30) s.push('밤에 60대 이상이 ' + old + '% — 나이 든 주민이 많은 동네.');
+    if (ngt > 50 && day / ngt >= 1.6) s.push('낮(11~14시)이 새벽보다 ' + (day / ngt).toFixed(1) + '배 — 낮에 사람이 늘어나는 칸.');
+    else if (ngt > 50 && day / ngt <= 0.8) s.push('낮이 새벽보다 적다(' + (day / ngt).toFixed(1) + '배) — 낮에 사람이 줄고 밤에 늘어나는 칸.');
+    if (we >= 1.15) s.push('주말이 평일보다 ' + Math.round((we - 1) * 100) + '% 많다 — 주말에 사람이 더 많은 칸.');
+    else if (we <= 0.8) s.push('주말이 평일보다 ' + Math.round((1 - we) * 100) + '% 적다 — 평일에 사람이 더 많은 칸.');
+    var ya = x.ad[2] + x.ad[3]; if (ya >= 45) s.push('평일 낮 20·30대가 ' + ya + '%.');
+    var old = x.an[6] + x.an[7]; if (old >= 30) s.push('밤에 60대 이상이 ' + old + '%.');
     return s;
   }
   function gridLegend() {

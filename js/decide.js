@@ -153,13 +153,19 @@
     return h + '<div class="src">서울시 침수흔적도(2010~2025 · 2022·2011·2010 큰비 흔적이 대부분 · 배수 공사 뒤 덜 잠길 수 있음) × ITS 표준노드링크 · 출동 지연 = 막힘·신호 없이 센 견줌값</div>'; }
 
   /* ---------- 📒 되돌아보기 ---------- */
-  function d5() { var L = logGet(), h = '<div class="rule">이 기기에만 저장 · 교차로 번호·한 일·까닭만(좌표·사람·차량번호 없음)</div>';
-    if (!L.length) return h + '<div class="cd">아직 기록이 없다 — 후보의 「✋ 여기 섰다」로 남긴다.</div>';
+  /* v2.423.0 끝점 = 기록 → 결과 → 유지/되돌림(사용성 개편 ④ · 형님 「데이터 보는 걸로 끝나면 안 된다 — 이 교차로에서 이렇게 하겠다는 결정으로」) — 기록 줄마다 결과 한 줄 + 「유지」「되돌림」을 적는다 · 이 기기에만 · 가짜 기록은 넣지 않는다(0건에서 시작) */
+  function d5() { var L = logGet(), h = '<div class="rule">이 기기에만 저장 · 교차로 번호·한 일·까닭·결과만(좌표·사람·차량번호 없음) · <b>기록 → 결과 → 유지/되돌림</b></div>';
+    if (!L.length) return h + '<div class="cd">아직 기록이 없다 — 후보의 「✋ 여기 섰다」로 첫 결정을 남긴다. 한 뒤에 여기서 「결과」와 「유지/되돌림」을 적는다. <small>(이 화면은 예시 기록을 만들어 넣지 않는다)</small></div>';
     var rk = {}, did = {}; L.forEach(function (x) { rk[x.rank] = (rk[x.rank] || 0) + 1; did[x.did] = (did[x.did] || 0) + 1; });
     h += '<div class="cd"><div class="t"><b>기록 ' + L.length + '줄</b><span class="s">' + esc(L[0].date) + ' ~ ' + esc(L[L.length - 1].date) + '</span></div><div class="s">브리핑 순위: ' + Object.keys(rk).sort().map(function (k) { return k + '위 ' + rk[k]; }).join(' · ') + ' · 한 일: ' + Object.keys(did).map(function (k) { return k + ' ' + did[k]; }).join(' · ') + '</div></div>';
     var odd = L.filter(function (x) { return String(x.rank) !== '1'; });
     if (odd.length) h += '<b>1순위가 아닌 곳을 고른 까닭 — 형님 현장 판단(규칙 후보)</b><ul class="ev">' + odd.map(function (x) { return '<li>' + esc(x.date) + ' ' + esc(x.ctx) + ' → ' + esc(x.nm) + ' [' + esc(x.rank) + '위] ' + esc(x.why) + '</li>'; }).join('') + '</ul>';
-    h += '<ul class="ev">' + L.slice().reverse().slice(0, 30).map(function (x) { return '<li>' + esc(x.date) + ' · ' + esc(x.nm) + ' · ' + esc(x.did) + ' · ' + esc(x.ctx) + (x.why ? ' · ' + esc(x.why) : '') + '</li>'; }).join('') + '</ul>';
+    var nk = L.filter(function (x) { return x.keep; }).length;
+    h += '<div class="s">결과까지 적은 줄 ' + nk + ' / ' + L.length + '</div><ul class="ev">' + L.map(function (x, i) { return [x, i]; }).reverse().slice(0, 30).map(function (q) { var x = q[0], i = q[1];
+      return '<li>' + esc(x.date) + ' · ' + esc(x.nm) + ' · ' + esc(x.did) + ' · ' + esc(x.ctx) + (x.why ? ' · ' + esc(x.why) : '') +
+        (x.keep ? '<div class="s"><b>' + esc(x.keep) + '</b>' + (x.res ? ' — ' + esc(x.res) : '') + ' <small>(' + esc(x.rat || '') + ')</small></div>'
+        : ST.resFor === i ? '<div class="fm"><input id="m2dDecRes" maxlength="80" placeholder="결과 한 줄 — 예: 하교길 서행 지도 후 민원 줄어듦 · 사람·차량번호는 쓰지 않음"><div class="btns"><button data-keep="' + i + '|유지">유지</button><button data-keep="' + i + '|되돌림">되돌림</button><button data-cancel="1">취소</button></div></div>'
+        : '<div class="btns"><button data-res="' + i + '">📝 결과·유지/되돌림 적기</button></div>') + '</li>'; }).join('') + '</ul>';
     return h + '<div class="btns"><button data-csv="1">📋 CSV 복사</button><button data-csv="f">💾 파일로 받기</button><button data-clear="1">🗑 모두 지우기</button></div><div class="s">복사한 CSV 를 Claude 에게 붙여 주면 「현장 판단 후보」로 정리해, 형님이 맞다고 한 줄만 규칙 장부에 올린다 · 사람 이름·차량번호는 적지 않는다</div>'; }
 
   function paint() { var el = box(); if (!DATA) { el.innerHTML = '<button class="x" data-close="1">닫기</button><h3>🧭 오늘의 결정</h3><div class="s">자료를 읽는 중…</div>'; return; }
@@ -177,12 +183,16 @@
     if ((a = b.getAttribute('data-tab'))) { ST.tab = a; ST.form = null; paint(); $('m2dDec').scrollTop = 0; return; }
     if ((a = b.getAttribute('data-go'))) { var p = a.split(','); if (window.innerWidth < 760) close(); location.hash = 'v=' + p[0] + ',' + p[1] + ',250&t=' + p[0] + ',' + p[1]; return; }   /* 「PC로 보내기」 꼴 — 보고 자리 표시 없이 그 자리 카드 */
     if ((a = b.getAttribute('data-did'))) { var q = a.split('|'); ST.form = q[0] + '|' + q[2]; paint(); return; }
-    if (b.hasAttribute('data-cancel')) { ST.form = null; paint(); return; }
+    if ((a = b.getAttribute('data-res'))) { ST.resFor = +a; paint(); return; }
+    if ((a = b.getAttribute('data-keep'))) { var kz = a.split('|'), ki = +kz[0], res = ($('m2dDecRes') && $('m2dDecRes').value || '').trim(), LK = logGet();
+      if (PII.some(function (r) { return r.test(res); })) { alert('결과에 전화번호·주민번호·차량번호 꼴이 있어 저장하지 않았습니다. 사람·차량은 적지 않습니다.'); return; }
+      if (!LK[ki]) return; LK[ki].res = res; LK[ki].keep = kz[1]; LK[ki].rat = today(); if (!logSet(LK)) alert('이 기기에 저장하지 못했습니다'); ST.resFor = null; paint(); return; }
+    if (b.hasAttribute('data-cancel')) { ST.form = null; ST.resFor = null; paint(); return; }
     if ((a = b.getAttribute('data-save'))) { var z = a.split('|'), why = ($('m2dDecWhy').value || '').trim(), did = $('m2dDecDid').value;
       if (PII.some(function (r) { return r.test(why); })) { alert('까닭에 전화번호·주민번호·차량번호 꼴이 있어 저장하지 않았습니다. 사람·차량은 적지 않습니다.'); return; }
       var L = logGet(); L.push({ date: ST.date, at: (function (d) { return today() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); })(new Date()), int: z[0], nm: nm(z[0]), rank: z[1], ctx: z.slice(2).join('|'), did: did, why: why });
       if (!logSet(L)) alert('이 기기에 저장하지 못했습니다'); ST.form = null; paint(); return; }
-    if (b.hasAttribute('data-csv')) { var rows = [['날짜', '적은때', '교차로', '이름', '브리핑순위', '결정', '한일', '까닭']].concat(logGet().map(function (x) { return [x.date, x.at, x.int, x.nm, x.rank, x.ctx, x.did, x.why]; }));
+    if (b.hasAttribute('data-csv')) { var rows = [['날짜', '적은때', '교차로', '이름', '브리핑순위', '결정', '한일', '까닭', '결과', '유지·되돌림']].concat(logGet().map(function (x) { return [x.date, x.at, x.int, x.nm, x.rank, x.ctx, x.did, x.why, x.res || '', x.keep || '']; }));
       var t = rows.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
       if (b.getAttribute('data-csv') === 'f') { (function (t, nm) { try { var u = URL.createObjectURL(new Blob(['﻿' + t], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a'), d = new Date(), z = function (n) { return ('0' + n).slice(-2); }; a.href = u; a.download = nm + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1000); } catch (e) {} })(t, 'tg-dec-log'); b.textContent = '✔ 받음'; return; }   /* 다운로드 폴더 · 통신 없음 */
       if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { b.textContent = '✔ 복사됨'; }, function () { prompt('복사', t); }); else prompt('복사', t); return; }
@@ -190,7 +200,7 @@
 
   function open(tab, opt) { css(); var el = box(); if (!ST.date) { ST.date = today(); ST.slot = slotOfHour(new Date().getHours()); }
     if (opt) DATA = null;   /* 대상(교차로·좌표)이 오면 그 구를 색인에서 다시 고른다 */
-    if (tab && /^d[1-5]$/.test(tab)) ST.tab = tab; if (opt && opt.int) { ST.focus = String(opt.int); ST.focusLL = null; ST.tab = 'd1'; } else if (opt && isFinite(+opt.lat) && isFinite(+opt.lon)) { ST.focus = null; ST.focusLL = [+opt.lat, +opt.lon]; ST.tab = 'd1'; } el.classList.add('on'); paint(); load().then(paint, function (e) { el.innerHTML = '<button class="x" data-close="1">닫기</button><h3>🧭 오늘의 결정</h3><div class="warn">자료를 읽지 못했습니다(' + esc(e && e.message) + ') — 통신이 되는 곳에서 한 번 열면 다음부터 됩니다.</div>'; }); }
+    if (tab && /^d[1-5]$/.test(tab)) ST.tab = tab; if (opt && /^\d{5}$/.test(String(opt.gu || '')) && !opt.int) { ST.gu = String(opt.gu); ST.focus = null; ST.focusLL = null; } if (opt && opt.int) { ST.focus = String(opt.int); ST.focusLL = null; ST.tab = 'd1'; } else if (opt && isFinite(+opt.lat) && isFinite(+opt.lon)) { ST.focus = null; ST.focusLL = [+opt.lat, +opt.lon]; ST.tab = 'd1'; } el.classList.add('on'); paint(); load().then(paint, function (e) { el.innerHTML = '<button class="x" data-close="1">닫기</button><h3>🧭 오늘의 결정</h3><div class="warn">자료를 읽지 못했습니다(' + esc(e && e.message) + ') — 통신이 되는 곳에서 한 번 열면 다음부터 됩니다.</div>'; }); }
   function close() { var el = $('m2dDec'); if (el) el.classList.remove('on'); }
   window.tgDecide = { open: open, close: close };
   function fromHash() { var h = location.hash || '', dm = /(^|[#&])dec=(1|d[1-5])(?=&|$)/.exec(h); if (!dm) return; var im = /(^|[#&])int=(INT-\d+)(?=&|$)/.exec(h), lm = /(^|[#&])ll=(-?[\d.]+),(-?[\d.]+)(?=&|$)/.exec(h);

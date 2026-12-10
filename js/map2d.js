@@ -20,7 +20,7 @@
   var D = {}, hit = [], sel = null;
   // 층 = [키, 이름, 기본 켜짐, 갈래, 위 줄 단추]. 위 줄에는 자주 쓰는 것만, 나머지는 「☰ 모든 층」 판에서(v0.10.57 · 소유자 「파출소·지구대에서 써도 좋을 만큼 — 찾을 수 있는 것 싹 다」)
   var LAYERS = [
-    ['dong', '🏘 행정동', true, '바탕', 1], ['road', '🛣 도로', true, '바탕', 1], ['base', '🗺 바탕(물·녹지·철도)', true, '바탕', 0], ['vw', '🛰 위성·일반 지도(브이월드 · 인터넷)', false, '바탕', 1], ['jcnm', '🏷 교차로·도로 이름(서울·경기 전부)', true, '바탕', 1], ['bld', '🏢 건물', true, '바탕', 0], ['sub', '🚇 지하철역(서초)', true, '바탕', 0], ['exit', '🚪 지하철 출구 번호(전국)', false, '바탕', 0],
+    ['dong', '🏘 행정동', true, '바탕', 1], ['road', '🛣 도로', true, '바탕', 1], ['tgl', '🚸 차선·도로 면(크게 확대 · 서울시 T-GIS)', true, '바탕', 1], ['base', '🗺 바탕(물·녹지·철도)', true, '바탕', 0], ['vw', '🛰 위성·일반 지도(브이월드 · 인터넷)', false, '바탕', 1], ['jcnm', '🏷 교차로·도로 이름(서울·경기 전부)', true, '바탕', 1], ['bld', '🏢 건물', true, '바탕', 0], ['sub', '🚇 지하철역(서초)', true, '바탕', 0], ['exit', '🚪 지하철 출구 번호(전국)', false, '바탕', 0],
     ['lev', '🚧 지금 돌발·공사·사고(ITS)', false, '실시간', 1], ['lspd', '🚦 지금 도로 소통(ITS)', false, '실시간', 1], ['lcc', '📹 교통 CCTV 영상(국도·고속)', false, '실시간', 1], ['utc', '🎥 교차로 CCTV 위치(UTIC · 서울 시내)', false, '실시간', 1],
     ['lak', '🟢 미세먼지 측정소(에어코리아)', false, '실시간', 1], ['lkma', '🌡 기상청 실황·특보·지진', false, '실시간', 1], ['lbus', '🚌 경기 버스 도착·위치', false, '실시간', 1], ['lsac', '🚧 서울 돌발·통제(TOPIS)', false, '실시간', 1], ['lutic', '🚨 시내 돌발(UTIC · 받아 둔 한 장)', false, '실시간', 0], ['lsbk', '🚲 따릉이 지금 남은 대수', false, '실시간', 1], ['lspk', '🅿 서울 공영주차장 지금 빈자리', false, '실시간', 1],
     ['lwx', '🌦 지금 날씨(격자)', false, '실시간', 1], ['lrad', '🌧 비구름 레이더', false, '실시간', 0], ['lair', '😷 지금 미세먼지(격자)', false, '실시간', 0],
@@ -54,7 +54,7 @@
     var hm = /[#&]h=(\d{1,2})(?!\d)/.exec(location.hash); HOUR = hm && +hm[1] < 24 ? +hm[1] : null;   // #h=22 — 길목 층이 볼 시각
     var m = /[#&]ly=([a-z0-9,]*)/.exec(location.hash); if (!m) return false;
     var ks = m[1].split(',').filter(function (k) { return k in on && k !== 'crowd'; });   // v2.34.0 소유자 「실시간 인파는 필요할 때만」 — T-Book 주소의 crowd 는 켜지 않는다(레이어 판·「🎪 행사·인파」로 켠다)
-    LAYERS.forEach(function (l) { on[l[0]] = false; }); on.dong = true; on.road = true; on.base = true; on.bld = true;
+    LAYERS.forEach(function (l) { on[l[0]] = false; }); on.dong = true; on.road = true; on.base = true; on.bld = true; on.tgl = true;
     ks.forEach(function (k) { on[k] = true; }); HASHLY = true; return true;
   }
   hashLayers();
@@ -1093,7 +1093,7 @@
     GU.forEach(function (g) { path(g.pts); ctx.lineWidth = 2.4; ctx.setLineDash([8, 5]); ctx.strokeStyle = dark ? '#9fb3d1' : '#475569'; ctx.stroke(); ctx.setLineDash([]); });
     // 도로 — 바탕 지도가 있으면 OSM 도로 전부(종류별 폭·색 · 지하차도 점선 · 다리 테), 없으면 간선 10개
     /* v2.390.0 건물 — 차선이 보일 만큼 확대했을 때는 차선보다 먼저 칠한다: 건물 밑을 지나는 길(신반포로 강남터미널고가밑 · OSM 건물 윤곽이 길을 덮는다)의 차선이 건물에 깔리지 않게(2026-12-05 소유자 폰 화면) */
-    var bldFirst = !!(on.road && OSM && view.s >= TGL_Z), drawBldNow = function () {
+    var bldFirst = !!(on.road && on.tgl && OSM && view.s >= TGL_Z), drawBldNow = function () {
       if (on.bld && BLD.length && view.s > 0.12) { var k9 = view.s, ox9 = W / 2 - view.cx * k9, oy9 = H / 2 - view.cy * k9, cnt9 = 0, edg9 = BASE && !dark && view.s > 0.5 && !MOVING;   /* v2.208.0 화면에 걸친 건물만 · 16채씩 묶어 칠한다(1px 안 되는 건물은 뺀다). 한 길에 다 넣으면 오히려 느리다 — 4,336채 한 길 65ms · 16채씩 1.3ms(실측) */
         ctx.fillStyle = dark ? 'rgba(200,210,225,.28)' : (BASE ? 'rgba(206,209,215,.92)' : 'rgba(90,100,115,.30)'); ctx.lineWidth = 0.6; ctx.strokeStyle = 'rgba(148,155,166,.6)'; ctx.beginPath();
         for (var i9 = 0; i9 < BLD.length; i9++) { var b9 = BLD[i9], x9 = b9.bx; if (x9[1] < vA[0] || x9[0] > vB[0] || x9[3] < vA[1] || x9[2] > vB[1] || (x9[1] - x9[0] + x9[3] - x9[2]) * k9 < 1.2) continue; ringAdd(b9.p, k9, ox9, oy9); if (++cnt9 >= 16) { ctx.fill(); if (edg9) ctx.stroke(); ctx.beginPath(); cnt9 = 0; } }
@@ -1101,7 +1101,7 @@
     };
     if (on.road && OSM) { drawBaseRoads(dark); drawTgisRoad(dark); }
     if (bldFirst) drawBldNow();
-    drawTgisLane(dark, !!(on.road && OSM));
+    drawTgisLane(dark, !!(on.road && on.tgl && OSM));
     drawUnits(dark); drawJrs(dark); drawRone(dark); drawTaxL(dark); drawRunw(dark); drawAccr(dark); drawAcad(dark); drawMed(dark); drawLpop(dark); drawFdong(dark); drawRnet(dark); drawSgg(dark); drawVols(dark); drawExv(dark); drawMsub(dark); drawBusd(dark); drawFlodge(dark); drawMinbak(dark); drawStay(dark); drawRpost(dark); drawJiga(dark); drawLand(dark);   // v0.10.90 시·군·구 경계(서울·경기·인천)
     // 건물
     if (!bldFirst) drawBldNow();
@@ -8821,6 +8821,7 @@
     road: '도로(OSM). 굵기·색 = 도로 등급(고속·간선·보조·골목). 확대하면 도로 이름이 나온다.',
     base: '바탕 지도 — 물·공원·숲·철도·건물 덩어리(OSM). 지도를 읽기 쉽게 하는 배경.',
     vw: '국토교통부 브이월드 위성사진·일반 지도를 밑에 깐다. 인터넷이 있을 때만 · 처음 한 번 기기에 키를 넣는다(범례 🔑).',
+    tgl: '크게 확대하면 차선·횡단보도·노면 화살표·안전지대가 보입니다. 서초·강남·동작·관악·송파는 도로 면·교통섬·과속방지턱까지 서울시 교통안전시설물관리시스템(T-GIS) 2026-12-10 기준. 끄면 단순한 도로 선만 남습니다.',
     jcnm: '서울·경기 교차로 2.5만 곳과 도로 이름(국가교통정보센터 표준노드링크). 누르면 그 교차로에서 만나는 도로. 「찾기」에 교차로·도로 이름을 넣어도 된다.',
     bld: '서초구 둘레 건물 윤곽을 덩어리로 그린다(많이 확대해야 나오고 서울 둘레에서만 받는다). 블록·골목 모양으로 현장 자리를 맞추거나 순찰 동선을 그릴 때 쓴다. 출처 OpenStreetMap(2026-09-28 수집) — 자원봉사 지도라 빠진 건물이 많고 가로·세로 7m 미만은 뺐다.',
     sub: '서초 축약 지도 격자 위 지하철역 13곳 — 노선 색 점과 역 이름. 누르면 노선과 맞닿은 교차로. 자리는 교차로 기준이라 실제 출입구가 아니다(출입구는 「출구 번호」 층). 출처 지도 파일의 역 목록 · 역 좌표는 OpenStreetMap 을 격자에 옮긴 것.',

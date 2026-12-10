@@ -130,7 +130,7 @@
   }
 
   function emptyBase() {
-    return { lines: { m: [], v: [], l: [], e: [], s: [], b: [], n: [], p: [], q: [], g: [], x: [], A: [], E: [] }, face: [], fill: [], cw: [], zones: [], arrows: [], texts: [], signs: [], tpl: false };
+    return { lines: { m: [], v: [], l: [], u: [], e: [], s: [], b: [], n: [], p: [], q: [], g: [], x: [], A: [], E: [] }, face: [], fill: [], cw: [], zones: [], arrows: [], texts: [], signs: [], tpl: false };
   }
   /* 횡단보도 테두리 → [시작, 끝, 폭] (긴 변 방향으로 굵은 점선 = 줄무늬) — 지도와 같은 셈 */
   function bar(Q) {
@@ -228,7 +228,7 @@
     if (B.tpl) { g.fillStyle = FACE; B.face.forEach(function (Q) { g.fill(path([Q], 1)); }); }
     else {
       g.strokeStyle = FACE; g.lineWidth = 4.8;
-      ['e', 'l', 'm', 'b', 'n', 'v', 's', 'A', 'E'].forEach(function (t) { g.stroke(B.P[t]); });
+      ['e', 'l', 'u', 'm', 'b', 'n', 'v', 's', 'A', 'E'].forEach(function (t) { g.stroke(B.P[t]); });
       g.fillStyle = FACE; g.fill(B.P.fill);
     }
     var stroke = function (t, col, m, px, dash) { g.strokeStyle = col; g.lineWidth = w(m, px); g.setLineDash(dash || []); g.stroke(B.P[t]); g.setLineDash([]); };
@@ -246,7 +246,7 @@
     if (ly.park) { stroke('q', '#ca8a04', 0.13, 0.7); stroke('p', '#ca8a04', 0.13, 0.7, [1.6, 1.2]); stroke('x', '#ca8a04', 0.13, 0.7); }
     if (ly.guide) stroke('g', '#db2777', 0.15, 0.7, [1.2, 1.2]);
     stroke('e', '#374151', 0.15, 0.9); stroke('n', '#374151', 0.15, 0.9);
-    stroke('l', '#6b7280', 0.14, 0.8, [3, 4]);
+    stroke('l', '#6b7280', 0.14, 0.8, [3, 4]); stroke('u', '#6b7280', 0.14, 0.8, [1.5, 2]);
     stroke('m', '#d97706', 0.16, 1); stroke('v', '#d97706', 0.16, 1, [2, 2]);
     stroke('b', '#1d4ed8', 0.18, 1);
     stroke('E', '#7c3aed', 0.15, 0.9); stroke('A', '#7c3aed', 0.14, 0.8, [3, 4]);
@@ -723,7 +723,7 @@
   /* 점에서 옆으로 쏘아 같은 방향의 선까지 거리(오른쪽 +, 왼쪽 −) */
   function lateral(p, d) {
     var B = base(), nx = -d[1], nz = d[0], pos = null, neg = null;
-    ['m', 'l', 'e', 'b', 'n', 'v', 'A', 'E'].forEach(function (t) {
+    ['m', 'l', 'u', 'e', 'b', 'n', 'v', 'A', 'E'].forEach(function (t) {
       B.lines[t].forEach(function (Q) {
         for (var i = 1; i < Q.length; i++) {
           var a = Q[i - 1], b = Q[i], ex = b[0] - a[0], ez = b[1] - a[1], L = Math.hypot(ex, ez);
@@ -1321,8 +1321,8 @@
   }
   /* 점 p 에서 진행 방향 d 의 직각으로 ±30m 쏘아 만나는 선 — 가장 가까운 테두리(중앙선·가변·길가장자리) 둘 사이의 폭과 차로 수 */
   function xsec(p, d) {
-    var B = base(), nx = -d[1], nz = d[0], hits = [], BND = { m: 1, v: 1, e: 1, E: 1 };
-    ['m', 'v', 'e', 'E', 'l', 'n', 'b', 'A'].forEach(function (t) {
+    var B = base(), nx = -d[1], nz = d[0], hits = [], BND = { m: 1, u: 1, v: 1, e: 1, E: 1 };
+    ['m', 'u', 'v', 'e', 'E', 'l', 'n', 'b', 'A'].forEach(function (t) {
       (B.lines[t] || []).forEach(function (Q) {
         for (var i = 1; i < Q.length; i++) {
           var a = Q[i - 1], b = Q[i], ex = b[0] - a[0], ez = b[1] - a[1], L = Math.hypot(ex, ez);
@@ -1358,7 +1358,7 @@
   }
   /* 누른 두 점을 가장 가까운 차로의 가운데·방향에 맞춘다(길이는 그대로) — 🧲 자동 맞춤이 꺼져 있으면 누른 그대로 */
   function busSnap(o) {
-    var a = o.pts[0], b = o.pts[1], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s9 = nearSeg(m, ['l', 'e', 'm', 'b', 'n', 'v', 'A', 'E'], 7);
+    var a = o.pts[0], b = o.pts[1], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s9 = nearSeg(m, ['l', 'u', 'e', 'm', 'b', 'n', 'v', 'A', 'E'], 7);
     if (!s9) return '';
     var d = s9.dir, L = dist(a, b); if ((b[0] - a[0]) * d[0] + (b[1] - a[1]) * d[1] < 0) d = [-d[0], -d[1]];
     var lat = lateral(m, d), c = m;

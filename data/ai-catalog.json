@@ -2381,6 +2381,25 @@
    "shape": "{nodes: [25개 × {i: 수(예 0), j: 수(예 0), name: \"이수교차로\", lat: 수(예 37.49986), lon: 수(예 126.98499), met: 참거짓, tgis: 수(예 7818), cits: \"1625\"}]}"
   },
   {
+   "file": "placenames-seoul.json",
+   "url": "https://340patrolman.github.io/datamap/data/placenames-seoul.json",
+   "bytes": 771755,
+   "schema": "tg-placenames/1",
+   "date": "2026-12-10",
+   "source": "학교·종교시설·공원·큰 건물 = © OpenStreetMap contributors (ODbL · Overpass) · 아파트 단지 = 국토교통부 실거래가(공공데이터포털)의 단지 이름과 브이월드 지번 좌표",
+   "fields": "items[[갈래(s 학교 · w 종교시설 · p 공원 · b 큰 건물 · a 아파트), 이름, 위도, 경도, 크기 1 큼 · 2 보통]]",
+   "note": "서울만 · OSM 은 사람들이 그린 지도라 빠진 곳·옛 이름이 있을 수 있다 · 아파트는 최근 거래가 있던 단지만(거래가 없던 단지는 빠진다)",
+   "top": {
+    "note": "[4]",
+    "counts": "{5}",
+    "items": "[16134]"
+   },
+   "sample": {
+    "items[0]": "[\"s\", \"선일여자고등학교\", 37.61925, 126.91282, 2]",
+    "counts.s": "1473"
+   }
+  },
+  {
    "file": "police-card.json",
    "url": "https://340patrolman.github.io/datamap/data/police-card.json",
    "bytes": 397279,

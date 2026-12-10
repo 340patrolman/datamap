@@ -20,7 +20,7 @@
   var D = {}, hit = [], sel = null;
   // 층 = [키, 이름, 기본 켜짐, 갈래, 위 줄 단추]. 위 줄에는 자주 쓰는 것만, 나머지는 「☰ 모든 층」 판에서(v0.10.57 · 소유자 「파출소·지구대에서 써도 좋을 만큼 — 찾을 수 있는 것 싹 다」)
   var LAYERS = [
-    ['dong', '🏘 행정동', true, '바탕', 1], ['road', '🛣 도로', true, '바탕', 1], ['tgl', '🚸 차선·도로 면(크게 확대 · 서울시 T-GIS)', true, '바탕', 1], ['pnm', '🏫 학교·종교시설·공원·아파트·큰 건물 이름(서울)', true, '바탕', 1], ['ban1', '⛔ 금지 표지 — 직진·좌우회전·유턴(서초 · 크게 확대)', true, '바탕', 1], ['ban2', '🅿 금지 표지 — 주차·정차(서초 · 크게 확대)', true, '바탕', 1], ['ban3', '🚫 금지 표지 — 통행·진입·앞지르기 등(서초 · 크게 확대)', true, '바탕', 1], ['base', '🗺 바탕(물·녹지·철도)', true, '바탕', 0], ['vw', '🛰 위성·일반 지도(브이월드 · 인터넷)', false, '바탕', 1], ['jcnm', '🏷 교차로·도로 이름(서울·경기 전부)', true, '바탕', 1], ['bld', '🏢 건물', true, '바탕', 0], ['sub', '🚇 지하철역(서초)', true, '바탕', 0], ['exit', '🚪 지하철 출구 번호(전국)', false, '바탕', 0],
+    ['dong', '🏘 행정동', true, '바탕', 1], ['road', '🛣 도로', true, '바탕', 1], ['tgl', '🚸 차선·도로 면(크게 확대 · 서울시 T-GIS)', true, '바탕', 1], ['pnm', '🏫 아파트·학교·백화점·터미널·공원 등 이름(서울)', true, '바탕', 1], ['tcw', '🚶 횡단보도', true, '바탕', 0], ['tsz', '🟨 안전지대', true, '바탕', 0], ['tar', '↰ 노면 화살표', true, '바탕', 0], ['ttx', '🔤 노면 글자·숫자', true, '바탕', 0], ['tpk', '🟡 주정차금지선', true, '바탕', 0], ['tbus', '🚌 버스전용차로선', true, '바탕', 0], ['tgdl', '↝ 교차로 유도선', true, '바탕', 0], ['tisl', '🟩 교통섬', true, '바탕', 0], ['thmp', '🟧 과속방지턱', true, '바탕', 0], ['ban1', '⛔ 금지 표지 — 직진·좌우회전·유턴(서초 · 크게 확대)', true, '바탕', 1], ['ban2', '🅿 금지 표지 — 주차·정차(서초 · 크게 확대)', true, '바탕', 1], ['ban3', '🚫 금지 표지 — 통행·진입·앞지르기 등(서초 · 크게 확대)', true, '바탕', 1], ['base', '🗺 바탕(물·녹지·철도)', true, '바탕', 0], ['vw', '🛰 위성·일반 지도(브이월드 · 인터넷)', false, '바탕', 1], ['jcnm', '🏷 교차로·도로 이름(서울·경기 전부)', true, '바탕', 1], ['bld', '🏢 건물', true, '바탕', 0], ['sub', '🚇 지하철역(서초)', true, '바탕', 0], ['exit', '🚪 지하철 출구 번호(전국)', false, '바탕', 0],
     ['lev', '🚧 지금 돌발·공사·사고(ITS)', false, '실시간', 1], ['lspd', '🚦 지금 도로 소통(ITS)', false, '실시간', 1], ['lcc', '📹 교통 CCTV 영상(국도·고속)', false, '실시간', 1], ['utc', '🎥 교차로 CCTV 위치(UTIC · 서울 시내)', false, '실시간', 1],
     ['lak', '🟢 미세먼지 측정소(에어코리아)', false, '실시간', 1], ['lkma', '🌡 기상청 실황·특보·지진', false, '실시간', 1], ['lbus', '🚌 경기 버스 도착·위치', false, '실시간', 1], ['lsac', '🚧 서울 돌발·통제(TOPIS)', false, '실시간', 1], ['lutic', '🚨 시내 돌발(UTIC · 받아 둔 한 장)', false, '실시간', 0], ['lsbk', '🚲 따릉이 지금 남은 대수', false, '실시간', 1], ['lspk', '🅿 서울 공영주차장 지금 빈자리', false, '실시간', 1],
     ['lwx', '🌦 지금 날씨(격자)', false, '실시간', 1], ['lrad', '🌧 비구름 레이더', false, '실시간', 0], ['lair', '😷 지금 미세먼지(격자)', false, '실시간', 0],
@@ -54,7 +54,7 @@
     var hm = /[#&]h=(\d{1,2})(?!\d)/.exec(location.hash); HOUR = hm && +hm[1] < 24 ? +hm[1] : null;   // #h=22 — 길목 층이 볼 시각
     var m = /[#&]ly=([a-z0-9,]*)/.exec(location.hash); if (!m) return false;
     var ks = m[1].split(',').filter(function (k) { return k in on && k !== 'crowd'; });   // v2.34.0 소유자 「실시간 인파는 필요할 때만」 — T-Book 주소의 crowd 는 켜지 않는다(레이어 판·「🎪 행사·인파」로 켠다)
-    LAYERS.forEach(function (l) { on[l[0]] = false; }); on.dong = true; on.road = true; on.base = true; on.bld = true; on.tgl = true; on.pnm = true; on.ban1 = true; on.ban2 = true; on.ban3 = true;
+    LAYERS.forEach(function (l) { on[l[0]] = false; }); on.dong = true; on.road = true; on.base = true; on.bld = true; on.tgl = true; on.pnm = true; on.ban1 = true; on.ban2 = true; on.ban3 = true; on.ctlb = true; on.tcw = true; on.tsz = true; on.tar = true; on.ttx = true; on.tpk = true; on.tbus = true; on.tgdl = true; on.tisl = true; on.thmp = true;
     ks.forEach(function (k) { on[k] = true; }); HASHLY = true; return true;
   }
   hashLayers();
@@ -1135,7 +1135,7 @@
     if (on.cam && D.cam) D.cam.items.forEach(function (c) { camIcon(P(c.lon, c.lat), camCol(c), { kind: 'cam', c: c }); });
     if (on.sig && D.sig) D.sig.spots.forEach(function (s) { if (sigIsDup(s.no)) return; dot(P(s.lon, s.lat), 5, '#16a34a', '#fff', { kind: 'sig', s: s }); });
     if (on.sig) { if (KSC === undefined) kscGet(); else if (KSC) (KSC.items || []).forEach(function (x) { dot(x.p, 6.5, '#1d4ed8', '#fde047', { kind: 'ksc', x: x }); }); }
-    if (on.sig) { if (TGS === undefined) tgisGet(); else if (TGS) tgisOnly().forEach(function (x) { dot(x.p, 5.5, '#7c3aed', '#fde047', { kind: 'tgp', x: x }); }); }
+    if (on.sig) { if (TGS === undefined) tgisLater(); else if (TGS) tgisOnly().forEach(function (x) { dot(x.p, 5.5, '#7c3aed', '#fde047', { kind: 'tgp', x: x }); }); }
     if (on.sigu) { sigUGet(); (SIGU || []).forEach(function (c) { c.spots.forEach(function (sp) { if (!sp.p) sp.p = P(sp.lon, sp.lat); dot(sp.p, 4.5, '#0891b2', '#fff', { kind: 'sigu', s: sp, c: c }); }); }); }   /* v2.233.0 도시별 신호 계획(UTIC) — 서울 sig 와 따로 */
     if (on.sig && D.sigd && D.sigd.pts) Object.keys(D.sigd.pts).forEach(function (k) { var q = D.sigd.pts[k]; dot(P(q[1], q[0]), 6, '#15803d', '#fde047', { kind: 'sgd', no: k, q: q }); });
     if (on.sub && F2) (F2.subways || []).forEach(function (s) { var n = nodeAt([s.i, s.j]); if (!n) return; var q = [n.p[0] + (s.side || 1) * 26, n.p[1] + 26], ls = s.lines || [];
@@ -2071,11 +2071,12 @@
     list.forEach(function (n) { if (TGLC[n]) have.push(TGLC[n]); else tglLoad(n); });
     if (!have.length) return;
     worldT(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.setLineDash([]);
-    var each = function (t, f) { have.forEach(function (C) { if (C.P[t]) f(C.P[t]); }); };
+    var TSUB = { c: 'tcw', z: 'tsz', w: 'tsz', q: 'tpk', p: 'tpk', b: 'tbus', g: 'tgdl', I: 'tisl', H: 'thmp' };
+    var each = function (t, f) { if (TSUB[t] && !on[TSUB[t]]) return; have.forEach(function (C) { if (C.P[t]) f(C.P[t]); }); };
     /* 도로 면 = T-GIS 면(R)이 있는 칸은 그 면 그대로 · 없는 칸은 차선들을 차로 폭만큼 두껍게(공개분에는 면 자료가 없다) */
     ctx.strokeStyle = dark ? '#333c4d' : '#a7afbb'; ctx.lineWidth = 4.2;
     have.forEach(function (C) { if (C.full) return; ['e', 'l', 'u', 'm', 'b', 'n', 'v', 'A', 'E'].forEach(function (t) { if (C.P[t]) ctx.stroke(C.P[t]); }); });
-    var area = function (t, col) { ctx.fillStyle = col; have.forEach(function (C) { (C[t] || []).forEach(function (P9) { ctx.fill(P9, 'evenodd'); }); }); };
+    var area = function (t, col) { if (TSUB[t] && !on[TSUB[t]]) return; ctx.fillStyle = col; have.forEach(function (C) { (C[t] || []).forEach(function (P9) { ctx.fill(P9, 'evenodd'); }); }); };
     area('R', dark ? '#333c4d' : '#a7afbb'); area('I', dark ? '#2f5d41' : '#a8d5a2'); area('H', dark ? '#8a6d1d' : '#e9c46a');
     var w = function (m, px) { return Math.max(m, px / s); };
     var apx = have.some(function (C) { return C.P.A || C.P.E; });
@@ -2090,17 +2091,17 @@
     if (s >= 1.2) { ctx.strokeStyle = dark ? '#fbbf24' : '#eab308'; ctx.lineWidth = w(0.15, 0.8); each('q', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([1.6, 1.2]); each('p', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([]); }
     ctx.strokeStyle = dark ? '#f472b6' : '#db2777'; ctx.lineWidth = w(0.18, 0.8); ctx.setLineDash([2, 1.5]); each('g', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([]);
     ctx.strokeStyle = dark ? '#fbbf24' : '#eab308'; ctx.lineWidth = w(0.15, 0.8); each('x', function (P9) { ctx.stroke(P9); });
-    have.forEach(function (C) { C.zl.forEach(function (Z) { var col = Z[0] === 'z' ? (dark ? '#fbbf24' : '#eab308') : (dark ? '#e2e8f0' : '#ffffff'), B = Z[2]; ctx.save(); ctx.clip(Z[1]); ctx.strokeStyle = col; ctx.lineWidth = w(0.3, 1); ctx.beginPath(); var span = (B[2] - B[0]) + (B[3] - B[1]); for (var t = 0; t <= span; t += 1.6) { ctx.moveTo(B[0] + t, B[1]); ctx.lineTo(B[0] + t - (B[3] - B[1]), B[3]); } ctx.stroke(); ctx.restore(); ctx.strokeStyle = col; ctx.lineWidth = w(0.18, 0.9); ctx.stroke(Z[1]); }); });
+    if (on.tsz) have.forEach(function (C) { C.zl.forEach(function (Z) { var col = Z[0] === 'z' ? (dark ? '#fbbf24' : '#eab308') : (dark ? '#e2e8f0' : '#ffffff'), B = Z[2]; ctx.save(); ctx.clip(Z[1]); ctx.strokeStyle = col; ctx.lineWidth = w(0.3, 1); ctx.beginPath(); var span = (B[2] - B[0]) + (B[3] - B[1]); for (var t = 0; t <= span; t += 1.6) { ctx.moveTo(B[0] + t, B[1]); ctx.lineTo(B[0] + t - (B[3] - B[1]), B[3]); } ctx.stroke(); ctx.restore(); ctx.strokeStyle = col; ctx.lineWidth = w(0.18, 0.9); ctx.stroke(Z[1]); }); });
     ctx.fillStyle = dark ? '#333c4d' : '#a7afbb'; each('c', function (P9) { ctx.fill(P9); });
-    ctx.lineCap = 'butt'; ctx.strokeStyle = dark ? 'rgba(226,232,240,.8)' : '#ffffff'; ctx.setLineDash([0.5, 0.5]); have.forEach(function (C) { C.cw.forEach(function (c) { ctx.lineWidth = c[2]; ctx.beginPath(); ctx.moveTo(c[0][0], c[0][1]); ctx.lineTo(c[1][0], c[1][1]); ctx.stroke(); }); }); ctx.setLineDash([]); ctx.lineCap = 'round';
+    ctx.lineCap = 'butt'; ctx.strokeStyle = dark ? 'rgba(226,232,240,.8)' : '#ffffff'; ctx.setLineDash([0.5, 0.5]); if (on.tcw) have.forEach(function (C) { C.cw.forEach(function (c) { ctx.lineWidth = c[2]; ctx.beginPath(); ctx.moveTo(c[0][0], c[0][1]); ctx.lineTo(c[1][0], c[1][1]); ctx.stroke(); }); }); ctx.setLineDash([]); ctx.lineCap = 'round';
     screenT();
-    if (s >= TGL_AZ) {
+    if (s >= TGL_AZ && on.tar) {
       var W = cv.clientWidth, H = cv.clientHeight, wa = M(-20, -20), wb = M(W + 20, H + 20), n9 = 0;
       ctx.strokeStyle = dark ? '#f8fafc' : '#1f2937'; ctx.lineWidth = Math.max(1.3, s * 0.45);
       have.forEach(function (C) { C.a.forEach(function (a) { if (a[0] < wa[0] || a[0] > wb[0] || a[1] < wa[1] || a[1] > wb[1] || n9 > (PHONE ? 220 : 500)) return; n9++; tglArrow(a, s); }); });
     }
     /* v2.375.0 노면 문자 — 글자 머리가 진행 방향(DRN)을 향하게 눕힌다 */
-    if (s >= TGL_TZ) {
+    if (s >= TGL_TZ && on.ttx) {
       var tw9 = cv.clientWidth, th9 = cv.clientHeight, ta = M(-30, -30), tb = M(tw9 + 30, th9 + 30), nt = 0, fs = Math.max(8, Math.min(56, s * 1.7));
       ctx.save(); ctx.font = '800 ' + fs.toFixed(1) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, fs * 0.22); ctx.strokeStyle = dark ? '#111827' : '#4b5563'; ctx.fillStyle = dark ? '#e5e7eb' : '#ffffff';
       have.forEach(function (C) { C.t.forEach(function (a) { if (a[0] < ta[0] || a[0] > tb[0] || a[1] < ta[1] || a[1] > tb[1] || nt >= (PHONE ? 160 : 400)) return; nt++; var q = S([a[0], a[1]]); ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate((90 - a[2]) * Math.PI / 180); ctx.strokeText(a[3], 0, 0); ctx.fillText(a[3], 0, 0); ctx.restore(); }); });
@@ -2118,12 +2119,12 @@
     tglCred((web9.length ? '🗺 ' + (web9.length > 3 ? '서울 ' + web9.length + '개 구' : web9.join('·')) + ' 도로 면·차선: 서울시 T-GIS(' + TGL.web[web9[0]].got + ' 확인) · ' : '') + (apx ? '🟣 보라 선 = 근사 차선(노드링크 차로 수 · 실측 아님) · ' : '') + (nb9 ? '⛔ 금지 표지(서초구 · 서울시 안전표지 ' + String((TGL.newest || {}).sign || '').slice(0, 4) + '년까지 기록) · ' : '') + '🛣 차선·안전지대·노면 글자: 서울시 교통안전시설물(' + (String(TGL.area || '').split('·').length > 3 ? '서울 ' + TGL.area.split('·').length + '개 구' : TGL.area || '서초') + (yr ? ' · 차선 ' + yr + '년까지' : '') + ')');
   }
   /* v2.431.0 🏫 잘 안 바뀌는 이름(소유자 2026-12-10 「학교 종교시설 큰 빌딩이름 · 공원이름 아파트단지」 · data/placenames-seoul.json · tools/region/placename-bake.py) — 확대한 만큼 큰 것부터, 다른 이름표와 겹치면 건너뛴다 */
-  var PNM = null, PNMP = null, PNMS = { s: ['#1d4ed8', '#93c5fd'], w: ['#7e22ce', '#d8b4fe'], p: ['#15803d', '#86efac'], a: ['#7c2d12', '#fdba74'], b: ['#334155', '#cbd5e1'] };
+  var PNM = null, PNMP = null, PNMS = { s: ['#1d4ed8', '#93c5fd'], w: ['#7e22ce', '#d8b4fe'], p: ['#15803d', '#86efac'], a: ['#7c2d12', '#fdba74'], b: ['#334155', '#cbd5e1'], m: ['#be185d', '#f9a8d4'] };
   function pnmGet() { if (PNMP) return PNMP; PNMP = fetch('data/placenames-seoul.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { if (j.schema !== 'tg-placenames/1') throw new Error('schema ' + j.schema); var G = {}; j.items.forEach(function (x) { var q = P(x[3], x[2]), k = Math.floor(q[0] / 500) + '_' + Math.floor(q[1] / 500); (G[k] || (G[k] = [])).push([x[0], x[1], q, x[4]]); }); PNM = { G: G, n: j.items.length }; draw(); }).catch(function () { PNMP = null; }); return PNMP; }
-  function pnmMin(k, rank) { return rank === 1 ? (k === 'w' ? 0.45 : 0.25) : k === 'a' ? 0.4 : k === 's' ? 0.55 : k === 'p' ? 0.8 : 1; }
+  function pnmMin(k, rank) { return rank === 1 ? (k === 'm' || k === 's' ? 0.12 : k === 'a' ? 0.22 : k === 'w' ? 0.45 : 0.25) : k === 'a' || k === 's' ? 0.4 : k === 'm' ? 0.55 : k === 'p' ? 0.8 : 1; }
   function drawPlaceNames(dark) {
-    var s = view.s; if (!on.pnm || s < 0.25) return; if (!PNM) { pnmGet(); return; }
-    var W = cv.clientWidth, H = cv.clientHeight, a = M(-40, -20), b = M(W + 40, H + 20), L = [], order = { s: 0, p: 1, a: 2, b: 3, w: 4 };
+    var s = view.s; if (!on.pnm || s < 0.12) return; if (!PNM) { if (performance.now() > 2500) pnmGet(); else if (!PNMP) setTimeout(draw, 2600); return; }
+    var W = cv.clientWidth, H = cv.clientHeight, a = M(-40, -20), b = M(W + 40, H + 20), L = [], order = { m: 0, s: 1, a: 2, p: 3, b: 4, w: 5 };
     for (var i = Math.floor(a[0] / 500); i <= Math.floor(b[0] / 500); i++) for (var j = Math.floor(a[1] / 500); j <= Math.floor(b[1] / 500); j++) (PNM.G[i + '_' + j] || []).forEach(function (x) { if (s >= pnmMin(x[0], x[3]) && x[2][0] >= a[0] && x[2][0] <= b[0] && x[2][1] >= a[1] && x[2][1] <= b[1] && !(x[0] === 'b' && on.gmk && /법원|검찰청|공소청|경찰|구청|시청|주민센터/.test(x[1]))) L.push(x); });
     L.sort(function (p9, q9) { return p9[3] - q9[3] || order[p9[0]] - order[q9[0]]; });
     ctx.save(); ctx.setLineDash([]); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.font = '700 ' + (s >= 1.2 ? 12.5 : 11) + 'px system-ui, sans-serif'; ctx.lineWidth = 3.2; ctx.strokeStyle = dark ? 'rgba(15,22,36,.92)' : 'rgba(255,255,255,.95)';
@@ -4108,11 +4109,13 @@
   function sigDupBtn(no) { var m = sigDupMap(), L = m && m.back[String(no)]; return L ? '<div class="lg-btns" style="margin:6px 0">' + L.map(function (s) { return '<button type="button" data-sgdup="' + esc(String(s.no)) + '">📋 경찰청 계획 보기 (' + esc(s.name) + ' · ' + esc(String(s.no)) + ')</button>'; }).join('') + '</div>' : ''; }
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-sgdup]'); if (!b || !D.sig) return; e.preventDefault(); var s = D.sig.spots.filter(function (q) { return String(q.no) === b.getAttribute('data-sgdup'); })[0]; if (!s) return; var sp = S(P(s.lon, s.lat)); sel = { x: sp[0], y: sp[1], r: 8, it: { kind: 'sig', s: s } }; show(sel.it); draw(); });
   var SGMV = '', SGML = [];
+  /* v2.433.0 첫 화면을 먼저 그리고 신호 계획(4MB)은 1.5초 뒤에 받는다 — 카드를 누르면 tgisOf 가 바로 받는다 */
+  var TGLATER = 0; function tgisLater() { if (TGLATER) return; TGLATER = 1; setTimeout(tgisGet, Math.max(0, 1500 - performance.now())); }
   /* 확인된 곳(vf) = 현장에서 대조한 곳(sig-field-check) · 시간을 두고 다시 받아 맞아떨어진 곳(기록의 v) · 경찰청 계획과 받은 값이 맞은 곳(sig-offset-check 의 맞은 수·ph) */
   function sgmVf(no) { no = String(no); if (SFCK && (SFCK.checks || []).some(function (q) { return String(q.no) === no && (q.eye || Math.abs(q.d) <= (q.pm || 1)); })) return 2; var L = D.sigd && D.sigd.its && D.sigd.its[no]; if (L && L.some(function (o) { return o.v; })) return 1; var q9 = OFCK && OFCK.spots && OFCK.spots[no]; if (q9 && (q9[2] > 0 || q9[4] > 0)) return 1; var au = SAUD && SAUD.spots && SAUD.spots[no]; return au && au.ok && au.ok.length && !(au.bad || []).length ? 1 : 0; }
   function sgmList() { var ver = (sigDupMap() ? 'd' : '') + (TGS ? 't' : '') + (SFCK ? 'f' + (SFCK.checks || []).length : '') + (OFCK ? 'o' : '') + (SAUD ? 'a' : '') + (D.sigd && D.sigd.its ? Object.keys(D.sigd.its).filter(function (k9) { return D.sigd.its[k9].some(function (o) { return o.v; }); }).length : 0) + '|' + (KSC ? (KSC.items || []).length : 0) + '|' + (D.sigd && D.sigd.its ? Object.keys(D.sigd.its).length + ':' + (D.sigd.made || '') : 0) + '|' + (D.sig && D.sig.spots ? D.sig.spots.length : 0); if (ver === SGMV) return SGML; SGMV = ver; var seen = {}, L = [];
     if (KSC) (KSC.items || []).forEach(function (x) { seen[String(x.no)] = 1; L.push({ p: x.p, lv: 2, it: { kind: 'ksc', x: x } }); });
-    if (TGS === undefined) tgisGet(); else if (TGS) tgisOnly().forEach(function (x) { var k9 = String(x.no), an = !tgisTdFar(k9, x.p) && D.sigd && D.sigd.its && D.sigd.its[k9] && D.sigd.its[k9].some(function (o) { return o.a; }); seen[k9] = 1; L.push({ p: x.p, lv: an ? 2 : 1, it: { kind: 'tgp', x: x } }); });   /* v2.346.9 소유자 「T-GIS 기준」 — 자리·이름은 T-GIS, 실시간은 카드 안 참고 */
+    if (TGS === undefined) tgisLater(); else if (TGS) tgisOnly().forEach(function (x) { var k9 = String(x.no), an = !tgisTdFar(k9, x.p) && D.sigd && D.sigd.its && D.sigd.its[k9] && D.sigd.its[k9].some(function (o) { return o.a; }); seen[k9] = 1; L.push({ p: x.p, lv: an ? 2 : 1, it: { kind: 'tgp', x: x } }); });   /* v2.346.9 소유자 「T-GIS 기준」 — 자리·이름은 T-GIS, 실시간은 카드 안 참고 */
     var SP = L.filter(function (t) { return t.it.kind === 'tgp'; }); if (TGS && TGS.missL) TGS.missL.forEach(function (x) { if (x.kk) SP.push({ p: x.p, lv: 1, it: { kind: 'tgm', x: x }, m: x }); }); SP.forEach(function (t) { t.it.x.al = []; if (t.m) t.m.lv = 1; });
     var nk9 = function (v) { return String(v || '').replace(/\s/g, '').replace(/^연(\d*)\)(.*)$/, '$2(연등)$1').replace(/\(보\)/g, ''); }, absorb = function (no, p, nm, live) { var best = null, bd = 90; for (var i = 0; i < SP.length; i++) { var d = dTrue(SP[i].p, p); if (d <= bd && nk9(SP[i].it.x.nm) === nk9(nm)) { bd = d; best = SP[i]; } } if (!best && /^[2-9]\d{4}$/.test(no)) { var C9 = SP.filter(function (t) { var x = t.it.x; return x.par && String(x.par.no) === String(Number(no) % 10000) && nk9(x.nm) === nk9(nm) && dTrue(t.p, p) <= 150; }); if (C9.length === 1) best = C9[0]; } if (!best) return false; best.it.x.al.push(no); if (live) { best.lv = 2; if (best.m) best.m.lv = 2; best.alv = no; } return true; };
     if (D.sigd && D.sigd.pts) Object.keys(D.sigd.pts).forEach(function (k) { if (seen[k] || !D.sigd.its || !D.sigd.its[k]) return; seen[k] = 1; var q = D.sigd.pts[k], an = D.sigd.its[k].some(function (o) { return o.a; }); if (absorb(k, P(q[1], q[0]), q[2], an)) return; L.push({ p: P(q[1], q[0]), lv: an ? 2 : 1, it: { kind: 'sgd', no: k, q: q } }); });
@@ -4129,7 +4132,7 @@
       hit.push({ x: s9[0], y: s9[1], r: r + 3, it: { kind: 'tgp', x: x } });
       if (view.s > 0.18) label([x.p[0], x.p[1] + (r + 9) / view.s], (x.mv.ap ? '앞막힘 검지' : '') + (x.mv.ap && x.mv.act ? ' · ' : '') + (x.mv.act ? '감응' : ''), 10, dark ? '#fed7aa' : '#7c2d12', dark ? 'rgba(15,22,36,.8)' : 'rgba(255,255,255,.9)'); }); }
   /* v2.376.0 🗄 신호 제어기 함 — 서울시 교통신호제어기 공개 자료(OA-15538 · 2021-08). 크게 확대했을 때만. 표시는 X 자 직사각형(종류마다 색 · 표준·연동·신신호는 양옆을 칠함)을 직접 그린다 */
-  var CTL, CTLP, CTL_Z = 0.5, CTL_C = { '001': '#1d4ed8', '002': '#c2332f', '004': '#16a34a', '005': '#0891b2', '009': '#4b5563' }, CTL_C0 = '#9ca3af';
+  var CTL, CTLP, CTL_Z = 0.28, CTL_C = { '001': '#1d4ed8', '002': '#c2332f', '004': '#16a34a', '005': '#0891b2', '009': '#4b5563' }, CTL_C0 = '#9ca3af';
   function ctlGet() { if (CTLP) return CTLP; CTLP = fetch('data/tgis-ctl.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { if (j.schema !== 'tg-tgis-ctl/1') throw new Error('schema ' + j.schema); CTL = j; draw(); summary(); }).catch(function () { CTL = null; CTLP = null; }); CTL = null; return CTLP; }
   function ctlIcon(x, y, w, kind, dark) { var h = w * 0.62, l = x - w / 2, t = y - h / 2, c = CTL_C[kind] || CTL_C0;
     ctx.fillStyle = dark ? '#e5e7eb' : '#ffffff'; ctx.fillRect(l, t, w, h); ctx.strokeStyle = c; ctx.lineWidth = Math.max(1.2, w * 0.1); ctx.lineJoin = 'miter';
@@ -4138,7 +4141,11 @@
   function drawCtl(dark) { if (!on.ctlb || view.s < CTL_Z) return; if (CTL === undefined) { ctlGet(); return; } if (!CTL) return; var W = cv.clientWidth, H = cv.clientHeight, w = (view.s < 1 ? 11 : Math.max(16, Math.min(34, 8 + view.s * 8))) * (PHONE ? 1 : 1.1);
     ctx.save(); CTL.items.forEach(function (a) { var q = S([a[0], a[1]]); if (q[0] < -30 || q[1] < -30 || q[0] > W + 30 || q[1] > H + 30) return; if (w >= 16) { ctx.fillStyle = dark ? '#0f1624' : '#111827'; ctx.fillRect(q[0] - w / 2 - 2.5, q[1] - w * 0.31 - 2.5, w + 5, w * 0.62 + 5); } ctlIcon(q[0], q[1], w, a[2], dark); if (view.s >= 2) label([a[0], a[1] + (w * 0.31 + 10) / view.s], '신호제어기 함', 10, dark ? '#e5e7eb' : '#111827', dark ? 'rgba(15,22,36,.85)' : 'rgba(255,255,255,.92)', true); hit.push({ x: q[0], y: q[1], r: Math.max(12, w / 2 + 3), it: { kind: 'ctlb', x: a } }); }); ctx.restore(); }
   function ctlCard(a) { var kd = (CTL.kinds || {})[a[2]] || '미확인', fm = (CTL.forms || {})[a[3]] || '미확인';
-    return '<h3>🗄 신호 제어기 함' + (a[5] ? ' <small style="font-weight:400;color:var(--ink2)">' + esc(a[5]) + '</small>' : '') + '</h3>' + row('제어기 종류', esc(kd)) + row('현시 형식', esc(fm)) + (a[4] ? row('교차로 번호', esc(String(a[4]))) : '') + (a[6] ? row('자치구', esc(a[6] + '구')) : '') + '<p class="sdnt">서울시 교통신호제어기 공개 자료(서울 열린데이터광장 OA-15538) · <b>2021년 8월 기준</b>이라 그 뒤 옮기거나 바꾼 것은 다를 수 있습니다. 현시 형식은 그때 등록값이며 지금 신호 계획과 다를 수 있습니다.</p>'; }
+    return '<h3>🗄 신호 제어기 함' + (a[5] ? ' <small style="font-weight:400;color:var(--ink2)">' + esc(a[5]) + '</small>' : '') + '</h3>' + row('제어기 종류', esc(kd)) + row('현시 형식', esc(fm)) + (a[4] ? row('교차로 번호', esc(String(a[4]))) : '') + (a[6] ? row('자치구', esc(a[6] + '구')) : '') + '<p class="sdnt">서울시 교통신호제어기 공개 자료(서울 열린데이터광장 OA-15538) · <b>2021년 8월 기준</b>이라 그 뒤 옮기거나 바꾼 것은 다를 수 있습니다. 현시 형식은 그때 등록값이며 지금 신호 계획과 다를 수 있습니다.</p>' + '<p style="margin:10px 0 4px"><button type="button" data-ctlsig="' + a[0] + '|' + a[1] + '" style="width:100%;padding:11px;border-radius:10px;border:2px solid #6d28d9;background:transparent;color:inherit;font-weight:800;font-size:15px">🚦 이 교차로 신호값(현시값) 보기</button></p>'; }
+  /* v2.433.0 제어기 함 → 신호값(소유자 2026-12-10 「제어기 함을 누르면 현시값」 「신호값은 누르고 눌러야 열리게」) — 같은 이름의 신호(300m 안), 없으면 120m 안 가장 가까운 신호 카드를 연다 */
+  function ctlSigOf(a) { var L = sgmList(), best = null, bd = 120, nm = String(a[5] || '').replace(/\s/g, ''), named = null, nd = 300; L.forEach(function (t) { var d = dTrue(t.p, [a[0], a[1]]); if (d < bd) { bd = d; best = t; } var x = t.it.x || {}; if (nm && d < nd && String(x.nm || '').replace(/\s/g, '') === nm) { nd = d; named = t; } }); return named || best; }
+  function ctlSigOpen(a, tries) { if (TGS === undefined || !CTL) { tgisGet(); if (tries < 40) setTimeout(function () { ctlSigOpen(a, tries + 1); }, 250); return; } var t = ctlSigOf(a); if (!t) { toast('이 함 둘레 120m 안에는 지도에 실린 신호값이 없습니다'); return; } sel = { it: t.it }; show(t.it); var c = $('m2dCard'); if (c) c.scrollTop = 0; }
+  document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('[data-ctlsig]') : null; if (!b || !CTL) return; var q = b.getAttribute('data-ctlsig').split('|'), a = CTL.items.filter(function (x) { return String(x[0]) === q[0] && String(x[1]) === q[1]; })[0]; if (!a) return; toast('신호값을 여는 중…'); ctlSigOpen(a, 0); }, true);
   function drawSgm(dark) { FLS = []; if (!on.sgm || view.s < 0.015) { flSync(); } if (!on.sgm) return; if (KSC === undefined) kscGet(); var z = view.s; if (z < 0.015) return; var L = sgmList(), W0 = cv.clientWidth, H0 = cv.clientHeight, ox = view.cx, oy = view.cy, hx = W0 / 2, hy = H0 / 2, k = z >= 0.5 ? 1.15 : z >= 0.15 ? 1 : 0.85;
     ctx.save(); ctx.setLineDash([]);
     for (var i = 0; i < L.length; i++) { var t = L[i], sx = (t.p[0] - ox) * z + hx, sy = (t.p[1] - oy) * z + hy; if (sx < -14 || sx > W0 + 14 || sy < -24 || sy > H0 + 24) continue;
@@ -5874,6 +5881,7 @@
     ['move', '🚶 이동·동선', ['volp', 'live250', 'lpop', 'walk', 'bus', 'ggbrt', 'bstop', 'msub', 'busd', 'subr', 'sub', 'exit', 'bike', 'lbus', 'spot', 'crowd', 'vol', 'evt', 'gfest'], ['bus', 'subr', 'sub', 'live250']],
     ['spend', '💳 소비·상권', ['sales', 'trd', 'szone', 'rent', 'crowd', 'rtc', 'conv', 'bank', 'bar', 'play', 'inn'], ['sales', 'trd', 'szone']],
     ['estate', '🏠 주거·부동산', ['home', 'rtc', 'rone', 'b100g', 'wagep', 'rent', 'jgg', 'bld'], ['home', 'rtc']],
+    ['roadmk', '🚸 도로 표시 골라 보기(확대하면)', ['tgl', 'tcw', 'tsz', 'tar', 'ttx', 'tpk', 'tbus', 'tgdl', 'tisl', 'thmp', 'ban1', 'ban2', 'ban3', 'ctlb'], ['tgl']],
     ['traffic', '🚦 도로·교통', ['reach', 'trn', 'sbc', 'sbh', 'nrl', 'sbf', 'bsf', 'stz', 'rnet', 'volp', 'exv', 'tlt', 'road', 'jcnm', 'tgl', 'ban1', 'ban2', 'ban3', 'lspd', 'spd', 'lev', 'lcc', 'vol', 'sgm', 'facs', 'sig', 'sens', 'ctlb', 'sigu', 'sigx', 'tgis', 'pbtn', 'cam', 'pkcctv', 'pk', 'gpark', 'ev', 'gev', 'fuel', 'tow'], ['rnet', 'volp', 'jcnm', 'lspd', 'cam']],
     ['acc', '🚗 교통사고', ['acc', 'pri', 'acc250', 'acc10', 'accr', 'fatal', 'fatal10', 'jct', 'hot', 'hot10', 'drunk', 'risk', 'sz', 'szh', 'spot', 'spota'], ['acc10', 'fatal10', 'jct', 'hot10']],
     ['safe', '🛡 치안·안전', ['jurk', 'pbox', 'jur', 'pol', 'fire', 'er', 'ger', 'aed', 'runw', 'srbell', 'srcctv', 'srlamp', 'sr112', 'srsvc', 'glamp', 'fw', 'hyd', 'box', 'bar', 'play', 'inn', 'dem'], ['jurk', 'pbox', 'pol', 'fire', 'er']],
@@ -8881,7 +8889,16 @@
     stz: '기차역·전철역·버스 정류장 둘레의 영향권을 길을 따라 걷는 시간 색으로 — 역에서 5분 안 초록 · 10분 노랑 · 15분 주황 · 20분 붉게 옅어짐 · 역은 멀지만 정류장에서 5분 안인 길은 하늘색. 가까이(약 30m/px 보다 가까이) 보면 길 따라, 넓게 보면 역 둘레 원. ⚠ 직선거리 × 1.3 ÷ 분당 67m 로 어림한 값(실제 길 따라 잰 값이 아니다) · 도로 = ITS 표준노드링크(골목길은 없다).',
     bsf: '버스 정류장마다 평일 한 시간에 버스가 몇 대 서는지 — 잦을수록 초록, 드물수록 붉게 · 회색 작은 점 = 배차 간격을 모르는 정류장(안 온다는 뜻이 아니다). 국토교통부 TAGO 버스노선정보의 「운영사가 신고한 배차 간격」으로 센 값(시간표·실제 도착이 아니다) · 서울 시내버스는 이 자료에 없다(서울 안 값은 경기·인천 버스만) · 받은 도시만 들어 있다.',
     sgm: '신호값이 들어 있는 교차로에 신호등 표시 — 초록·흰 테 = 방향별 지금 색까지 나오는 곳 · 보라 테 = 교통과 현시도 계획(몇 현시·몇 초)이 있는 곳 · 누르면 그 교차로 신호 카드. 넓게 보면 작은 점으로 줄고, 더 넓으면 감춘다.',
-    pnm: '서울의 학교(파랑)·종교시설(보라)·공원(초록)·아파트 단지(갈색)·큰 건물(회색) 이름. 확대할수록 많이 나옵니다. 학교·종교시설·공원·건물은 OpenStreetMap, 아파트는 최근 실거래가 있던 단지입니다.',
+    pnm: '서울의 아파트 단지(갈색)·학교(파랑)·백화점·터미널·병원·시장(진분홍)·공원(초록)·종교시설(보라)·큰 건물(회색) 이름. 대학교·백화점·터미널은 넓게 볼 때부터, 확대할수록 많이 나옵니다. 아파트는 최근 실거래가 있던 단지, 나머지는 OpenStreetMap입니다.',
+    tcw: '횡단보도 줄무늬만 켜고 끕니다(🚸 차선·도로 면이 켜져 있고 크게 확대했을 때).',
+    tsz: '노란·흰 빗금 안전지대만 켜고 끕니다(🚸 차선·도로 면이 켜져 있고 크게 확대했을 때).',
+    tar: '차로에 그려진 직진·좌회전·유턴 화살표만 켜고 끕니다(🚸 차선·도로 면이 켜져 있고 크게 확대했을 때).',
+    ttx: '노면에 쓴 속도 숫자와 낱말만 켜고 끕니다(🚸 차선·도로 면이 켜져 있고 크게 확대했을 때).',
+    tpk: '길가 노란 실선·점선만 켜고 끕니다(🚸 차선·도로 면이 켜져 있고 크게 확대했을 때).',
+    tbus: '파란 버스전용차로선만 켜고 끕니다(🚸 차선·도로 면이 켜져 있고 크게 확대했을 때).',
+    tgdl: '교차로 안 분홍 점선(주행 유도선)만 켜고 끕니다(🚸 차선·도로 면이 켜져 있고 크게 확대했을 때).',
+    tisl: '교통섬 초록 면만 켜고 끕니다(🚸 차선·도로 면이 켜져 있고 크게 확대했을 때).',
+    thmp: '과속방지턱만 켜고 끕니다(🚸 차선·도로 면이 켜져 있고 크게 확대했을 때).',
     ban1: '직진금지·좌회전금지·우회전금지·유턴금지 표지(서초구 · 서울시 안전표지 자료). 차선이 보일 만큼 확대하면 나옵니다.',
     ban2: '주차금지·정차주차금지 표지(서초구). 수가 많아 더 크게 확대해야 나옵니다.',
     ban3: '통행금지·진입금지·앞지르기금지 같은 그 밖의 금지 표지(서초구).',

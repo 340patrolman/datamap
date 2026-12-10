@@ -62,6 +62,31 @@ def decode(a, o):
     return P
 
 
+def field_cell(cell, i, j):
+    # 소유자 현장 고침 가운데 선·안전지대(화살표는 위에서 · 표지는 공개 파일 굽기에서)
+    o, K = cell['o'], cell['k']
+
+    def at(lat, lon): return ((lon - LON0) * KX, -(lat - LAT0) * KY)
+
+    for q in FIELD:
+        if q['what'] in ('drop_zone', 'drop_line'):
+            k = 'z' if q['what'] == 'drop_zone' else q['k']
+            if k not in K: continue
+            keep = []
+            for a in K[k]:
+                P = decode(a, o)
+                if k == 'z': P = P[:-1] if len(P) > 3 else P; x, z = sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P)
+                else: x, z = (P[0][0] + P[-1][0]) / 2, (P[0][1] + P[-1][1]) / 2
+                if not field_hit(q, x, z): keep.append(a)
+            if keep: K[k] = keep
+            else: del K[k]
+        elif q['what'] == 'add_line':
+            A, Z = at(q['lat'], q['lon']), at(*q['to_ll'])
+            if cell_of((A[0] + Z[0]) / 2, (A[1] + Z[1]) / 2) != (i, j): continue
+            e = enc([A, Z], o[0], o[1])
+            if e not in K.get(q['k'], []): K[q['k']] = K.get(q['k'], []) + [e]
+
+
 def load(paths_):
     D = collections.defaultdict(dict); got = ''
     for p in paths_:
@@ -179,6 +204,7 @@ def main(D, got, gu):
             if keep: K[k] = keep
             else: del K[k]
         for k, v in fresh.items(): K[k] = K.get(k, []) + v
+        field_cell(cell, i, j)
         # 칸 전체가 그 구 안이면 「도로 면이 있으니 선에 두께를 주어 면을 흉내 내지 말라」
         if all(corners) and K.get('R'): cell['full'] = 1
         s = json.dumps(cell, separators=(',', ':'))
@@ -188,6 +214,7 @@ def main(D, got, gu):
     web = meta.get('web', {})
     web[gu] = {'got': got, 'counts': dict(n)}
     meta['web'] = web
+    meta['field'] = [{'what': f['what'], 'lat': f['lat'], 'lon': f['lon'], 'why': f['why']} for f in FIELD]
     meta['made'] = datetime.date.today().isoformat()
     meta['fields']['칸 파일 k 면'] = 'R 도로 면 · I 교통섬 · H 과속방지턱 = [[바깥 고리],[구멍]…] · full 1 = 칸 전체가 T-GIS 면을 가진 구 안'
     base = meta['source'].split(' ＋ ')[0]

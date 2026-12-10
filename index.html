@@ -1308,6 +1308,16 @@
   [data-tool="x"], #m2dLive .x { background: #dc2626 !important; border: 0 !important; color: #fff !important; font-weight: 800 !important; border-radius: 10px; min-height: 34px; padding: 0 12px; box-shadow: 0 2px 6px rgba(220,38,38,.35); cursor: pointer; }
   [data-tool="x"]::before, #m2dLive .x::before { content: "✕ "; font-weight: 900; }
   #m2dFoot { background: var(--bg) !important; opacity: .94; border-top: 1px solid var(--line); }
+  /* v2.437.0 지도 위 빠른 켜고 끄기 · 아래 출처 한 줄 */
+  #m2dQuick { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--topr, 110px) + 8px); z-index: 5; display: flex; gap: 2px; padding: 3px; max-width: calc(100vw - 12px); overflow-x: auto; scrollbar-width: none; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 4px 14px rgba(15,23,42,.14); }
+  #m2dQuick::-webkit-scrollbar { display: none; }
+  #m2dQuick button { display: flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--ink2); font: 700 12.5px/1 system-ui, sans-serif; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s; }
+  #m2dQuick button i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--qc); box-sizing: border-box; }
+  #m2dQuick button[aria-pressed="true"] { background: color-mix(in srgb, var(--qc) 12%, transparent); color: var(--ink); }
+  #m2dQuick button[aria-pressed="true"] i { background: var(--qc); }
+  html.gated #m2dQuick { display: none; }
+  #m2dSimAChip, #m2dSimChip { top: calc(var(--topr, 110px) + 54px) !important; }
+  #m2dFoot > details, #m2dFoot > details > summary { display: inline !important; margin: 0 !important; }
 </style>
 </head>
 <body>
@@ -1418,7 +1428,7 @@
 </div>
 <div id="m2dLoad">지도 자료를 읽는 중…</div>
 <script src="js/travel-time.js?v=5"></script>
-<script src="js/map2d.js?v=2.436.0"></script>
+<script src="js/map2d.js?v=2.437.0"></script>
 <script src="js/sim-ui.js?v=32" defer></script>
 <script src="js/sim-area.js?v=19" defer></script>
 <script src="js/sim-pick.js?v=1" defer></script>
@@ -1427,7 +1437,7 @@
 <script src="js/decide.js?v=9"></script>
 <script src="js/link.js?v=25"></script>
 <script src="js/icons.js?v=1"></script>
-<script src="js/show.js?v=8" defer></script>
+<script src="js/show.js?v=9" defer></script>
 <script src="js/live.js?v=5" defer></script>
 <script src="js/deals.js?v=5" defer></script>
 <script src="js/estate.js?v=4" defer></script>

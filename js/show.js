@@ -662,7 +662,7 @@
      현장 주소(T-Book·가르고가 여는 #lat= · #ly= · #here= 등)로 열면 안 띄운다 · 저장 tg_map2d_tip_v1 = {f 처음 때, l 마지막 날, off 1} */
   var TIPN = 0;
   function tip() { if (!document.getElementById('m2dToolB') || /[#&](lat|lon|ly|here|gps|show|go|lnk|dec|sim)=/.test(location.hash)) return;
-    if (isOn() || document.querySelector('#m2dOnb.on,#m2dSet.on,#m2dGate.on')) { if (++TIPN < 60) setTimeout(function () { try { tip(); } catch (er) {} }, 3000); return; }   /* 처음 차리기·설정·그림판이 떠 있으면 닫힐 때까지 기다린다(겹치지 않게) */
+    if (isOn() || document.documentElement.classList.contains('gated') || document.querySelector('#m2dOnb.on,#m2dSet.on,#m2dGate.on')) { if (++TIPN < 60) setTimeout(function () { try { tip(); } catch (er) {} }, 3000); return; }   /* 처음 차리기·설정·그림판이 떠 있으면 닫힐 때까지 기다린다(겹치지 않게) */
     var S = {}, td = new Date(), dk = td.getFullYear() + '-' + (td.getMonth() + 1) + '-' + td.getDate(); try { S = JSON.parse(localStorage.getItem('tg_map2d_tip_v1') || '{}') || {}; } catch (er) { S = {}; }
     if (S.off || S.l === dk) return; if (!S.f) S.f = Date.now(); if (Date.now() - S.f > 30 * 864e5) return; S.l = dk; try { localStorage.setItem('tg_map2d_tip_v1', JSON.stringify(S)); } catch (er) {}
     css(); var day = Math.floor(Date.now() / 864e5), pool = SC.filter(function (z) { return z.st.length && z.go; }), s = pool[day % pool.length], i = SC.indexOf(s);

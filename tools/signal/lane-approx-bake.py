@@ -37,7 +37,7 @@ def segs(n):
     p = os.path.join(LANE, n + '.json'); S = []
     if os.path.exists(p):
         c = json.load(open(p, encoding='utf-8')); o = c['o']
-        for t in 'lemnb':
+        for t in 'lemnbu':
             for a in c['k'].get(t, []):
                 x = z = 0; P = []
                 for i in range(0, len(a), 2): x += a[i]; z += a[i + 1]; P.append((o[0] + x / 10, o[1] + z / 10))

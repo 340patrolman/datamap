@@ -2010,8 +2010,9 @@
   }
   function tglBuild(j) {
     var o = j.o, k = j.k || {}, out = { P: {}, a: [] }, line = function (arr, close) { var P9 = new Path2D(), x = 0, z = 0; for (var i = 0; i < arr.length; i += 2) { x += arr[i]; z += arr[i + 1]; var wx = o[0] + x / 10, wz = o[1] + z / 10; if (i) P9.lineTo(wx, wz); else P9.moveTo(wx, wz); } if (close) P9.closePath(); return P9; };
-    ['m', 'v', 'l', 'e', 's', 'b', 'n', 'p', 'q', 'g', 'x', 'c', 'z', 'w', 'A', 'E'].forEach(function (t) { if (!k[t]) return; var A = new Path2D(); k[t].forEach(function (a) { A.addPath(line(a, t === 'c' || t === 'z' || t === 'w')); }); out.P[t] = A; });
+    ['m', 'v', 'l', 'u', 'e', 's', 'b', 'n', 'p', 'q', 'g', 'x', 'c', 'z', 'w', 'A', 'E'].forEach(function (t) { if (!k[t]) return; var A = new Path2D(); k[t].forEach(function (a) { A.addPath(line(a, t === 'c' || t === 'z' || t === 'w')); }); out.P[t] = A; });
     out.cw = (k.c || []).map(function (a) { return tglBar(tglPts(a, o)); }).filter(Boolean);
+    out.full = !!j.full; ['R', 'I', 'H'].forEach(function (t) { out[t] = (k[t] || []).map(function (rs) { var A = new Path2D(); rs.forEach(function (r) { A.addPath(line(r, true)); }); return A; }); });
     out.zl = []; ['z', 'w'].forEach(function (t) { (k[t] || []).forEach(function (a) { var P = tglPts(a, o), B = [1e12, 1e12, -1e12, -1e12], A = new Path2D(); P.forEach(function (q, i) { if (i) A.lineTo(q[0], q[1]); else A.moveTo(q[0], q[1]); B[0] = Math.min(B[0], q[0]); B[1] = Math.min(B[1], q[1]); B[2] = Math.max(B[2], q[0]); B[3] = Math.max(B[3], q[1]); }); A.closePath(); out.zl.push([t, A, B]); }); });
     (k.a || []).forEach(function (a) { out.a.push([o[0] + a[0] / 10, o[1] + a[1] / 10, a[2], a[3]]); });
     out.t = (k.t || []).map(function (a) { return [o[0] + a[0] / 10, o[1] + a[1] / 10, a[2], a[3]]; });
@@ -2068,15 +2069,17 @@
     if (!have.length) return;
     worldT(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.setLineDash([]);
     var each = function (t, f) { have.forEach(function (C) { if (C.P[t]) f(C.P[t]); }); };
-    /* 도로 면 = 차선들을 차로 폭만큼 두껍게(면 자료는 공개분에 없다) */
+    /* 도로 면 = T-GIS 면(R)이 있는 칸은 그 면 그대로 · 없는 칸은 차선들을 차로 폭만큼 두껍게(공개분에는 면 자료가 없다) */
     ctx.strokeStyle = dark ? '#333c4d' : '#a7afbb'; ctx.lineWidth = 4.2;
-    ['e', 'l', 'm', 'b', 'n', 'v', 'A', 'E'].forEach(function (t) { each(t, function (P9) { ctx.stroke(P9); }); });
+    have.forEach(function (C) { if (C.full) return; ['e', 'l', 'u', 'm', 'b', 'n', 'v', 'A', 'E'].forEach(function (t) { if (C.P[t]) ctx.stroke(C.P[t]); }); });
+    var area = function (t, col) { ctx.fillStyle = col; have.forEach(function (C) { (C[t] || []).forEach(function (P9) { ctx.fill(P9, 'evenodd'); }); }); };
+    area('R', dark ? '#333c4d' : '#a7afbb'); area('I', dark ? '#2f5d41' : '#a8d5a2'); area('H', dark ? '#8a6d1d' : '#e9c46a');
     var w = function (m, px) { return Math.max(m, px / s); };
     var apx = have.some(function (C) { return C.P.A || C.P.E; });
     if (apx) { ctx.strokeStyle = dark ? '#c4b5fd' : '#7c3aed'; ctx.lineWidth = w(0.16, 0.9); each('E', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([3, 4]); each('A', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([]); }
     ctx.strokeStyle = dark ? '#cbd5e1' : '#ffffff';
     ctx.lineWidth = w(0.16, 0.9); each('e', function (P9) { ctx.stroke(P9); }); each('n', function (P9) { ctx.stroke(P9); });
-    ctx.setLineDash([3, 4]); each('l', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([]);
+    ctx.setLineDash([3, 4]); each('l', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([2, 2.5]); each('u', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([]);
     ctx.strokeStyle = dark ? '#fbbf24' : '#f59e0b'; ctx.lineWidth = w(0.22, 1.1); each('m', function (P9) { ctx.stroke(P9); });
     ctx.setLineDash([2, 2]); each('v', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([]);
     ctx.strokeStyle = dark ? '#60a5fa' : '#1d4ed8'; ctx.lineWidth = w(0.22, 1.1); each('b', function (P9) { ctx.stroke(P9); });
@@ -2108,7 +2111,8 @@
       ctx.restore();
     }
     var yr = String((TGL.newest || {}).lane || '').slice(0, 4);
-    tglCred((apx ? '🟣 보라 선 = 근사 차선(노드링크 차로 수 · 실측 아님) · ' : '') + (nb9 ? '⛔ 금지 표지(서초구 · 서울시 안전표지 ' + String((TGL.newest || {}).sign || '').slice(0, 4) + '년까지 기록) · ' : '') + '🛣 차선·안전지대·노면 글자: 서울시 교통안전시설물(' + (String(TGL.area || '').split('·').length > 3 ? '서울 ' + TGL.area.split('·').length + '개 구' : TGL.area || '서초') + (yr ? ' · 차선 ' + yr + '년까지' : '') + ')');
+    var web9 = Object.keys(TGL.web || {});
+    tglCred((web9.length ? '🗺 ' + (web9.length > 3 ? '서울 ' + web9.length + '개 구' : web9.join('·')) + ' 도로 면·차선: 서울시 T-GIS(' + TGL.web[web9[0]].got + ' 확인) · ' : '') + (apx ? '🟣 보라 선 = 근사 차선(노드링크 차로 수 · 실측 아님) · ' : '') + (nb9 ? '⛔ 금지 표지(서초구 · 서울시 안전표지 ' + String((TGL.newest || {}).sign || '').slice(0, 4) + '년까지 기록) · ' : '') + '🛣 차선·안전지대·노면 글자: 서울시 교통안전시설물(' + (String(TGL.area || '').split('·').length > 3 ? '서울 ' + TGL.area.split('·').length + '개 구' : TGL.area || '서초') + (yr ? ' · 차선 ' + yr + '년까지' : '') + ')');
   }
   function drawBaseLabels(dark) {
     if (!OSM) return; var boxes = LOCC, seen = {}, W = cv.clientWidth,   /* v2.276.0 바탕 강·지명도 같은 자리 장부 — 자료·시군구 이름표를 피한다 */

@@ -20,7 +20,7 @@
   var D = {}, hit = [], sel = null;
   // 층 = [키, 이름, 기본 켜짐, 갈래, 위 줄 단추]. 위 줄에는 자주 쓰는 것만, 나머지는 「☰ 모든 층」 판에서(v0.10.57 · 소유자 「파출소·지구대에서 써도 좋을 만큼 — 찾을 수 있는 것 싹 다」)
   var LAYERS = [
-    ['dong', '🏘 행정동', true, '바탕', 1], ['road', '🛣 도로', true, '바탕', 1], ['tgl', '🚸 차선·도로 면(크게 확대 · 서울시 T-GIS)', true, '바탕', 1], ['base', '🗺 바탕(물·녹지·철도)', true, '바탕', 0], ['vw', '🛰 위성·일반 지도(브이월드 · 인터넷)', false, '바탕', 1], ['jcnm', '🏷 교차로·도로 이름(서울·경기 전부)', true, '바탕', 1], ['bld', '🏢 건물', true, '바탕', 0], ['sub', '🚇 지하철역(서초)', true, '바탕', 0], ['exit', '🚪 지하철 출구 번호(전국)', false, '바탕', 0],
+    ['dong', '🏘 행정동', true, '바탕', 1], ['road', '🛣 도로', true, '바탕', 1], ['tgl', '🚸 차선·도로 면(크게 확대 · 서울시 T-GIS)', true, '바탕', 1], ['pnm', '🏫 학교·종교시설·공원·아파트·큰 건물 이름(서울)', true, '바탕', 1], ['ban1', '⛔ 금지 표지 — 직진·좌우회전·유턴(서초 · 크게 확대)', true, '바탕', 1], ['ban2', '🅿 금지 표지 — 주차·정차(서초 · 크게 확대)', true, '바탕', 1], ['ban3', '🚫 금지 표지 — 통행·진입·앞지르기 등(서초 · 크게 확대)', true, '바탕', 1], ['base', '🗺 바탕(물·녹지·철도)', true, '바탕', 0], ['vw', '🛰 위성·일반 지도(브이월드 · 인터넷)', false, '바탕', 1], ['jcnm', '🏷 교차로·도로 이름(서울·경기 전부)', true, '바탕', 1], ['bld', '🏢 건물', true, '바탕', 0], ['sub', '🚇 지하철역(서초)', true, '바탕', 0], ['exit', '🚪 지하철 출구 번호(전국)', false, '바탕', 0],
     ['lev', '🚧 지금 돌발·공사·사고(ITS)', false, '실시간', 1], ['lspd', '🚦 지금 도로 소통(ITS)', false, '실시간', 1], ['lcc', '📹 교통 CCTV 영상(국도·고속)', false, '실시간', 1], ['utc', '🎥 교차로 CCTV 위치(UTIC · 서울 시내)', false, '실시간', 1],
     ['lak', '🟢 미세먼지 측정소(에어코리아)', false, '실시간', 1], ['lkma', '🌡 기상청 실황·특보·지진', false, '실시간', 1], ['lbus', '🚌 경기 버스 도착·위치', false, '실시간', 1], ['lsac', '🚧 서울 돌발·통제(TOPIS)', false, '실시간', 1], ['lutic', '🚨 시내 돌발(UTIC · 받아 둔 한 장)', false, '실시간', 0], ['lsbk', '🚲 따릉이 지금 남은 대수', false, '실시간', 1], ['lspk', '🅿 서울 공영주차장 지금 빈자리', false, '실시간', 1],
     ['lwx', '🌦 지금 날씨(격자)', false, '실시간', 1], ['lrad', '🌧 비구름 레이더', false, '실시간', 0], ['lair', '😷 지금 미세먼지(격자)', false, '실시간', 0],
@@ -54,7 +54,7 @@
     var hm = /[#&]h=(\d{1,2})(?!\d)/.exec(location.hash); HOUR = hm && +hm[1] < 24 ? +hm[1] : null;   // #h=22 — 길목 층이 볼 시각
     var m = /[#&]ly=([a-z0-9,]*)/.exec(location.hash); if (!m) return false;
     var ks = m[1].split(',').filter(function (k) { return k in on && k !== 'crowd'; });   // v2.34.0 소유자 「실시간 인파는 필요할 때만」 — T-Book 주소의 crowd 는 켜지 않는다(레이어 판·「🎪 행사·인파」로 켠다)
-    LAYERS.forEach(function (l) { on[l[0]] = false; }); on.dong = true; on.road = true; on.base = true; on.bld = true; on.tgl = true;
+    LAYERS.forEach(function (l) { on[l[0]] = false; }); on.dong = true; on.road = true; on.base = true; on.bld = true; on.tgl = true; on.pnm = true; on.ban1 = true; on.ban2 = true; on.ban3 = true;
     ks.forEach(function (k) { on[k] = true; }); HASHLY = true; return true;
   }
   hashLayers();
@@ -1106,6 +1106,7 @@
     // 건물
     if (!bldFirst) drawBldNow();
     if ((on.road || on.jcnm) && OSM) drawBaseLabels(dark);
+    drawPlaceNames(dark);
     // 도로(OSM 간선 10개)
     if (on.road && !OSM) ROADS.forEach(function (r) { path(r.pts); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, 26 * view.s); ctx.strokeStyle = dark ? '#3b4a63' : '#ffffff'; ctx.stroke(); ctx.lineWidth = Math.max(1, 3 * view.s); ctx.strokeStyle = dark ? '#8aa0c0' : '#f59e0b'; ctx.stroke(); });
     if (on.road && !OSM && view.s > 0.08) ROADS.forEach(function (r) { var q = r.pts[Math.floor(r.pts.length * 0.3)]; if (q) label(q, r.name, 12, dark ? '#e2e8f0' : '#334155', dark ? 'rgba(15,22,36,.7)' : 'rgba(255,255,255,.8)'); });
@@ -2042,6 +2043,7 @@
   function tglCred(t) { if (!TGLCR) { if (!t) return; var f = $('m2dFoot'); if (!f) return; TGLCR = document.createElement('div'); TGLCR.id = 'm2dLaneCred'; f.insertBefore(TGLCR, f.firstChild); } if (TGLCR.textContent !== t) TGLCR.textContent = t; TGLCR.style.display = t ? '' : 'none'; }
   /* v2.389.0 ⛔ 금지 표지(서초구 · 안전표지 OA-15540 · 번호 = 도로교통법 시행규칙 별표6 규제표지) — 차선이 보일 만큼 확대했을 때만 · 정차·주차금지(218·219 · 전체의 6할)는 주정차금지선과 같이 더 확대(1.2)해야 · 그림은 표지의 꼴을 줄인 것(글은 줄임말) */
   var TGL_BAN = { '201': '통행', '202': '차', '203': '화물', '204': '승합', '205': '이륜', '205-2': 'PM', '206': '차·이륜', '206-2': '이륜·PM', '207': '경운', '210': '자전거', '217': '앞지르기', '230': '보행', '231': '위험물' };
+  function tglBanGroup(k) { return k === '212' || k === '213' || k === '214' || k === '216' ? 'ban1' : k === '218' || k === '219' ? 'ban2' : 'ban3'; }
   function tglBan(x, y, k, R) {
     var blue = k === '218' || k === '219', lw = Math.max(1.4, R * 0.26);
     ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.fillStyle = k === '211' ? '#dc2626' : blue ? '#1d4ed8' : '#ffffff'; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = k === '211' ? '#ffffff' : '#dc2626'; ctx.stroke();
@@ -2108,12 +2110,25 @@
     if (have.some(function (C) { return C.r && C.r.length; })) {
       var bw = cv.clientWidth, bh = cv.clientHeight, ba = M(-20, -20), bb = M(bw + 20, bh + 20), R9 = Math.max(6, Math.min(13, s * 4), Math.min(22, s * 1.6));
       ctx.save(); ctx.setLineDash([]);
-      have.forEach(function (C) { (C.r || []).forEach(function (a) { if ((s < 1.2 && (a[2] === '218' || a[2] === '219')) || a[0] < ba[0] || a[0] > bb[0] || a[1] < ba[1] || a[1] > bb[1] || nb9 >= (PHONE ? 220 : 600)) return; nb9++; var q = S([a[0], a[1]]); tglBan(q[0], q[1], a[2], R9); }); });
+      have.forEach(function (C) { (C.r || []).forEach(function (a) { if (!on[tglBanGroup(a[2])] || (s < 1.2 && (a[2] === '218' || a[2] === '219')) || a[0] < ba[0] || a[0] > bb[0] || a[1] < ba[1] || a[1] > bb[1] || nb9 >= (PHONE ? 220 : 600)) return; nb9++; var q = S([a[0], a[1]]); tglBan(q[0], q[1], a[2], R9); }); });
       ctx.restore();
     }
     var yr = String((TGL.newest || {}).lane || '').slice(0, 4);
     var web9 = Object.keys(TGL.web || {});
     tglCred((web9.length ? '🗺 ' + (web9.length > 3 ? '서울 ' + web9.length + '개 구' : web9.join('·')) + ' 도로 면·차선: 서울시 T-GIS(' + TGL.web[web9[0]].got + ' 확인) · ' : '') + (apx ? '🟣 보라 선 = 근사 차선(노드링크 차로 수 · 실측 아님) · ' : '') + (nb9 ? '⛔ 금지 표지(서초구 · 서울시 안전표지 ' + String((TGL.newest || {}).sign || '').slice(0, 4) + '년까지 기록) · ' : '') + '🛣 차선·안전지대·노면 글자: 서울시 교통안전시설물(' + (String(TGL.area || '').split('·').length > 3 ? '서울 ' + TGL.area.split('·').length + '개 구' : TGL.area || '서초') + (yr ? ' · 차선 ' + yr + '년까지' : '') + ')');
+  }
+  /* v2.431.0 🏫 잘 안 바뀌는 이름(소유자 2026-12-10 「학교 종교시설 큰 빌딩이름 · 공원이름 아파트단지」 · data/placenames-seoul.json · tools/region/placename-bake.py) — 확대한 만큼 큰 것부터, 다른 이름표와 겹치면 건너뛴다 */
+  var PNM = null, PNMP = null, PNMS = { s: ['#1d4ed8', '#93c5fd'], w: ['#7e22ce', '#d8b4fe'], p: ['#15803d', '#86efac'], a: ['#7c2d12', '#fdba74'], b: ['#334155', '#cbd5e1'] };
+  function pnmGet() { if (PNMP) return PNMP; PNMP = fetch('data/placenames-seoul.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { if (j.schema !== 'tg-placenames/1') throw new Error('schema ' + j.schema); var G = {}; j.items.forEach(function (x) { var q = P(x[3], x[2]), k = Math.floor(q[0] / 500) + '_' + Math.floor(q[1] / 500); (G[k] || (G[k] = [])).push([x[0], x[1], q, x[4]]); }); PNM = { G: G, n: j.items.length }; draw(); }).catch(function () { PNMP = null; }); return PNMP; }
+  function pnmMin(k, rank) { return rank === 1 ? (k === 'w' ? 0.45 : 0.25) : k === 'a' ? 0.4 : k === 's' ? 0.55 : k === 'p' ? 0.8 : 1; }
+  function drawPlaceNames(dark) {
+    var s = view.s; if (!on.pnm || s < 0.25) return; if (!PNM) { pnmGet(); return; }
+    var W = cv.clientWidth, H = cv.clientHeight, a = M(-40, -20), b = M(W + 40, H + 20), L = [], order = { s: 0, p: 1, a: 2, b: 3, w: 4 };
+    for (var i = Math.floor(a[0] / 500); i <= Math.floor(b[0] / 500); i++) for (var j = Math.floor(a[1] / 500); j <= Math.floor(b[1] / 500); j++) (PNM.G[i + '_' + j] || []).forEach(function (x) { if (s >= pnmMin(x[0], x[3]) && x[2][0] >= a[0] && x[2][0] <= b[0] && x[2][1] >= a[1] && x[2][1] <= b[1] && !(x[0] === 'b' && on.gmk && /법원|검찰청|공소청|경찰|구청|시청|주민센터/.test(x[1]))) L.push(x); });
+    L.sort(function (p9, q9) { return p9[3] - q9[3] || order[p9[0]] - order[q9[0]]; });
+    ctx.save(); ctx.setLineDash([]); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.font = '700 ' + (s >= 1.2 ? 12.5 : 11) + 'px system-ui, sans-serif'; ctx.lineWidth = 3.2; ctx.strokeStyle = dark ? 'rgba(15,22,36,.92)' : 'rgba(255,255,255,.95)';
+    for (var n = 0, got = 0; n < L.length && got < (PHONE ? 45 : 110); n++) { var x = L[n], q = S(x[2]), w = ctx.measureText(x[1]).width + 6, bx = [q[0] - w / 2, q[1] - 8, w, 16], hitb = false; for (var t = 0; t < LOCC.length; t++) { var o = LOCC[t]; if (bx[0] < o[0] + o[2] && bx[0] + bx[2] > o[0] && bx[1] < o[1] + o[3] && bx[1] + bx[3] > o[1]) { hitb = true; break; } } if (hitb) continue; LOCC.push(bx); got++; ctx.strokeText(x[1], q[0], q[1]); ctx.fillStyle = PNMS[x[0]][dark ? 1 : 0]; ctx.fillText(x[1], q[0], q[1]); }
+    ctx.restore();
   }
   function drawBaseLabels(dark) {
     if (!OSM) return; var boxes = LOCC, seen = {}, W = cv.clientWidth,   /* v2.276.0 바탕 강·지명도 같은 자리 장부 — 자료·시군구 이름표를 피한다 */
@@ -5859,14 +5874,14 @@
     ['move', '🚶 이동·동선', ['volp', 'live250', 'lpop', 'walk', 'bus', 'ggbrt', 'bstop', 'msub', 'busd', 'subr', 'sub', 'exit', 'bike', 'lbus', 'spot', 'crowd', 'vol', 'evt', 'gfest'], ['bus', 'subr', 'sub', 'live250']],
     ['spend', '💳 소비·상권', ['sales', 'trd', 'szone', 'rent', 'crowd', 'rtc', 'conv', 'bank', 'bar', 'play', 'inn'], ['sales', 'trd', 'szone']],
     ['estate', '🏠 주거·부동산', ['home', 'rtc', 'rone', 'b100g', 'wagep', 'rent', 'jgg', 'bld'], ['home', 'rtc']],
-    ['traffic', '🚦 도로·교통', ['reach', 'trn', 'sbc', 'sbh', 'nrl', 'sbf', 'bsf', 'stz', 'rnet', 'volp', 'exv', 'tlt', 'road', 'jcnm', 'lspd', 'spd', 'lev', 'lcc', 'vol', 'sgm', 'facs', 'sig', 'sens', 'ctlb', 'sigu', 'sigx', 'tgis', 'pbtn', 'cam', 'pkcctv', 'pk', 'gpark', 'ev', 'gev', 'fuel', 'tow'], ['rnet', 'volp', 'jcnm', 'lspd', 'cam']],
+    ['traffic', '🚦 도로·교통', ['reach', 'trn', 'sbc', 'sbh', 'nrl', 'sbf', 'bsf', 'stz', 'rnet', 'volp', 'exv', 'tlt', 'road', 'jcnm', 'tgl', 'ban1', 'ban2', 'ban3', 'lspd', 'spd', 'lev', 'lcc', 'vol', 'sgm', 'facs', 'sig', 'sens', 'ctlb', 'sigu', 'sigx', 'tgis', 'pbtn', 'cam', 'pkcctv', 'pk', 'gpark', 'ev', 'gev', 'fuel', 'tow'], ['rnet', 'volp', 'jcnm', 'lspd', 'cam']],
     ['acc', '🚗 교통사고', ['acc', 'pri', 'acc250', 'acc10', 'accr', 'fatal', 'fatal10', 'jct', 'hot', 'hot10', 'drunk', 'risk', 'sz', 'szh', 'spot', 'spota'], ['acc10', 'fatal10', 'jct', 'hot10']],
     ['safe', '🛡 치안·안전', ['jurk', 'pbox', 'jur', 'pol', 'fire', 'er', 'ger', 'aed', 'runw', 'srbell', 'srcctv', 'srlamp', 'sr112', 'srsvc', 'glamp', 'fw', 'hyd', 'box', 'bar', 'play', 'inn', 'dem'], ['jurk', 'pbox', 'pol', 'fire', 'er']],
     ['care', '🎒 교육·돌봄', ['edu', 'schl', 'school', 'kg', 'cc', 'kids', 'aca', 'kyr', 'welf', 'dem', 'pg', 'sz'], ['edu', 'kg', 'cc', 'kyr']],
     ['life', '🏥 생활시설', ['govr', 'gov', 'post', 'lib', 'park', 'hira', 'hosp', 'phar', 'petb', 'wc', 'wc2', 'heat', 'cold', 'her', 'lore', 'conv', 'bank', 'box'], ['govr', 'hosp', 'phar', 'park', 'wc2']],
     ['season', '⛅ 날씨·계절', ['lwx', 'lair', 'lak', 'lkma', 'lrad', 'flt', 'flr', 'fldl', 'fmap', 'und', 'ice', 'hcab', 'advb', 'heat', 'cold'], ['lwx', 'lair', 'flt', 'ice']],
     ['live', '📡 실시간', ['lev', 'lutic', 'lspd', 'lcc', 'utc', 'lsac', 'lak', 'lkma', 'lbus', 'lsbk', 'lspk', 'lwx', 'lair', 'lrad', 'crowd'], ['lev', 'lspd', 'lcc', 'lwx', 'lrad']],
-    ['map', '🗺 바탕·격자', ['dong', 'road', 'base', 'bld', 'vw', 'jcnm', 'g250', 'ri'], ['g250']]
+    ['map', '🗺 바탕·격자', ['dong', 'road', 'tgl', 'base', 'bld', 'pnm', 'vw', 'jcnm', 'g250', 'ri'], ['g250']]
   ];
   var GORD = ['바탕', '인구 구성', '이동·동선', '소비·상권', '주거·부동산', '도로·교통', '교통사고', '치안·안전', '교육·돌봄', '생활시설', '행사·역사', '날씨·계절', '실시간'];
   var THEME = 'all'; try { THEME = localStorage.getItem('tg_map2d_theme') || 'all'; } catch (e) {}
@@ -8866,6 +8881,10 @@
     stz: '기차역·전철역·버스 정류장 둘레의 영향권을 길을 따라 걷는 시간 색으로 — 역에서 5분 안 초록 · 10분 노랑 · 15분 주황 · 20분 붉게 옅어짐 · 역은 멀지만 정류장에서 5분 안인 길은 하늘색. 가까이(약 30m/px 보다 가까이) 보면 길 따라, 넓게 보면 역 둘레 원. ⚠ 직선거리 × 1.3 ÷ 분당 67m 로 어림한 값(실제 길 따라 잰 값이 아니다) · 도로 = ITS 표준노드링크(골목길은 없다).',
     bsf: '버스 정류장마다 평일 한 시간에 버스가 몇 대 서는지 — 잦을수록 초록, 드물수록 붉게 · 회색 작은 점 = 배차 간격을 모르는 정류장(안 온다는 뜻이 아니다). 국토교통부 TAGO 버스노선정보의 「운영사가 신고한 배차 간격」으로 센 값(시간표·실제 도착이 아니다) · 서울 시내버스는 이 자료에 없다(서울 안 값은 경기·인천 버스만) · 받은 도시만 들어 있다.',
     sgm: '신호값이 들어 있는 교차로에 신호등 표시 — 초록·흰 테 = 방향별 지금 색까지 나오는 곳 · 보라 테 = 교통과 현시도 계획(몇 현시·몇 초)이 있는 곳 · 누르면 그 교차로 신호 카드. 넓게 보면 작은 점으로 줄고, 더 넓으면 감춘다.',
+    pnm: '서울의 학교(파랑)·종교시설(보라)·공원(초록)·아파트 단지(갈색)·큰 건물(회색) 이름. 확대할수록 많이 나옵니다. 학교·종교시설·공원·건물은 OpenStreetMap, 아파트는 최근 실거래가 있던 단지입니다.',
+    ban1: '직진금지·좌회전금지·우회전금지·유턴금지 표지(서초구 · 서울시 안전표지 자료). 차선이 보일 만큼 확대하면 나옵니다.',
+    ban2: '주차금지·정차주차금지 표지(서초구). 수가 많아 더 크게 확대해야 나옵니다.',
+    ban3: '통행금지·진입금지·앞지르기금지 같은 그 밖의 금지 표지(서초구).',
     gmk: '서울의 대법원·법원·공소청·국회 같은 주요 기관(색 이름표). 전국의 경찰서·지구대·파출소(남색 방패) · 소방서·119안전센터(붉은 불꽃) · 도청·시청·군청·구청(청사 모양)을 기호로 표시. 넓게 보면 경찰서·소방서·청사만, 가까이 가면 지구대·파출소·안전센터까지. 누르면 그 기관 카드. 기호는 이 지도가 직접 그린 것이다(각 기관의 공식 상징·마크가 아니다). 자리: 경찰민원24·소방청·브이월드 장소 검색 — 못 찾은 청사 47곳은 빠져 있다.',
     rnet: '전국 도로를 등급별 색으로(국가교통정보센터 표준노드링크 2026-09) — 파랑 고속국도 · 보라 도시고속 · 빨강 일반국도 · 주황 특별·광역시도 · 초록 국가지원지방도 · 노랑 지방도 · 회색 시군도(크게 확대하면). 넓게 볼 때는 고속·국도만, 확대할수록 아래 등급까지. 길을 누르면 이름·등급·제한속도.',
     exv: '전국 고속도로 영업소(요금소)마다 시간당 드나든 차(입구·출구) — 한국도로공사 OpenAPI. 이 API 는 지난 시각을 주지 않아 매시간 모은 만큼만 있다(카드에 모은 시각). 본선 통행량이 아니라 영업소를 드나든 차다.',

@@ -100,6 +100,10 @@ def load(paths_):
 
 def main(D, got, gu):
     rings = gu_rings(gu)
+    idx0 = json.load(open(os.path.join(OUT, 'index.json'), encoding='utf-8'))
+    done = [gu_rings(g) for g in set(idx0.get('web', {})) | {gu}]
+
+    def in_done(x, z): return any(inside(r, LON0 + x / KX, LAT0 - z / KY) for r in done)
 
     def in_gu(x, z): return inside(rings, LON0 + x / KX, LAT0 - z / KY)
 
@@ -203,10 +207,10 @@ def main(D, got, gu):
                 else: keep.append(a)
             if keep: K[k] = keep
             else: del K[k]
-        for k, v in fresh.items(): K[k] = K.get(k, []) + v
+        for k, v in fresh.items(): K[k] = K.get(k, []) + [a for a in v if k not in AREAK or a not in K.get(k, [])]
         field_cell(cell, i, j)
-        # 칸 전체가 그 구 안이면 「도로 면이 있으니 선에 두께를 주어 면을 흉내 내지 말라」
-        if all(corners) and K.get('R'): cell['full'] = 1
+        # 칸 전체가 T-GIS 로 바꾼 구들 안이면 「도로 면이 있으니 선에 두께를 주어 면을 흉내 내지 말라」
+        if K.get('R') and all(in_done(o[0] + dx, o[1] + dz) for dx in (0, CELL / 2, CELL) for dz in (0, CELL / 2, CELL)): cell['full'] = 1
         s = json.dumps(cell, separators=(',', ':'))
         open(p, 'w', encoding='utf-8', newline='\n').write(s)
         meta['cells'][name] = len(s)

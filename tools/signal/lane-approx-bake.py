@@ -8,6 +8,7 @@
 #        실제 선(l·e·m·n·b)이 차로 폭 + 2.5m 안에 차로 수만큼 나란히 있으면 그 5m 토막은 비운다(가장자리 선만 있는 곳은 긋는다 · 2026-12-08 반포IC 경부).
 #        실제 가장자리 둘이 차로 수 × 3.1~3.9m 로 보이면 그 사이를 나눈다 · 같은 방향 링크가 겹치는 나들목은 한 번만(차로 많은 링크 먼저) · 20m 이하 끊김은 메운다 · 토막 끝은 3m 늘려 이음매를 덮는다.
 #   2026-12-08 소유자 「올림픽대로 경부고속도로 서울구간 차로 표시가 제대로 안 되어 있는데 차로변경 중 사고는 …」
+#   2026-12-10 서초구 일반도로도 더함(아래 seocho — data/nav-seocho.json)
 #   칸 꼴은 tgis-lane 과 같다(500m · 원점 o · 0.1m 차이값) · 종류 A = 차선(점선) · E = 가장자리(실선)
 import os, json, math, collections, datetime
 
@@ -139,6 +140,69 @@ def samples(P, d0=None, d1=None):
     return out
 
 
+# 서초구 일반도로(2026-12-10 소유자 「서초구 도로를 확대해서 차로 표시가 제대로 안 된 부분을 찾아 … 차로 도로처럼」)
+#   재료 = data/nav-seocho.json · 서초구에 걸친 링크 가운데 차로 2 이상 · 고속·도시고속(위에서 함) · 연결로 · 지하차도(002) · 터널(004) 뺌
+#   실제 선이 그 방향 차로 묶음 안에 하나도 없는 곳만 · 교차로(이웃 노드 셋 이상) 15m 안은 비움(실제로도 차선이 없다) · 30m 이상 이어질 때만
+JCT, MINRUN = 15.0, 7
+
+
+def seocho(cells, drawn, dup):
+    j = json.load(open(os.path.join(ROOT, 'data', 'nav-seocho.json'), encoding='utf-8'))
+    N, links = j['nodes'], j['links']
+    nbr = collections.defaultdict(set)
+    pair = collections.defaultdict(list)
+    for L in links:
+        nbr[L[1]].add(L[2]); nbr[L[2]].add(L[1]); pair[(L[1], L[2])].append(L)
+    J = collections.defaultdict(list)
+    for n, v in nbr.items():
+        if len(v) >= 3:
+            x, z = W(N[n][0], N[n][1]); J[(int(x // 50), int(z // 50))].append((x, z))
+
+    def at_junction(x, z):
+        gx, gz = int(x // 50), int(z // 50)
+        return any(math.hypot(a - x, b - z) < JCT for dx in (-1, 0, 1) for dz in (-1, 0, 1) for a, b in J.get((gx + dx, gz + dz), ()))
+    km = collections.Counter()
+    use = [L for L in links if L[5] not in (1, 2) and not L[8] and L[6] >= 2 and L[12] not in ('002', '004') and (N[L[1]][4] or N[L[2]][4])]
+    use.sort(key=lambda L: (-L[6], L[0]))
+    for L in use:
+        nl = L[6]; half = nl * LW / 2
+        P = line(L[9])
+        if len(P) < 2: continue
+        S = samples(P)
+        if len(S) < 2: continue
+        # 반대 방향 링크가 같은 선(또는 아주 가까운 선)이면 그 선은 도로 가운데 — 진행 방향 오른쪽으로 비켜 긋는다
+        back = [q for M in pair.get((L[2], L[1]), []) for q in samples(line(M[9]))]
+        if back:
+            out = []
+            for s in S:
+                d = min(math.hypot(q[0] - s[0], q[1] - s[1]) for q in back)
+                sh = max(0.0, half - d / 2)
+                out.append([s[0] - s[3] * sh, s[1] + s[2] * sh, s[2], s[3]])
+            S = out
+        gap = [not dup(s) and not at_junction(s[0], s[1]) and not [v for v in cross(s[0], s[1], s[2], s[3], half + 2.5)] for s in S]
+        for s, g in zip(S, gap):
+            if g: drawn[(int(s[0] // 10), int(s[1] // 10))].append(s)
+        i = 0
+        while i < len(S):
+            if not gap[i]: i += 1; continue
+            k = i
+            while k < len(S) and gap[k]: k += 1
+            run = S[i:k]
+            if len(run) >= MINRUN:
+                km[L[7] or '(이름 없는 길)'] += len(run) * STEP / 1000
+                for m in range(nl + 1):
+                    off = -half + m * LW
+                    pts = [(p[0] - p[3] * off, p[1] + p[2] * off) for p in run]
+                    for c0 in range(0, len(pts) - 1, 20):
+                        part = pts[c0:c0 + 21]
+                        if len(part) < 2: continue
+                        Q = simplify(part)
+                        n = cname(Q[0][0], Q[0][1]); ci, cj = map(int, n.split('_'))
+                        cells[n]['E' if m in (0, nl) else 'A'].append(enc(Q, ci * CELL, cj * CELL))
+            i = k
+    return km
+
+
 def main():
     j = json.load(open(os.path.join(ROOT, 'data', 'nav-express.json'), encoding='utf-8'))
     cells = collections.defaultdict(lambda: collections.defaultdict(list))
@@ -236,6 +300,7 @@ def main():
                         if t == len(run) - 1: cur.append((p[0] - p[3] * o + p[2] * 3, p[1] + p[2] * o + p[3] * 3))
                     flush()
             i = k
+    general = seocho(cells, drawn, dup)
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
         if f.endswith('.json'): os.remove(os.path.join(OUT, f))
@@ -251,12 +316,14 @@ def main():
         'schema': 'tg-lane-approx/1', 'made': datetime.date.today().isoformat(), 'cell': CELL, 'unit': 0.1,
         'kinds': {'A': '근사 차선(점선)', 'E': '근사 가장자리'},
         'source': '국가교통정보센터 표준노드링크 2026-09-14판(data/nav-express.json — 링크 선·차로 수) · 실제 차선 자리는 data/tgis-lane(서울시 교통안전시설물)에서 확인해 비움',
-        'note': '근사 — 실제 차선이 그 링크의 차로 수보다 적게 보이는 곳(가장자리 선만 있는 곳 포함)에만 긋는다. 실제 가장자리 둘(폭이 차로 수 × 3.1~3.9m)이 보이면 그 사이를 차로 수로 똑같이 나누고(A만), 아니면 링크 선을 주행차로 묶음 가운데로 보고 차로 수 × 3.5m(설계값)로 그었다. 실제 차로 폭·갓길·중앙분리대·차로 수 변화 지점과 다를 수 있다(±3m 안팎). 서울 둘레 상자 안 고속·도시고속 본선(연결로 뺌)에서 실제 차선이 없는 구간만.',
+        'note': '근사 — 실제 차선이 그 링크의 차로 수보다 적게 보이는 곳(가장자리 선만 있는 곳 포함)에만 긋는다. 실제 가장자리 둘(폭이 차로 수 × 3.1~3.9m)이 보이면 그 사이를 차로 수로 똑같이 나누고(A만), 아니면 링크 선을 주행차로 묶음 가운데로 보고 차로 수 × 3.5m(설계값)로 그었다. 실제 차로 폭·갓길·중앙분리대·차로 수 변화 지점과 다를 수 있다(±3m 안팎). 서울 둘레 상자 안 고속·도시고속 본선(연결로 뺌)에서 실제 차선이 없는 구간만. 서초구는 일반도로(차로 2 이상 · 연결로·지하차도·터널 뺌)도 실제 선이 하나도 없는 30m 이상 구간에 같은 방식으로 긋는다(교차로 15m 안은 비움).',
+        'seocho_general_km': round(sum(general.values()), 1),
         'km': by, 'cells': idx,
     }
     open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8', newline='\n').write(json.dumps(meta, ensure_ascii=False, separators=(',', ':')))
     for nm in ('올림픽대로', '경부고속도로'):
         print(nm, by.get(nm))
+    print('서초 일반도로', round(sum(general.values()), 1), 'km', [(a, round(b, 2)) for a, b in general.most_common(8)])
     print('칸', len(idx), '크기', sum(idx.values()) // 1024, 'KB')
 
 

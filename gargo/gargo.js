@@ -34,7 +34,7 @@
   /* ---------- v0.8.0 칸 묶음 — 소유자 2026-10-14 「한강 이남이 완성되면 서울 전체로」 · 서울 한 장은 약 40MB 라 폰에 못 싣는다 ----------
      core = 등급 1~5 길 줄 · 칸 = 2km 골목 줄(tools/gargo/pack-tile.py) · 번호는 전체 번호 → 받은 것끼리 다시 매겨(pkMerge) 종전 build 로 */
   var PKF = {};   /* 받기에 실패한 칸 → 시각(30초 동안 다시 안 부른다 — 끊긴 곳에서 받기·다시 짓기를 끝없이 되풀이하지 않게) */
-  var PKA = (/[?&]pk=(seoul|six)(?![a-z])/.exec(location.search) || (function () { try { return localStorage.getItem('tg_gargo_pk') === 'seoul' ? [0, 'seoul'] : null; } catch (e) { return null; } })() || [0, 'six'])[1], PK = null,   /* v0.43.0 여섯 구 밖을 한 번 고르면 이 기기는 서울 전체 묶음(tg_gargo_pk) · ?pk=six 로 되돌림 */   /* 범위 — 지금 여섯 구 · 이남이 차면 'seoul' · 시험은 주소 뒤 ?pk=seoul */
+  var PKA = (/[?&]pk=(seoul|six)(?![a-z])/.exec(location.search) || (function () { try { return localStorage.getItem('tg_gargo_pk') === 'six' ? [0, 'six'] : null; } catch (e) { return null; } })() || [0, 'seoul'])[1], PK = null,   /* v0.60.0 형님 12-11 「서울전체를 기본으로」 — 기본 서울 25구 · ?pk=six 를 한 번 열면 이 기기는 여섯 구(tg_gargo_pk=six) · ?pk=seoul 로 되돌림 */   /* v0.43.0 여섯 구 밖을 한 번 고르면 이 기기는 서울 전체 묶음(tg_gargo_pk) · ?pk=six 로 되돌림 */   /* 범위 — 지금 여섯 구 · 이남이 차면 'seoul' · 시험은 주소 뒤 ?pk=seoul */
    PKT = {}, PKL = {}, PKRT = 0, PKW = false;
   function pkMerge() { var C = PK, nl = {}, nx = [], ny = [], seg = [], geo = [], sl = {}, turns = [], gid = [], F = [C].concat(Object.keys(PKT).map(function (k) { return PKT[k]; }));
     F.forEach(function (f) { f.nodes.forEach(function (r) { if (nl[r[0]] == null) { nl[r[0]] = nx.length; nx.push(r[1]); ny.push(r[2]); } }); });
@@ -130,11 +130,11 @@
     for (e = 0; e < ne; e++) { var q = G.S[G.eS[e]]; if (q[5] == null || q[5] < 0 || q[4] > 5 || eLive(e)) continue; var ck = GID ? GID[G.eS[e]] * 2 + G.eR[e] : -1; if (C0 && ck >= 0 && C0[ck] !== undefined) { F[e] = C0[ck]; continue; } var A = walk(e, true), B = walk(e, false); if (!A && !B) continue;   /* 독립 검수 ③ 못 찾음은 기억하지 않는다 — 골목·길 칸이 더 붙으면 다시 찾는다 */ F[e] = fillMix(A ? A[0] : 0, A ? A[1] : 0, B ? B[0] : 0, B ? B[1] : 0); if (ck >= 0) C1[ck] = F[e]; }
     FILL = F; if (GID) FILLC = { at: LIVE.at, m: C1 }; }
   var AREA_KO = PKA === 'seoul' ? '서울 25구' : '서초·강남·송파·동작·관악·용산';
-  try { if (/[?&]pk=six(?![a-z])/.test(location.search)) localStorage.removeItem('tg_gargo_pk'); } catch (e) {}
-  if (PKA === 'seoul') try { document.title = document.title.replace('서초·강남·송파·동작·관악·용산', '서울 25구'); } catch (e) {}
+  try { if (/[?&]pk=six(?![a-z])/.test(location.search)) localStorage.setItem('tg_gargo_pk', 'six'); else if (/[?&]pk=seoul(?![a-z])/.test(location.search)) localStorage.removeItem('tg_gargo_pk'); } catch (e) {}
+  if (PKA === 'six') try { document.title = document.title.replace('서울 25구', '서초·강남·송파·동작·관악·용산'); } catch (e) {}
   /* v0.43.0 (형님 「상용네비에 가까운 성능」) 여섯 구 묶음 밖이면 서울 전체 묶음으로 저절로 — 처음 여는 무게(큰길 3MB → 7MB · 16km 길 셈 PC 0.16 → 0.6초)는 그때만 · 업무 목적지는 넘기지 않음 */
   function outBox(p) { return !!(G && p && !nearSeg(p.x, p.y, 600)); }   /* 길 묶음(받은 칸 포함)에 600m 안 길이 없으면 밖 — G.box 는 묶음보다 훨씬 넓어 못 씀 */
-  function seoulJump(lon, lat, nm) { if (PKA !== 'six') return false; try { localStorage.setItem('tg_gargo_pk', 'seoul'); } catch (e) {} note('여섯 구 밖이다 — 서울 전체 길 묶음으로 바꿔 다시 연다(처음 한 번 조금 걸린다)'); setTimeout(function () { location.replace(location.pathname + '?pk=seoul#to=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '&nm=' + encodeURIComponent(nm || '목적지')); }, 600); return true; }
+  function seoulJump(lon, lat, nm) { if (PKA !== 'six') return false; try { localStorage.removeItem('tg_gargo_pk'); } catch (e) {} note('여섯 구 밖이다 — 서울 전체 길 묶음으로 바꿔 다시 연다(처음 한 번 조금 걸린다)'); setTimeout(function () { location.replace(location.pathname + '?pk=seoul#to=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '&nm=' + encodeURIComponent(nm || '목적지')); }, 600); return true; }
   function liveFresh(x) { return !!(x && x.m && x.at && Date.now() / 1000 - x.at < 1200); }
   var LIVEP = null; function livePrefetch() { if (!LIVEP) LIVEP = getJ('../data/live-spd-six.json'); }   /* v0.45.8 실시간 소통도 맨 앞에서 받기 시작(서울 폰: live 14.4초 · 시간이 이것을 기다린다) */
   function liveLoad() { var lp = LIVEP; LIVEP = null; return (lp || getJ('../data/live-spd-six.json')).then(function (j) { return liveFresh(j) ? j : getJ('../data/live-spd-seocho.json').then(function (k) { return liveFresh(k) ? k : (j && j.m ? j : k); }); }).then(function (j) { var ok = j && j.m && j.at && Date.now() / 1000 - j.at < 1200; LIVE = ok ? { m: j.m, at: j.at, made: j.made } : { m: null, at: j && j.at || 0 }; tev('liveGot'); liveStat(); tev('liveStat'); }); }

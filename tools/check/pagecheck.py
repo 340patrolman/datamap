@@ -22,7 +22,7 @@ PRE = ("<script>try{localStorage.setItem('tg_map2d_gate','1');localStorage.setIt
        "window.__ERR=[];window.addEventListener('error',function(e){__ERR.push(String(e.message)+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno);});"
        "window.addEventListener('unhandledrejection',function(e){__ERR.push('rej '+String(e.reason&&e.reason.message||e.reason));});</script>")
 PAGES = {
-    'gargo': {'src': 'gargo/index.html', 'url': '/gargo/__check.html#from=37.4919,127.0076&to=37.4844,127.0341&nm=check', 'js': '/tools/check/gargo-check.js', 'wait': 90},
+    'gargo': {'src': 'gargo/index.html', 'url': '/gargo/__check.html?pk=six#from=37.4919,127.0076&to=37.4844,127.0341&nm=check', 'js': '/tools/check/gargo-check.js', 'wait': 90},
     'meas': {'src': 'gargo/measure.html', 'url': '/gargo/__mcheck.html', 'js': '/tools/check/measure-check.js', 'wait': 40},
     'map': {'src': 'index.html', 'url': '/__check.html#lat=37.4919&lon=127.0076', 'js': '/tools/check/map-check.js', 'wait': 90},
 }
@@ -56,7 +56,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                     DONE[q.get('p', '')] = {'checks': [['결과 읽기', False, str(e)]]}
             return self._send(b'GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;', 'image/gif')
         for name, pg in PAGES.items():
-            if u.path == pg['url'].split('#')[0]:
+            if u.path == pg['url'].split('#')[0].split('?')[0]:
                 s = open(os.path.join(ROOT, pg['src']), encoding='utf-8', newline='').read()
                 i = s.index('<head>') + len('<head>')
                 s = s[:i] + PRE + s[i:]
@@ -73,6 +73,7 @@ def static_rules():
     def has(name, needle, n=1):
         c = g.count(needle)
         out.append([name, c == n, '%d곳(바라는 수 %d)' % (c, n)])
+    has('가르고 범위 · 기본은 서울 25구(v0.60.0 · 형님 12-11) — 여섯 구는 ?pk=six 로 고른 기기만', "|| [0, 'seoul'])[1], PK = null,")
     has('가르고 규칙 · 속도 권고는 제한속도에서 아래로만 찾는다', 'for (var v = ns.lim; v >= 20; v -= 5)')
     has('가르고 규칙 · 밤 22~06시에는 속도 권고를 안 낸다', "if (!NOSIG() && !(dest && dest.vip) && !night() && dd > 80 && !cg9)")   # v0.31.0 통과 가능 속도 줄(녹색·적색 모두) — 밤·긴급·업무에는 없음
     has('가르고 규칙 · 밤 판정 22시·6시', 'return h >= 22 || h < 6;')

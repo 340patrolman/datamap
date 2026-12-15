@@ -41,7 +41,7 @@ def read_any():
         elif h[:2] == ['고리', '조치']:
             R += [dict(src='고리', at=g(r, '시각'), tgt=g(r, '고리'), nm='', what=(g(r, '이름') if g(r, '이름') != '그 밖' else '') + ((' — ' if g(r, '이름') != '그 밖' else '') + g(r, '까닭') if g(r, '까닭') else '') or g(r, '조치'), why='', res='') for r in rows]   # link.js 「이름」 = 고른 조치 이름 · 「까닭」 = 「그 밖」일 때 적은 한 줄
         elif '브리핑순위' in h:
-            R += [dict(src='결정', at=g(r, '적은때'), tgt=g(r, '교차로'), nm=g(r, '이름'), what=g(r, '한일'), why=g(r, '까닭'), res='') for r in rows]
+            R += [dict(src='결정', at=g(r, '적은때'), tgt=g(r, '교차로'), nm=g(r, '이름'), what=g(r, '한일'), why=g(r, '까닭'), res=(g(r, '결과') + (' · ' + g(r, '유지·되돌림') if g(r, '유지·되돌림') else '')) if g(r, '결과') or g(r, '유지·되돌림') else '') for r in rows]
         elif h[:2] == ['날짜', '질문']:
             R += [dict(src='엮어서', at=g(r, '날짜'), tgt='', nm=g(r, '대상'), what=g(r, '한 일'), why=g(r, '질문'), res=g(r, '결과')) for r in rows]
     U = {tuple(sorted(r.items())): r for r in R}

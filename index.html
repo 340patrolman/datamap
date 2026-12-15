@@ -221,6 +221,12 @@
   #m2dCard .dgs { margin: 0 0 6px; padding-left: 18px; font-size: 13px; line-height: 1.5; } #m2dCard .dgs small, #m2dCard .dgo small { color: var(--ink2); font-size: 11px; } #m2dCard .dgn { margin: 0 0 6px; }
   #m2dCard .dgt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; } #m2dCard .dgc { min-width: 0; padding: 6px 8px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; }
   #m2dCard .dgc span { font-size: 11.5px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #m2dCard .dgc b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #m2dCard .dgc small { font-size: 11px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 13px; }
+  /* v2.422.0 동 카드 — 맨 위 「🕐 이 자리의 하루」 단추 · 「🗂 이 카드의 자료」(있음 / 없음 + 까닭) */
+  #m2dCard .dday { display: block; width: 100%; text-align: left; margin: 2px 0 8px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--acc); background: rgba(37,99,235,.07); color: var(--ink); font-size: 15px; cursor: pointer; }
+  #m2dCard .dday small { display: block; margin-top: 2px; font-size: 12px; color: var(--ink2); font-weight: 400; }
+  #m2dCard .dsl { margin: 8px 0 0; padding: 7px 9px; border-radius: 10px; border: 1px dashed var(--line); font-size: 12.5px; line-height: 1.45; }
+  #m2dCard .dsl small { color: var(--ink2); } #m2dCard .dsy { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0 2px; color: #15803d; font-weight: 700; }
+  #m2dCard .dsn { margin: 3px 0 0; } #m2dCard .dsn span { display: inline-block; min-width: 34px; margin-right: 6px; padding: 0 5px; border-radius: 6px; font-size: 11px; font-weight: 800; text-align: center; background: var(--chip); color: var(--ink2); } #m2dCard .dsn span.w { background: #fef3c7; color: #92400e; }
   #m2dCard .dgo { margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; } #m2dCard details.dgrp > summary { font-size: 14px; font-weight: 800; } #m2dCard .dgi { padding-top: 2px; } #m2dCard .dghint { margin-top: 8px; }
   #m2dCard details.sdx.sdxm { margin-top: 10px; border-top: 1px solid var(--line); } #m2dCard details.sdx.sdxm > summary { font-size: 13.5px; min-height: 42px; color: var(--ink); }
   #m2dCard details.sdx { margin-top: 6px; } #m2dCard details.sdx > summary { font-size: 12.5px; font-weight: 700; color: var(--ink2); min-height: 34px; display: flex; align-items: center; cursor: pointer; list-style: none; } #m2dCard details.sdx > summary::-webkit-details-marker { display: none; } #m2dCard details.sdx > summary::after { content: '▼'; margin-left: 6px; font-size: 11px; } #m2dCard details.sdx[open] > summary::after { content: '▲'; }
@@ -746,6 +752,7 @@
   }
   #m2dCard > .tzb { position: absolute; right: 78px; top: 8px; z-index: 4; margin: 0; } #m2dCard > .tzb button { height: 34px; border-radius: 10px; }
   @media (max-width: 759px) { #m2dCard > .tzb { top: 30px; } }
+  @media (max-width: 759px) { #m2dCard:not(.haslad) h3:first-of-type { margin-right: 162px; } }   /* v2.439.0 폰 — 가− 가+ · 닫기 단추에 제목이 가리던 것(신호값 목록) */
   #m2dCard.haslad > .tzb { display: none; } #m2dLad .tzb { margin: 0 2px 0 auto; } #m2dLad .tzb button { height: 26px; min-width: 32px; padding: 0 6px; border-radius: 8px; font-size: 11.5px; } #m2dLad .tzb button + button { font-size: 13.5px; }
   @media (min-width: 760px) { #m2dCard > :not(.x):not(.tzb):not(.grab) { zoom: var(--tz, 1); } }
   #m2dPnl > :not(.lg-h):not(.pgrab), #m2dRad > :not(.lg-h):not(.pgrab), #m2dBiz > :not(.lg-h):not(.pgrab), #m2dTr > :not(.lg-h):not(.pgrab), #m2dLeg > :not(.lgh) { zoom: var(--tz, 1); }
@@ -1046,6 +1053,14 @@
   #m2dChipT { display: none; }
   body:not(.top1) #m2dChips > #m2dChipT { display: inline-flex; align-items: center; color: var(--ink2); border-style: dashed; }
   body.chipfold:not(.top1) #m2dChips > #m2dChipT { color: var(--acc); border: 1.5px solid var(--acc); font-weight: 800; }
+  /* v2.421.0 질문을 고른 뒤 위 막대 — 그 질문에 맞는 빠른 묶음만 · 레이어·이용방법·계산기·접기는 「더 보기 ›」 뒤로(단추는 그대로 있고 가리기만) */
+  #m2dAskP { display: contents; }
+  #m2dAskP button { flex: 0 0 auto; height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+  #m2dAskP button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+  body[data-ask] #m2dFold, body[data-ask] #m2dGuideB, body[data-ask] #m2dChips > #m2dChipT, body[data-ask] #m2dQC .qtax, body[data-ask] #m2dQC .qfav { display: none !important; }
+  body[data-ask="sig"] #m2dQC button[data-qc]:not([data-qc="police|traf"]), body[data-ask="trd"] #m2dQC button[data-qc]:not([data-qc="biz|spend"]),
+  body[data-ask="dong"] #m2dQC button[data-qc]:not([data-qc="people|pop"]):not([data-qc="police|safety"]):not([data-qc="people|move"]) { display: none !important; }
+  body[data-ask].chipfold:not(.top1) #m2dQC button[data-qc] { display: inline-flex; align-items: center; }
   /* v2.252.0 경찰서·시도청 지표표 */
   .pix-ctl { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; } .pix-ctl select { height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 13px; padding: 0 8px; max-width: 100%; }
   .pix-wrap { overflow-x: auto; } table.pix { width: 100%; font-size: 12.5px; } table.pix td, table.pix th { white-space: nowrap; padding: 4px 6px; } table.pix td:nth-child(3) { position: relative; min-width: 84px; } .pix-bar { display: block; height: 4px; border-radius: 2px; margin-top: 2px; } table.pix tr[data-pixst] { cursor: pointer; }
@@ -1430,16 +1445,16 @@
 </div>
 <div id="m2dLoad">지도 자료를 읽는 중…</div>
 <script src="js/travel-time.js?v=5"></script>
-<script src="js/map2d.js?v=2.438.0"></script>
+<script src="js/map2d.js?v=2.439.0"></script>
 <script src="js/sim-ui.js?v=32" defer></script>
 <script src="js/sim-area.js?v=19" defer></script>
 <script src="js/sim-pick.js?v=1" defer></script>
 <script src="js/sim-merge.js?v=3" defer></script>
 <script src="js/nowcast.js?v=1" defer></script>
-<script src="js/decide.js?v=9"></script>
+<script src="js/decide.js?v=11"></script>
 <script src="js/link.js?v=25"></script>
 <script src="js/icons.js?v=1"></script>
-<script src="js/show.js?v=10" defer></script>
+<script src="js/show.js?v=11" defer></script>
 <script src="js/live.js?v=5" defer></script>
 <script src="js/deals.js?v=5" defer></script>
 <script src="js/estate.js?v=4" defer></script>

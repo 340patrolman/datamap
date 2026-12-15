@@ -64,6 +64,18 @@
     if (first.st.remain < 4) return '앞 녹색이 곧 끝남 — <b>무리하게 지나지 않기</b>';
     return '<b>이대로</b> 가면 앞 ' + gn + '곳 녹색' + (un ? ' · 자료 없음 ' + un + '곳' : '') + ' <em>· 일정한 속도가 가장 경제적</em>';
   }
+  /* 2026-12-15 일반 모드 — 아래 한 줄이 바로 위 신호 판(gSig)과 같은 신호 이야기만 되풀이하면 숨긴다(한 화면에 같은 말 두 번 · 위쪽 40% 를 신호 글이 차지했다).
+     그다음·셋째 신호를 말하는 줄(앞은 녹색, 그다음은 적색 · 이대로 가면 n곳 녹색)과 긴급·밤 줄은 그대로. 같은 신호인지는 gargo.js 신호 판이 고르는 것(지나온 지 5m 안 첫 신호)과 맞대 본다. */
+  function dupTop(S, P) {
+    var sg = $('gSig'), r = S.route, ks = P.ks, first = ks[0]; if (!first || !sg || sg.style.display === 'none' || !sg.offsetHeight) return false;
+    var pos = r.pos || 0, ns = null; for (var i = 0; i < r.sigs.length; i++) if (r.sigs[i].d > pos - 5) { ns = r.sigs[i]; break; }
+    return dupCore(ns, P);
+  }
+  function dupCore(ns, P) {   /* 판정만 — 관문이 꾸민 값으로 본다 */
+    var ks = P.ks, first = ks[0]; if (!first || !ns || ns !== first.g) return false;
+    var laterRed = ks.slice(1).some(function (k) { return k.st && !k.st.green; });
+    return !first.st || !first.st.green || (first.st.remain < 4 && !laterRed);
+  }
   function place() { var b = 70; ['gTop', 'gSig'].forEach(function (id) { var e = $(id); if (!e) return; var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || !e.offsetHeight) return; b = Math.max(b, e.getBoundingClientRect().bottom); }); EL.style.top = Math.round(b + 6) + 'px'; var sg = $('gSig'); if (sg && sg.offsetHeight && getComputedStyle(sg).display !== 'none') { var R = sg.getBoundingClientRect(); EL.style.left = Math.round(R.left) + 'px'; EL.style.width = Math.round(R.width) + 'px'; EL.style.right = 'auto'; } else { EL.style.left = EL.style.width = EL.style.right = ''; } }   /* 2026-11-17 신호 판과 좌우 끝을 맞춘다(태블릿·가로에서 들쭉날쭉했다) */   /* 위 판 + 신호 판 아래 */
   function tick() {
     var S = window.GARGO && GARGO.state && GARGO.state(), on = !!(S && S.guide && S.route);
@@ -72,11 +84,11 @@
     var M = mode(), nt = night() && M === 'n', h = '<div class="rw">';
     P.ks.forEach(function (k, i) { var V = verb(k, M, nt), nm = String(k.g.nm || '').replace(/</g, '&lt;'); h += '<div class="k ' + V.c + '"><div class="t"><span class="n">' + ['바로 앞', '그다음', '셋째'][i] + '</span><span class="s">' + V.s + (V.s === '?' ? '' : '<small>초</small>') + '</span></div><div class="d">' + km(k.dd) + ' · ' + nm + '</div>' + (V.v ? '<div class="v">' + V.v + '</div>' : '') + '</div>'; });
     for (var j = P.ks.length; j < 3; j++) h += '<div class="k x" style="visibility:hidden"></div>';
-    h += '</div>'; var co = coach(P, M, nt); if (co) h += '<div class="co">' + co + (P.est ? ' <em>(서 있어 속도는 어림)</em>' : '') + '</div>';
+    h += '</div>'; var co = coach(P, M, nt); if (co && M === 'n' && !nt && dupTop(S, P)) co = ''; if (co) h += '<div class="co">' + co + (P.est ? ' <em>(서 있어 속도는 어림)</em>' : '') + '</div>';
     if (h !== LAST) { EL.innerHTML = h; LAST = h; }
     EL.style.display = 'block'; document.body.classList.add('ladder'); place();
   }
   function start() { css(); EL = document.createElement('div'); EL.id = 'gLad'; EL.setAttribute('aria-live', 'polite'); document.body.appendChild(EL); setInterval(function () { try { tick(); } catch (e) {} }, 1000); window.addEventListener('resize', function () { if (EL.style.display === 'block') place(); }); }
-  window.gargoLadder = { plan: plan, verb: verb, coach: coach };
+  window.gargoLadder = { plan: plan, verb: verb, coach: coach, dupTop: dupTop, dupCore: dupCore };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

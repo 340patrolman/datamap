@@ -5,6 +5,7 @@
    · gargo.js 를 고치지 않는다 — 위 칩 줄에 단추 하나, 주소 #spd=1 로도 연다. */
 (function () {
   var W = null, st = null, wl = null, tick = null;
+  var FIRST = false; try { FIRST = localStorage.getItem('tg_gargo_intro') !== '1'; } catch (e) {}   /* 2026-12-15 처음 연 기기 — 소개 창을 닫자마자 「새 기능」 창이 또 떴다(처음 쓰는 사람에게는 다 새 기능) · 그날은 건너뛰고 다음 날부터 */
   function $(id) { return document.getElementById(id); }
   function hav(a, b) { var R = 6371000, r = Math.PI / 180, dLa = (b.la - a.la) * r, dLo = (b.lo - a.lo) * r, s = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a.la * r) * Math.cos(b.la * r) * Math.sin(dLo / 2) * Math.sin(dLo / 2); return 2 * R * Math.asin(Math.min(1, Math.sqrt(s))); }
   var DIR = ['북', '북북동', '북동', '동북동', '동', '동남동', '남동', '남남동', '남', '남남서', '남서', '서남서', '서', '서북서', '북서', '북북서'];
@@ -134,6 +135,7 @@
   window.gargoSpeedo = { open: open, close: close, kind: kind, hav: hav, where: function (la, lo) { return wLoad().then(function () { return where(la, lo); }); } };
   function news() {   /* 새 기능 알림 — 하루 한 번 · 세 번까지 · 8초 뒤 저절로 닫힘 · 「다시 안 봄」 */
     var K = 'tg_gargo_news_spd', o; try { o = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) { return; } var d = new Date(), dk = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+    if (FIRST) { if (!o.d0) { o.d0 = dk; try { localStorage.setItem(K, JSON.stringify(o)); } catch (e) {} } return; } if (o.d0 === dk) return;
     if (o.off || (o.n || 0) >= 3 || o.d === dk || dk > 20261231 || /(^|[#&])(to|spd|q)=/.test(location.hash)) return;
     var tries = 0; (function wait() { var busy = [].some.call(document.querySelectorAll('#gIntro,#gGate,#gCfg,#gList,#gHow.on,#gTour.on'), function (e) { return e.offsetParent || getComputedStyle(e).display !== 'none' && e.offsetHeight; }); var G9 = window.GARGO && GARGO.state && GARGO.state(); if (busy || document.body.classList.contains('guiding') || (G9 && G9.dest)) {   /* 길을 고른 화면은 아래 판을 가리므로 기다린다 */ if (++tries < 60) setTimeout(wait, 2000); return; }
       css(); var N = document.createElement('div'); N.id = 'gSpNews'; N.setAttribute('role', 'dialog'); N.innerHTML = '<b>' + (window.gi ? gi('plane') : '✈') + ' 새 기능 — 이동 속도</b><p>비행기 모드에서도 GPS 만으로 <b>비행기·기차 속도·고도</b>를 보고, <b>세계지도</b> 위에서 지금 지나는 나라·가까운 도시를 본다. 통신·저장 없음 — 저가항공·해외여행 때.</p><div class="bt"><button class="go">열어 보기</button><button class="no">다시 안 봄</button></div><i class="bar"></i>';

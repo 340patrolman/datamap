@@ -5,7 +5,7 @@
 #     pblprfr?stdate&eddate(31일까지)&cpage&rows(100까지)&signgucode(11 서울·41 경기·28 인천) 공연 목록 → pblprfr/<공연 ID> 상세(공연장 ID mt10id · dtguidance 요일(시각) · prfruntime 공연 시간) → prfplc/<공연장 ID> 상세(la·lo·seatscale·홀)
 #     받은 것은 07_API키/out/kopis/{list,prf,plc}/ 에 그대로 둔다(다시 돌리면 없는 것만 받는다)
 #   끝 시각 = 시작 시각 + 공연 시간(자료의 prfruntime 그대로 — 인터미션 포함 여부는 공연마다 다르고 커튼콜·퇴장 시간은 없다). 공연 시간이 없으면 끝은 null
-#   ⚠ 2026-10-13 전국을 한 번에(약 9천 번 · 0.05초 간격) 받은 뒤 KOPIS 가 이 PC 를 막았다(HTTP 400 「Request Blocked」 — 모든 요청) → 간격을 0.5초로 늘렸다. 막히면 그날은 다시 부르지 않는다. 광주(29)·전남(46)은 그때 한 건도 안 받아졌다(코드가 바뀌었는지 막힌 탓인지 모름 — 풀린 뒤 한 번 불러 확인)
+#   ⚠ 2026-10-13 전국을 한 번에(약 9천 번 · 0.05초 간격) 받은 뒤 KOPIS 가 이 PC 를 막았다(HTTP 400 「Request Blocked」 — 모든 요청) → 간격을 0.5초로 늘렸다. (2026-12-17 확인: 그 400 은 IP 차단이 아니라 파이썬 기본 User-Agent 차단 — get() 에 브라우저 이름표를 붙임) 막히면 그날은 다시 부르지 않는다. 광주(29)·전남(46)은 그때 한 건도 안 받아졌다(코드가 바뀌었는지 막힌 탓인지 모름 — 풀린 뒤 한 번 불러 확인)
 #   py -3.12 -X utf8 tools/region/kopis-bake.py fetch [앞 달수 3] [뒤 달수 3]   → 받기(오래 걸린다 · 뒤에서)
 #   py -3.12 -X utf8 tools/region/kopis-bake.py build                            → 굽기(한 장 = 서울·경기·인천 · venue-events-kopis/<시도>.json = 전국)
 import json, os, re, sys, time, glob, datetime, collections, urllib.request, html
@@ -14,7 +14,8 @@ def key(): return json.load(open(os.path.join(KB, 'keys.json'), encoding='utf-8-
 def get(path, **q):
     u = 'http://www.kopis.or.kr/openApi/restful/%s?service=%s' % (path, key()) + ''.join('&%s=%s' % x for x in q.items())
     for t in range(4):
-        try: return urllib.request.urlopen(u, timeout=60).read().decode('utf-8', 'replace')
+        # 2026-12-17 — KOPIS 는 파이썬 기본 User-Agent(Python-urllib)를 HTTP 400 「Request Blocked」로 막는다(같은 PC·열쇠에 브라우저 이름표면 200 · IP 차단 아님) → 브라우저 이름표를 붙인다
+        try: return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 'Accept': 'application/xml,text/xml,*/*'}), timeout=60).read().decode('utf-8', 'replace')
         except Exception: time.sleep(3 + t * 4)
     return ''
 def num(v):

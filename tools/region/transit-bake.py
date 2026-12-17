@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 KB = os.path.join(os.path.dirname(ROOT), '07_API키')
 HJD = os.path.join(os.path.dirname(ROOT), '13_관할경계', '원자료', 'hjd20260701.geojson')
 spec = importlib.util.spec_from_file_location('fb', os.path.join(ROOT, 'tools', 'flow-bake.py')); fb = importlib.util.module_from_spec(spec); spec.loader.exec_module(fb)
-YM = '202610'   # 다음 달로 올릴 때 이 한 줄만(버스 CSV 이름·나눌 날 수·출처 글이 따라온다 · 2026-11-08 06월 → 10월)
+YM = '202611'   # 다음 달로 올릴 때 이 한 줄만(버스 CSV 이름·나눌 날 수·출처 글이 따라온다 · 2026-11-08 06월 → 10월 · 2026-12-17 → 11월)
 import calendar
 ND = calendar.monthrange(int(YM[:4]), int(YM[4:]))[1]   # 그 달 날 수(종전 ÷30 고정 — 31일 달이면 하루 평균이 3% 컸다)
 YMK = '%s년 %d월' % (YM[:4], int(YM[4:]))

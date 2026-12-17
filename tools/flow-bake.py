@@ -78,7 +78,7 @@ def bake_flow():
     ids = {b['id'] for b in pub['bus']['items']}
     bus = {i: [[0] * 24, [0] * 24] for i in ids}
     import calendar
-    YM = '202610'   # 교통카드 달 — 다음 달로 올릴 때 이 한 줄(2026-11-08 06 → 10 · transit-bake.py 와 같은 달)
+    YM = '202611'   # 교통카드 달 — 다음 달로 올릴 때 이 한 줄(2026-11-08 06 → 10 · 2026-12-17 → 11 · transit-bake.py 와 같은 달)
     ND = calendar.monthrange(int(YM[:4]), int(YM[4:]))[1]; YMK = '%s년 %d월' % (YM[:4], int(YM[4:]))
     f = os.path.join(KB, 'out', '%s년_버스노선별_정류장별_시간대별_승하차_인원_정보(%s월).csv' % (YM[:4], YM[4:]))
     with open(f, encoding='cp949', newline='') as h:

@@ -271,6 +271,8 @@
   body.guiding #gTop .arw { width: calc(46px * var(--fz, 1)); height: calc(46px * var(--fz, 1)); font-size: calc(30px * var(--fz, 1)); } body.guiding #gTop .arwc { max-width: calc(50px * var(--fz, 1)); } body.guiding #gTop .tx span { letter-spacing: -.3px; overflow-wrap: normal; }   /* 길 이름이 「남부순환/로」처럼 글자 가운데서 꺾이던 것 */
   @media (max-width: 420px), (min-width: 760px) { body.guiding #gBot .eta .here { display: none; } }   /* 가로·펼친 화면 옆 판(380px)에서도 같은 까닭 — ☰ 단추가 판 밖으로 밀렸다 */
   /* v0.51.1 첫 화면 바로가기 칩 · 밤 화면 강조 글 */
+  #gBot .hint.fs { line-height: 1.45; } #gBot .hint.fs .lead { font-size: calc(17px * var(--fz, 1)); } #gBot .hint.fs .fs1 { display: block; font-size: calc(13.5px * var(--fz, 1)); font-weight: 600; letter-spacing: -.3px; color: var(--ink); margin-top: 3px; } #gBot .hint.fs .nofrom { font-size: calc(12.5px * var(--fz, 1)); }   /* v0.61.1 첫 화면 안내 세 줄 */
+  #gBot .hint.fs + .qpl { margin-top: 6px; }
   #gBot .qpl { display: flex; gap: 8px; overflow-x: auto; margin: 10px -2px 2px; padding: 2px; scrollbar-width: none; } #gBot .qpl::-webkit-scrollbar { display: none; }
   #gBot .qpl button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--solid); color: var(--ink); font-size: calc(14px * var(--fz, 1)); font-weight: 800; box-shadow: 0 1px 3px rgba(15,23,42,.08); max-width: 62vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #gBot .qpl button i { font-style: normal; } #gBot .qpl button:active { transform: scale(.97); }
@@ -377,7 +379,7 @@
 <script src="../js/travel-time.js?v=5"></script>
 <script src="../js/station-reach.js?v=3"></script>
 <script src="icons.js?v=2"></script>
-<script src="gargo.js?v=0.61.0"></script>
+<script src="gargo.js?v=0.61.1"></script>
 <script src="speedo.js?v=6"></script>
 <script src="sigladder.js?v=8"></script>
 <script src="guide.js?v=3"></script>

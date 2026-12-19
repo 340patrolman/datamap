@@ -33,6 +33,8 @@ TASKS = [
 
 # 🎬 보면서 배우기 — 질문 카드(소유자 2026-12-19 「이미지와 모션으로 설명 · 경찰과 시민 누구나」) — [id, 그림, 질문, 누가, 동작 종류, 따라 하기 3걸음, 알아낼 수 있는 것, 켜 볼 레이어 키, 한계(없으면 빈칸)]
 #   동작 그림은 모양만 그린 예시다 — 숫자를 지어 넣지 않는다 · 값은 지도에서 직접 본다 · guide.html 의 mo() 가 그린다
+GLOSSARY = [["계획값", "경찰·교통과가 정해 둔 신호 시간표(PDF 등). 실제 도로에서 도는 값과 다를 수 있다."], ["실측", "기계가 실제로 받아 둔 값(신호 기록·통행속도 등). 받은 시각이 카드에 적힌다."], ["근사 · 설계값", "실제를 못 구해 계산·가정으로 채운 값. 카드에 「근사」「설계값」이라고 밝힌다. 사실 확인용으로 쓰지 말 것."], ["채움 값", "측정이 없을 때 시스템이 고정으로 내는 숫자. 새벽에도 같은 값이면 실측이 아니다."], ["잠정", "같은 요일 갈래로 본 날이 3일 미만이라 아직 믿기 이른 평소값."], ["주기 · 현시 · 옵셋", "주기 = 신호가 한 바퀴 도는 시간. 현시 = 그 안에서 한 묶음의 방향이 녹색을 받는 단계. 옵셋 = 이웃 교차로와 시작 시각을 맞추는 어긋남."], ["이동류", "교차로에서 차가 가는 갈래(직진·좌회전·우회전 등 방향별)."], ["100m 칸 · 250m 칸", "자료를 가로세로 100m·250m 네모로 묶어 센 것. 칸 안의 정확한 위치는 모른다. 교차로 밖 길 위 사고가 섞일 수 있다."], ["행정동 · 법정동", "행정동 = 주민센터 기준 동(통계에 많이 쓰임). 법정동 = 주소 기준 동. 둘은 경계가 다를 수 있다."], ["비어 있음 ≠ 없음", "자료가 안 들어온 곳은 비어 있다. 비어 있다는 것이 「없다·안전하다」는 뜻이 아니다."], ["출처 등급", "공식 원문 자료인지, 해석·추정인지 카드에서 구분해 적는다. 추정은 결론으로 삼지 않는다."]]
+
 SCENES = [
     ['sig', '🚦', '이 교차로 신호는 몇 초마다 바뀌지?', '모두', 'sig',
      ['레이어에서 「🚦 신호 주기」를 켠다', '교차로 점을 누른다', '카드의 방향별 녹색·적색 초와 주기를 읽는다'],
@@ -301,7 +303,7 @@ def main():
                 n2 = _nm(layers[k2]['nm'])
                 if n2 and n2 not in ex: ex.append(n2)
             over.append([top[0], top[1], grp[1], len(ks), ex[:4], OVER.get(grp[0], '')])
-    out = {'schema': 'tg-guide/1', 'over': over, 'made': datetime.date.today().isoformat(), 'ver': ver, 'about': ABOUT, 'police': POLICE, 'onto': orc, 'howto': HOWTO, 'scenes': SCENES, 'life': LIFE, 'hidden': HIDDEN, 'infer': INFER, 'spec': spec, 'tasks': TASKS, 'tools': tools, 'cats': cats, 'layers': layers, 'help': helps, 'where': where, 'files': files,
+    out = {'schema': 'tg-guide/1', 'over': over, 'made': datetime.date.today().isoformat(), 'ver': ver, 'about': ABOUT, 'police': POLICE, 'onto': orc, 'howto': HOWTO, 'scenes': SCENES, 'glossary': GLOSSARY, 'life': LIFE, 'hidden': HIDDEN, 'infer': INFER, 'spec': spec, 'tasks': TASKS, 'tools': tools, 'cats': cats, 'layers': layers, 'help': helps, 'where': where, 'files': files,
            'n': {'layers': len(layers), 'help': sum(1 for k2 in layers if k2 in helps), 'files': len(files)}}
     json.dump(out, open(os.path.join(ROOT, 'data', 'guide.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     miss = [k2 for k2 in layers if k2 not in helps]

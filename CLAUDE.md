@@ -95,3 +95,4 @@
 * 학교 위치 공식 자료(data.go.kr 15021148) — 키 활용신청은 소유자 몫.
 * 경기 유치원 자리 못 잡은 488곳 · 서울 경로당 21%.
 * 🎬 2026-12-19 **사용설명서 「보면서 배우기」** — guide.html 맨 위 절(#scenes) · 질문 카드 9장(신호·사고·학교·술자리·시간대·행사·동·침수·약도) = `tools/region/guide-bake.py` 의 `SCENES` → `data/guide.json` 의 `scenes`(덧붙이기) · 그림은 CSS 움직임뿐(막대는 모양 예시 · 지어낸 값 없음 · 모션 줄임 설정이면 끝 장면 고정) · 「내 지도에서 해 보기」 = `./#ly=<층 키>`. ⚠ 클라우드에서는 guide-bake 가 data/r/index.json 이 없어 못 돌아 guide.json 에 scenes 만 직접 붙임 → **PC 에서 guide-bake.py · ai-guide-bake.py 다시 돌릴 것**(결과는 scenes 포함 같음).
+* 🧭 2026-12-19 **첫 방문 안내 `js/coach.js`**(지도 v2.441.0 캐시 · map2d.js 무수정 · index.html script 한 줄) — 처음 여는 기기에만 3단계 카드(🗂 레이어 → 점 누르기 → 📖 이용방법 → 「그림으로 배우기」 guide.html#scenes) · 주소에 lat·lon·ly·here·gps·lnk 가 있으면(T-Book 등) 안 뜸 · 확인코드 통과(`:root.gated` 해제) 뒤 · 저장 `tg_map2d_coach1` · 다시 보기 = 주소 `#coach=1` 또는 `tgCoach.open()` · 사용설명서 「📚 낱말 풀이」 = guide-bake.py `GLOSSARY`(guide.json `glossary`).

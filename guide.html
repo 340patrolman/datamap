@@ -78,7 +78,7 @@
 <header>
   <div class="hd"><h1>📖 데이터 압축지도 사용설명서</h1><a href="./">← 지도로</a></div>
   <div class="sr"><input id="q" type="search" placeholder="찾기 — 예: 신호, 사고, 관할, 반려동물, 침수, 매출" autocomplete="off"></div>
-  <nav><a href="#scenes">🎬 보면서 배우기</a><a href="#over">📦 자료 한눈에</a><a href="#about">🌟 이 지도는</a><a href="#how">🚀 쓰는 법</a><a href="#life">🏡 내 생활에 보탬</a><a href="#hidden">🔦 숨은 기능</a><a href="#police">👮 경찰 통계</a><a href="#onto">🧩 엮어서 답 찾기</a><a href="#infer">🔎 알아낼 수 있는 것</a><a href="#task">🧭 할 수 있는 일</a><a href="#layer">🗂 레이어 사전</a><a href="#data">📦 자료 목록</a><a href="#spec">📋 제원</a><a href="#make">🛠 어떻게 만들었나</a></nav>
+  <nav><a href="#scenes">🎬 보면서 배우기</a><a href="#over">📦 자료 한눈에</a><a href="#gloss">📚 낱말 풀이</a><a href="#about">🌟 이 지도는</a><a href="#how">🚀 쓰는 법</a><a href="#life">🏡 내 생활에 보탬</a><a href="#hidden">🔦 숨은 기능</a><a href="#police">👮 경찰 통계</a><a href="#onto">🧩 엮어서 답 찾기</a><a href="#infer">🔎 알아낼 수 있는 것</a><a href="#task">🧭 할 수 있는 일</a><a href="#layer">🗂 레이어 사전</a><a href="#data">📦 자료 목록</a><a href="#spec">📋 제원</a><a href="#make">🛠 어떻게 만들었나</a></nav>
 </header>
 <main id="main"><p class="empty">설명서를 읽는 중…</p></main>
 <script>
@@ -100,6 +100,13 @@
   var MOT = { sig: ['🚦 방향별 녹색·적색', ''], acc: ['💥 시간대별 사고(모양 예시)', ''], sz: ['🏫 보호구역 · 둘레', '<i class="zone"></i>'], night: ['🌙 동마다 막대 다섯', '<i class="pth"></i>'], time: ['🕒 시각을 바꾸면', '<i class="slb"></i><i class="slk"></i>'], evt: ['📢 일시 · 장소 · 관할서', ''], dong: ['🏘 이 동네 한눈에', ''], flood: ['🌧 침수 흔적', '<i class="water"></i>'], draw: ['🗺 A4 요도', '<i class="sheet"></i><i class="bus" style="left:12%;top:30%"></i><i class="bus" style="left:25%;top:30%"></i><i class="bus" style="left:38%;top:30%"></i>'] };
   var HOT = { sig: '52%,46%', acc: '50%,44%', sz: '36%,40%', night: '60%,44%', time: '52%,46%', evt: '58%,44%', dong: '48%,42%', flood: '44%,50%', draw: '30%,46%' };
   function mo(k) { var m = MOT[k] || MOT.sig, h = (HOT[k] || '52%,46%').split(','); return '<div class="mo k-' + k + '" aria-hidden="true" style="--hx:' + h[0] + ';--hy:' + h[1] + '"><i class="rd r1"></i><i class="rd r2"></i><i class="rd r3"></i>' + (k === 'flood' ? '' : '') + m[1] + '<b class="hot"></b><i class="rip"></i><span class="fg">👆</span><div class="mc"><em>' + m[0] + '</em>' + (k === 'dong' ? '<i></i>' : '') + '<s class="b1"></s><s class="b2"></s><s class="b3"></s><s class="b4"></s></div></div>'; }
+  function gloss(w) {
+    if (!G.glossary) return '';
+    var T = G.glossary.filter(function (t) { return hit(t.join(' '), w); });
+    if (!T.length) return '';
+    return '<section id="gloss"><h2>📚 낱말 풀이</h2><p class="lead">카드에 나오는 낱말 중 헷갈리기 쉬운 것. 누르면 펼쳐진다.</p>'
+      + T.map(function (t) { return '<details class="file"><summary>' + t[0] + '</summary><p>' + t[1] + '</p></details>'; }).join('') + '</section>';
+  }
   function scenes(w) {
     if (!G.scenes) return '';
     var S = G.scenes.filter(function (t) { return (WHO === 'all' || t[3] === '모두' || t[3] === WHO) && hit(t.join(' '), w); });
@@ -116,6 +123,7 @@
     var nH = G.n.help, nL = G.n.layers;
     h += '<section id="top"><div class="kpi"><span><b>' + G.tasks.length + '</b><small>할 수 있는 일</small></span><span><b>' + nL + '</b><small>레이어(켜고 끄는 층)</small></span><span><b>' + G.files.length + '</b><small>자료 파일</small></span><span><b>' + G.tools.length + '</b><small>도구</small></span></div><p class="lead">지도 판 ' + esc(G.ver) + ' · 설명서 ' + esc(G.made) + ' · 이 설명서는 지도 코드와 자료 목록에서 저절로 뽑아 만든다(지도와 어긋나지 않게).</p></section>';
     h += scenes(w);
+    h += gloss(w);
     /* 0-0 이 지도만의 특징 · 활용 범위 · 왜 이런 자료까지 (2026-10-18) */
     if (!w && G.over && G.spec) { var Zo = G.spec.size, ro = 0; Object.keys(Zo.regions || {}).forEach(function (k) { ro += Zo.regions[k]; });
       h += '<section id="over"><h2>📦 자료 한눈에</h2><p class="lead">공공기관이 공개한 자료만 모았다 — 모두 <b>' + kb(Zo.total) + '</b>(지도·공통 자료 ' + kb(Zo.site) + ' · 시군구별 자료 ' + kb(ro) + ' · 바탕 지도 조각 ' + kb(Zo.tiles) + '). ' + G.spec.sidos + '개 시·도 · 시군구 ' + G.spec.gus + '곳 · 읍면동 ' + G.spec.dongs.toLocaleString() + '곳. 폰은 보고 있는 지역 것만 받는다. 묶음을 누르면 그 레이어 설명으로 간다.</p><table class="spec ov"><tbody>'

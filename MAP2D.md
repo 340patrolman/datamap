@@ -1077,3 +1077,6 @@ b3Tap(건물 누름 → b3Card) · elvLoad/elvAt/elvDraw(nav-six 노드 높이 I
 
 ## v2.444.0 빠진 직진 채우기
 sdFillSt/sdFillAll(sigdir 기록 읽을 때) — 짝(et·wt / nt·st) 직진 한쪽 빈 기록을 같은 교차로 다른 기록의 차이 중앙값으로 채움 · 참고 기록 2건 미만이거나 차이가 들쭉날쭉하면 안 채움 · o.fill · 그림 「≈」 표시.
+
+## v2.445.0 화면 주소 공유
+shareUrl/shareView/shareApply · #vw=lat,lon,s · 켠 층은 on 중 바탕 층을 뺀 것 · 700ms·2200ms 두 번 적용(첫 자동 맞춤을 덮기 위해) · 첫 방문 안내 정규식에 vw 추가.

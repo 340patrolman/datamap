@@ -5,7 +5,7 @@
   function mark() { try { localStorage.setItem(KEY, '1'); } catch (e) {} }
   var h = location.hash || '';
   var force = /[#&]coach=1/.test(h);
-  if (!force && (seen() || /(^|[#&])(lat|lon|ly|here|gps|lnk)=/.test(h))) return;
+  if (!force && (seen() || /(^|[#&])(lat|lon|ly|vw|here|gps|lnk)=/.test(h))) return;
   var STEPS = [
     ['🗂', '보고 싶은 것을 켠다', '위쪽 「🗂 레이어」를 눌러 사고·신호·학교·상권 같은 층을 고릅니다. 여러 개를 함께 켜도 됩니다.', 'm2dFold'],
     ['👆', '지도의 점·구역을 누른다', '켠 층의 점이나 구역을 누르면 그 자리의 카드가 열려 숫자와 출처가 나옵니다.', null],

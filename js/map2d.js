@@ -3538,15 +3538,40 @@
   var SGC = { cell: null, st: {}, at: {}, its: null, fb: 0, st3: 0 };   /* st[칸] 1 받는 중 · 2 받음 · 3 낡음(색인이 새로 왔다 — 다음에 쓸 때 다시) · 4 실패(1분 뒤 다시) */
   function sigdStub(f) { var a = [{ v: f & 1 ? 1 : 0, a: f & 2 ? 1 : 0, stub: 1 }]; a.stub = 1; return a; }
   function sigdPrep() { var J = D.sigd;
-    if (!J) { if (!SGC.fb) { SGC.fb = 1; fetch('data/sigdir-seoul.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.its) { D.sigd = j; draw(); } }).catch(function () {}); } return; }
+    if (!J) { if (!SGC.fb) { SGC.fb = 1; fetch('data/sigdir-seoul.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.its) { sdFillAll(j.its); D.sigd = j; draw(); } }).catch(function () {}); } return; }
     if (J.its || !J.fl) return; var its = {}, old = SGC.its || {}; Object.keys(J.fl).forEach(function (k) { var o = old[k]; its[k] = o && !o.stub ? o : sigdStub(J.fl[k]); }); J.its = its; SGC.its = its; SGC.cell = J.cell || null; }
   function sigdKey(no) { var q = D.sigd && D.sigd.pts && D.sigd.pts[no], c = SGC.cell; return q && c ? Math.floor(q[0] / c[0]) + '_' + Math.floor(q[1] / c[1]) : 'x'; }
   function sigdNeed(no) { if (!SGC.cell) return; var key = sigdKey(no), st = SGC.st[key]; if (st === 1 || st === 2) return; if (st === 4 && Date.now() - (SGC.at[key] || 0) < 60000) return; SGC.st[key] = 1;
-    fetch('data/sigdir/c/' + key + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { var I = D.sigd && D.sigd.its; if (I && j && j.its) Object.keys(j.its).forEach(function (k) { I[k] = j.its[k]; }); if (D.sigd && j && j.pl) { var P9 = D.sigd.pl || (D.sigd.pl = {}); Object.keys(j.pl).forEach(function (k) { P9[k] = j.pl[k]; }); } if (D.sigd && j && j.tod) { var T9 = D.sigd.tod || (D.sigd.tod = {}); Object.keys(j.tod).forEach(function (k) { T9[k] = j.tod[k]; }); } SGC.st[key] = 2;   /* v2.314.1 시각대별 주기(tod)도 칸 파일에서(색인 1.06MB 중 0.91MB · 2026-11-08 06시부터 색인에서 빠진다) */   /* v2.290.2 계획표(pl)도 칸 파일에서(다른 세션 cc0e6161 · 색인에서 곧 빠진다) */ draw(); if (sel && $('m2dCard').classList.contains('on')) show(sel.it); })
+    fetch('data/sigdir/c/' + key + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { var I = D.sigd && D.sigd.its; if (I && j && j.its) Object.keys(j.its).forEach(function (k) { I[k] = j.its[k]; sdFillSt(I[k]); }); if (D.sigd && j && j.pl) { var P9 = D.sigd.pl || (D.sigd.pl = {}); Object.keys(j.pl).forEach(function (k) { P9[k] = j.pl[k]; }); } if (D.sigd && j && j.tod) { var T9 = D.sigd.tod || (D.sigd.tod = {}); Object.keys(j.tod).forEach(function (k) { T9[k] = j.tod[k]; }); } SGC.st[key] = 2;   /* v2.314.1 시각대별 주기(tod)도 칸 파일에서(색인 1.06MB 중 0.91MB · 2026-11-08 06시부터 색인에서 빠진다) */   /* v2.290.2 계획표(pl)도 칸 파일에서(다른 세션 cc0e6161 · 색인에서 곧 빠진다) */ draw(); if (sel && $('m2dCard').classList.contains('on')) show(sel.it); })
       .catch(function () { SGC.st[key] = 4; SGC.at[key] = Date.now(); }); }
   function sigdPl(no) { no = String(no); var P = D.sigd && D.sigd.pl; if (P && P[no]) return P[no]; if (D.sigd && D.sigd.fl && D.sigd.fl[no] != null && SGC.cell) sigdNeed(no); return null; }   /* v2.290.2 계획표 한 줄 — 색인에 없으면 그 칸 파일을 받는다 */
+  function sdFillSt(L) {
+    if (!L || !L.length || L.stub || L._fl) return;
+    L._fl = 1;
+    var PAIR = [['et', 'wt'], ['nt', 'st']], ws = function (o, d) { var r = null; (o.mv || []).forEach(function (m) { if (m[0] === d && m[1] === 'St' && m[2] != null) r = m; }); return r; };
+    var med = function (a) { a = a.slice().sort(function (x, y) { return x - y; }); return a[Math.floor(a.length / 2)]; };
+    PAIR.forEach(function (pr) {
+      [[pr[0], pr[1]], [pr[1], pr[0]]].forEach(function (q) {
+        var X = q[0], Y = q[1], dg = [], ds = [];
+        L.forEach(function (o) { var a = ws(o, X), b = ws(o, Y); if (a && b && o.cyc) { dg.push(a[2] - b[2]); var d = ((a[5] - b[5]) % o.cyc + o.cyc * 1.5) % o.cyc - o.cyc / 2; ds.push(d); } });
+        if (dg.length < 2) return;
+        var mg = med(dg), msd = med(ds), okN = 0;
+        dg.forEach(function (v, i) { if (Math.abs(v - mg) <= 3 && Math.abs(ds[i] - msd) <= 4) okN++; });
+        if (okN < 2 || okN < dg.length * 2 / 3) return;
+        L.forEach(function (o) {
+          if (!o.mv || ws(o, X)) return;
+          var b = ws(o, Y); if (!b || !o.cyc) return;
+          var g = b[2] + mg, st = ((b[5] + msd) % o.cyc + o.cyc) % o.cyc;
+          if (g < 8 || g > o.cyc * 0.8) return;
+          o.mv.push([X, 'St', g, b[3], Math.max(0, o.cyc - g - b[3]), st, b[6] || 1]);
+          (o.fill = o.fill || []).push(X);
+        });
+      });
+    });
+  }
+  function sdFillAll(I) { if (I) Object.keys(I).forEach(function (k) { sdFillSt(I[k]); }); }
   function sigdRec(no) { if (no == null) return null; no = String(no); var I = D.sigd && D.sigd.its, L = I && I[no]; if (!L) return null; if (L.stub) { sigdNeed(no); return null; } if (SGC.st3 && SGC.st[sigdKey(no)] === 3) sigdNeed(no); return L; }
-  function sigdRefresh() { if (!SGC.cell) { fetch('data/sigdir-seoul.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.its) D.sigd = j; }).catch(function () {}); return; }
+  function sigdRefresh() { if (!SGC.cell) { fetch('data/sigdir-seoul.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.its) { sdFillAll(j.its); D.sigd = j; } }).catch(function () {}); return; }
     fetch(FILES.sigd).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (!j || !j.fl || (D.sigd && j.made === D.sigd.made)) return; var op9 = D.sigd && D.sigd.pl, ot9 = D.sigd && D.sigd.tod; D.sigd = j; if (!j.pl && op9) j.pl = op9; if (!j.tod && ot9) j.tod = ot9; sigdPrep(); Object.keys(SGC.st).forEach(function (k) { if (SGC.st[k] === 2) SGC.st[k] = 3; }); SGC.st3 = 1; }).catch(function () {}); }
   function sdObs(no) { var L = sigdRec(no); if (!L || !L.length) return null;
     /* v2.177.0 종전엔 「받은 시각이 지금과 가장 가까운 기록」 하나만 봤다 — 서초 164곳을 훑으니 16시에 15:00~15:05 창(계획이 바뀌는 사이 · 주기 168·171·178초 같은 한 번뿐인 값 · 이동류 여섯이 못 읽힘)이 뽑히는 곳이 여럿.
@@ -3600,7 +3625,8 @@
         return c === 'l' ? '<circle data-c="l" cx="' + f(cx) + '" cy="' + f(cy) + '" r="4.3" fill="#0b1220"/><path data-c="la" d="M' + f(cx - 3.6) + ' ' + f(cy) + 'l3.1 -3.1v2.1h3.7v2h-3.7v2.1z" fill="' + LOFF.l + '"/>' : '<circle data-c="' + c + '" cx="' + f(cx) + '" cy="' + f(cy) + '" r="4.3" fill="' + LOFF[c] + '"/>'; }).join('') + '</g>';
       var lb = P2(u, r, 92, RW + 15), tq = P2(u, r, 74, RW + 15 + (hz ? 0 : 0));
       s2 += '<text x="' + f(lb[0]) + '" y="' + f(lb[1] + 4) + '" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor">' + SDN[d] + '</text>';
-      s2 += '<text data-rsec="' + d + '" x="' + f(tq[0] + (hz ? 0 : -u[0] * 33)) + '" y="' + f(tq[1] + (hz ? (u[1] < 0 ? 21 : -12) : 4.5)) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#15803d">' + (sec[d] ? '녹 ' + sec[d].map(function (q) { return Math.round(q[0]); }).join('·') : '') + '</text>'; });
+      s2 += '<text data-rsec="' + d + '" x="' + f(tq[0] + (hz ? 0 : -u[0] * 33)) + '" y="' + f(tq[1] + (hz ? (u[1] < 0 ? 21 : -12) : 4.5)) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#15803d">' + (sec[d] ? '녹 ' + ((o.fill || []).indexOf(d) >= 0 ? '≈' : '') + sec[d].map(function (q) { return Math.round(q[0]); }).join('·') : '') + '</text>'; });
+    if (o.fill && o.fill.length) s2 += '<text x="100" y="10" text-anchor="middle" font-size="9" font-weight="700" fill="#854d0e">≈ ' + o.fill.map(function (d) { return ({ et: '동', wt: '서', nt: '북', st: '남' })[d] || d; }).join('·') + ' 직진 = 어림(다른 기록으로 채움)</text>';
     return s2 + '<text data-now="1" x="100" y="213" text-anchor="middle" font-size="12" font-weight="800" fill="#15803d"></text></svg>'; }
   var LOFF = { r: '#7f1d1d', y: '#713f12', l: '#14532d', g: '#14532d' }, LON = { r: '#ef4444', y: '#facc15', l: '#22c55e', g: '#22c55e' };
   function sdRosePaint(o, ok, now, sel) {   /* v2.296.0 소유자 「동서남북 화살표를 진행색이 녹색일 때 녹색으로 · 남은 초도」 — 지금 몇 초(sdLive)가 될 때만 · 화살표 = 그 이동류의 지금 색(녹 굵게 · 황 · 적은 흐리게) · 신호등 = 그 쪽에서 들어오는 이동류 가운데 녹색이 하나라도 있으면 녹색(직진 먼저 · 좌회전만이면 「좌」) · 황색 · 아니면 적색 + 녹색까지 남은 초 */

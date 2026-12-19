@@ -10,7 +10,7 @@ import sys, json, os, threading, http.server, socketserver, functools, hashlib
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, 'data', 'guide-img')
 LAT, LON = 37.4837, 127.0324
-KEYS = ['sig', 'jct', 'sz', 'duir', 'evt', 'flt', 'acc', 'cam', 'fatal', 'er', 'tgis', 'bus', 'jur', 'pol']
+KEYS = ['sig', 'jct', 'sz', 'duir', 'evt', 'flt', 'acc', 'cam', 'fatal', 'bus', 'jur', 'pol']
 
 def main():
     from playwright.sync_api import sync_playwright
@@ -33,15 +33,16 @@ def main():
             c = b.new_context(viewport={'width': 480, 'height': 300}, device_scale_factor=1)
             c.add_init_script("try{localStorage.setItem('tg_map2d_gate','1');localStorage.setItem('tg_map2d_coach1','1')}catch(e){}")
             pg = c.new_page()
+            pg.set_default_timeout(25000)
             try:
                 pg.goto('http://127.0.0.1:%d/index.html#lat=%s&lon=%s&ly=%s&h=18' % (port, LAT, LON, k), wait_until='commit')
                 pg.wait_for_selector('#m2dLayN', timeout=40000)
                 pg.wait_for_timeout(4000)
                 pg.add_style_tag(content='.row1,#m2dChips,#m2dQuick,#m2dCard,#m2dSheet,#m2dLegB,#m2dHereB,#m2dToolB,#m2dGetB,#m2dFsB,#tgCoach{display:none!important}')
                 pg.wait_for_timeout(500)
-                png = pg.screenshot(type='jpeg', quality=70)
+                png = pg.screenshot(type='jpeg', quality=70, timeout=25000)
             except Exception as e:
-                print(k, '실패', e); c.close(); continue
+                print(k, '실패 — 건너뜀(', str(e)[:60], ')'); c.close(); continue
             c.close()
             hsh = hashlib.md5(png).hexdigest()
             if hsh in seen:

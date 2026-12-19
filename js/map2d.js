@@ -602,7 +602,36 @@
     if (HOUR != null) u += '&h=' + HOUR;
     if (B3D) u += '&b3d=1';
     if (B3E) u += '&elv=1';
+    var cd = shareCard();
+    if (cd) u += '&cd=' + cd;
     return u;
+  }
+  function llOf(m) { return (LAT0 - m[1] / KY).toFixed(6) + ',' + (m[0] / KX + LON0).toFixed(6); }
+  function shareCard() {
+    var it = sel && sel.it;
+    if ($('m2dCard') && $('m2dCard').classList.contains('on')) {
+      if (B3SEL && B3D) return 'b3:' + llOf([(B3SEL.bx[0] + B3SEL.bx[1]) / 2, (B3SEL.bx[2] + B3SEL.bx[3]) / 2]);
+      if (it && it.kind === 'sgd' && /^[0-9]+$/.test(String(it.no))) return 'sgd:' + it.no;
+      if (it && it.kind === 'dong' && it.d && it.d.c && isFinite(it.d.c[0])) return 'dong:' + llOf(it.d.c);
+    }
+    return '';
+  }
+  function shareCardApply() {
+    var m = /[#&]cd=(b3|sgd|dong):([0-9.,-]+)/.exec(location.hash); if (!m) return;
+    var done = false, tries = 0, kind = m[1], a = m[2].split(',');
+    var one = function () {
+      if (done) return; tries++;
+      try {
+        if (kind === 'sgd') { var q = D.sigd && D.sigd.pts && D.sigd.pts[a[0]]; if (q) { var s0 = S(P(q[1], q[0])), it0 = { kind: 'sgd', no: a[0], q: q }; sel = { x: s0[0], y: s0[1], r: 8, it: it0 }; show(it0); draw(); done = true; } }
+        else {
+          var pm = P(+a[1], +a[0]);
+          if (kind === 'dong') { var d = dongAtM(pm); if (d) { var s1 = S(pm), it1 = { kind: 'dong', d: d }; sel = { x: s1[0], y: s1[1], r: 12, it: it1 }; show(it1); draw(); done = true; } }
+          else { if (!B3D) b3Toggle(true); var hb = null; BLD3.forEach(function (b) { if (!hb && pm[0] >= b.bx[0] && pm[0] <= b.bx[1] && pm[1] >= b.bx[2] && pm[1] <= b.bx[3] && b3In(pm[0], pm[1], b.p, 0, 0, 1, 0)) hb = b; }); if (hb) { b3Card(hb); done = true; } }
+        }
+      } catch (e) { }
+      if (!done && tries < 6) setTimeout(one, 1500);
+    };
+    setTimeout(one, 2800);
   }
   function shareView() {
     var u = shareUrl();
@@ -618,6 +647,7 @@
     setTimeout(go, 700); setTimeout(go, 2200);
   }
   shareApply();
+  shareCardApply();
   function b3Load() {
     if (!B3D || view.s < 0.3 || !seoulNear() || B3N >= 6) return;
     var W = cv.clientWidth, H = cv.clientHeight, A = M(0, 0), B = M(W, H), ex = 2438 + (LON0 - 127.0077) * KX, ez = 1743 + (37.4917 - LAT0) * KY, need = [];

@@ -1080,3 +1080,6 @@ sdFillSt/sdFillAll(sigdir 기록 읽을 때) — 짝(et·wt / nt·st) 직진 한
 
 ## v2.445.0 화면 주소 공유
 shareUrl/shareView/shareApply · #vw=lat,lon,s · 켠 층은 on 중 바탕 층을 뺀 것 · 700ms·2200ms 두 번 적용(첫 자동 맞춤을 덮기 위해) · 첫 방문 안내 정규식에 vw 추가.
+
+## v2.446.0 화면 주소에 카드
+shareCard/shareCardApply — sgd(번호)·dong(가운데 점)·b3(건물 가운데 점) 세 종류. 확인: 세 종류 모두 새 탭에서 카드가 열림.

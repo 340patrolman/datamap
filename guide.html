@@ -32,6 +32,7 @@
   .grp { margin: 14px 0 6px; font-weight: 800; font-size: 16px; } .sub { margin: 10px 0 6px; font-size: 13px; font-weight: 800; color: var(--ink2); }
   .ly h3 { font-size: 15px; } .badge { font-size: 11.5px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: #dcfce7; color: #166534; } .badge.no { background: #fef3c7; color: #92400e; }
   .ly .ds { color: var(--ink); } .ly .ds.none { color: var(--warn); font-size: 13px; }
+  img.th { display: block; width: 100%; height: auto; aspect-ratio: 8/5; border-radius: 10px; border: 1px solid var(--line); margin: 6px 0; background: var(--chip); }
   details.file { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 6px 0; }
   details.file summary { cursor: pointer; font-weight: 700; font-size: 14px; list-style: none; } details.file summary::after { content: ' ▼'; color: var(--ink2); font-size: 11px; } details.file[open] summary::after { content: ' ▲'; }
   details.file .sz { color: var(--ink2); font-weight: 400; font-size: 12px; } details.file p { margin: 6px 0; font-size: 13.5px; } details.file b { color: var(--ink2); font-size: 12.5px; }
@@ -169,7 +170,7 @@
     G.cats.forEach(function (c) { if (!w && c[0] !== TAB) return; var hc = '';
       c[2].forEach(function (g) { var hg = '';
         g[2].forEach(function (sb) { var cards = sb[1].map(function (k) { var L = G.layers[k]; if (!L) return ''; var ds = G.help[k] || ''; if (w && (seen[k] || !hit(L.nm + ' ' + ds + ' ' + k, w))) return ''; seen[k] = 1; any++;
-            return '<div class="card ly" data-mid="' + g[0] + '"><h3>' + esc(L.nm) + (L.on ? ' <span class="badge">처음부터 켜짐</span>' : '') + '</h3><p class="ds' + (ds ? '' : ' none') + '">' + (ds ? esc(ds) : '설명 준비 중 — 지도에서 이 레이어를 켜고 점·칸을 누르면 카드에 출처와 값이 나온다') + '</p>' + path(['레이어', c[1], g[1], sb[0]]) + '<a class="go" href="./#ly=' + encodeURIComponent(k) + '">지도에서 켜기 ›</a></div>'; }).join('');
+            return '<div class="card ly" data-mid="' + g[0] + '"><h3>' + esc(L.nm) + (L.on ? ' <span class="badge">처음부터 켜짐</span>' : '') + '</h3>' + ((G.thumbs || []).indexOf(k) >= 0 ? '<img class="th" loading="lazy" width="480" height="300" alt="' + esc(L.nm) + ' 지도 그림(서초역 둘레 · 예시)" src="data/guide-img/' + encodeURIComponent(k) + '.jpg">' : '') + '<p class="ds' + (ds ? '' : ' none') + '">' + (ds ? esc(ds) : '설명 준비 중 — 지도에서 이 레이어를 켜고 점·칸을 누르면 카드에 출처와 값이 나온다') + '</p>' + path(['레이어', c[1], g[1], sb[0]]) + '<a class="go" href="./#ly=' + encodeURIComponent(k) + '">지도에서 켜기 ›</a></div>'; }).join('');
           if (cards) hg += '<div class="sub">' + esc(sb[0]) + '</div><div class="grid">' + cards + '</div>'; });
         if (hg) hc += '<div class="grp">' + esc(g[1]) + '</div>' + hg; });
       if (hc) h += (w ? '<div class="grp" style="font-size:17px">' + esc(c[1]) + '</div>' : '') + hc; });

@@ -1083,3 +1083,6 @@ shareUrl/shareView/shareApply · #vw=lat,lon,s · 켠 층은 on 중 바탕 층�
 
 ## v2.446.0 화면 주소에 카드
 shareCard/shareCardApply — sgd(번호)·dong(가운데 점)·b3(건물 가운데 점) 세 종류. 확인: 세 종류 모두 새 탭에서 카드가 열림.
+
+## v2.447.0 주소에 T-GIS 교차로 카드
+shareCard: SHOWIT 우선 · node·tgp 추가 · 복원 node = nearestRealNode(30m) → show({kind:'node'}). 확인: 양재역 사거리 카드 · 신호(sgd) · 건물 · 동 모두 새 탭에서 열림.

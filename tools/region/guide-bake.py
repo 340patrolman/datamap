@@ -305,6 +305,10 @@ def main():
             over.append([top[0], top[1], grp[1], len(ks), ex[:4], OVER.get(grp[0], '')])
     out = {'schema': 'tg-guide/1', 'over': over, 'made': datetime.date.today().isoformat(), 'ver': ver, 'about': ABOUT, 'police': POLICE, 'onto': orc, 'howto': HOWTO, 'scenes': SCENES, 'glossary': GLOSSARY, 'life': LIFE, 'hidden': HIDDEN, 'infer': INFER, 'spec': spec, 'tasks': TASKS, 'tools': tools, 'cats': cats, 'layers': layers, 'help': helps, 'where': where, 'files': files,
            'n': {'layers': len(layers), 'help': sum(1 for k2 in layers if k2 in helps), 'files': len(files)}}
+    try:
+        out['thumbs'] = json.load(open(os.path.join(ROOT, 'data', 'guide.json'), encoding='utf-8')).get('thumbs') or []
+    except Exception:
+        out['thumbs'] = []
     json.dump(out, open(os.path.join(ROOT, 'data', 'guide.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     miss = [k2 for k2 in layers if k2 not in helps]
     print('레이어', len(layers), '· 설명 있음', out['n']['help'], '· 설명 없음', len(miss), miss[:12], '· 자료', len(files), '· 도구', len(tools), '· 판', ver)

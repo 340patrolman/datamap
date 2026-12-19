@@ -123,7 +123,7 @@
 
   // ---------- 준비: 모든 자료를 평면 m 로 ----------
   var NEAR = [], DONG = [], ROADS = [], NODES = [], GU = [], BLD = [];
-  var B3D = false, BLD3 = [], B3T = {}, B3N = 0;
+  var B3D = false, BLD3 = [], B3T = {}, B3N = 0, B3L = [], B3SEL = null, B3E = false, ELV = null, ELVB = {}, ELVP = 0;
   // ---------- v0.10.91 서울 25개 구 행정동(지역 자료 · data/r/<구 5자리>/dong.json) — 화면에 걸린 구만 받는다 · 서초구는 기존 서초 자료가 우선 ----------
   // 동 열쇠는 행정동 코드 8자리(이름은 구가 달라도 겹친다 — 신사동 · 강남/관악). 업종 줄·분기 추이(dongx)는 카드를 열 때만 받는다.
   var RDONG = [], RGUN = {}, RLOAD = {}, RX = {}, LMX = {}, SMX = {}, RWANT = null, RLOADT = {}, TWANT = null;
@@ -504,6 +504,96 @@
     });
     if (D.gu) (D.gu.districts || D.gu.gu || []).forEach(function (g) { var rings = g.rings || g.lines || (g.coords ? [g.coords] : []); rings.forEach(function (r) { GU.push({ name: g.name, pts: r.map(function (q) { return P(q[0], q[1]); }) }); }); });
   }
+  function elvLoad() {
+    if (ELV || ELVP) return;
+    ELVP = 1;
+    fetch('data/nav-six.json').then(function (r) { return r.json(); }).then(function (j) {
+      var nd = j.nodes || {}, a = [];
+      Object.keys(nd).forEach(function (id) { var v = nd[id]; if (v[6] == null || isNaN(v[6])) return; var q = P(v[0], v[1]), o = { x: q[0], y: q[1], h: v[6] }; a.push(o); var key = Math.floor(q[0] / 150) + '_' + Math.floor(q[1] / 150); (ELVB[key] = ELVB[key] || []).push(o); });
+      ELV = a; ELVP = 0; draw();
+    }).catch(function () { ELVP = 0; ELV = []; });
+  }
+  function elvAt(x, y, R) {
+    if (!ELV) return null;
+    R = R || 300;
+    var bx = Math.floor(x / 150), by = Math.floor(y / 150), rr = Math.ceil(R / 150), sw = 0, sh = 0, n = 0, mn = 1e9, i, a, b, c;
+    for (a = -rr; a <= rr; a++) for (b = -rr; b <= rr; b++) { c = ELVB[(bx + a) + '_' + (by + b)]; if (!c) continue; for (i = 0; i < c.length; i++) { var dx = c[i].x - x, dy = c[i].y - y, d = Math.sqrt(dx * dx + dy * dy); if (d > R) continue; var w = 1 / (d + 30); sw += w; sh += w * c[i].h; n++; if (d < mn) mn = d; } }
+    return n ? { h: sh / sw, n: n, d: mn } : null;
+  }
+  var ELR = [[0, 37, 99, 235], [20, 34, 197, 94], [50, 250, 204, 21], [100, 217, 119, 6], [200, 120, 53, 15]];
+  function elvCol(h) {
+    var i = 1;
+    if (h <= ELR[0][0]) return ELR[0].slice(1);
+    while (i < ELR.length - 1 && h > ELR[i][0]) i++;
+    if (h >= ELR[ELR.length - 1][0]) return ELR[ELR.length - 1].slice(1);
+    var a = ELR[i - 1], b = ELR[i], t = (h - a[0]) / (b[0] - a[0]);
+    return [Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t), Math.round(a[3] + (b[3] - a[3]) * t)];
+  }
+  function elvDraw() {
+    if (!B3E) return;
+    if (!ELV) { elvLoad(); return; }
+    if (view.s < 0.02 || !seoulNear()) return;
+    var W = cv.clientWidth, H = cv.clientHeight, st = MOVING ? 44 : 26, k = view.s, ox = W / 2 - view.cx * k, oy = H / 2 - view.cy * k, R = Math.max(250, 60 / k), x, y, any = 0;
+    for (x = 0; x < W; x += st) for (y = 0; y < H; y += st) {
+      var mx = (x + st / 2 - ox) / k, my = (y + st / 2 - oy) / k, e = elvAt(mx, my, R);
+      if (!e) continue;
+      any = 1; var c = elvCol(e.h);
+      ctx.fillStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',0.34)'; ctx.fillRect(x, y, st, st);
+    }
+    if (!any) return;
+    var gx = W - 138, gy = H - 74, g = ctx.createLinearGradient(gx, 0, gx + 120, 0);
+    ELR.forEach(function (r) { g.addColorStop(Math.min(1, r[0] / 200), 'rgb(' + r[1] + ',' + r[2] + ',' + r[3] + ')'); });
+    ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.fillRect(gx - 6, gy - 16, 132, 42);
+    ctx.fillStyle = g; ctx.fillRect(gx, gy, 120, 8);
+    ctx.fillStyle = '#0f172a'; ctx.font = '10px system-ui'; ctx.textAlign = 'left'; ctx.fillText('⛰ 저지대', gx, gy - 4); ctx.textAlign = 'right'; ctx.fillText('고지대', gx + 120, gy - 4);
+    ctx.textAlign = 'left'; ctx.fillText('0m', gx, gy + 20); ctx.textAlign = 'right'; ctx.fillText('200m↑ (어림)', gx + 120, gy + 20); ctx.textAlign = 'left';
+  }
+  function elvTxt(x, y) {
+    var e = elvAt(x, y, 300), r = elvAt(x, y, 700);
+    if (!e) return null;
+    var rel = r ? e.h - r.h : 0, w = !r || Math.abs(rel) < 2 ? '둘레와 비슷' : rel > 0 ? '둘레 700m 평균보다 약 ' + Math.round(rel) + 'm 높음(고지대 쪽)' : '둘레 700m 평균보다 약 ' + Math.round(-rel) + 'm 낮음(저지대 쪽)';
+    return { h: e.h, w: w, rel: rel };
+  }
+  function b3In(px, py, q, ox, oy, k, lift) {
+    var ins = false, n = q.length, i, j = n - 1;
+    for (i = 0; i < n; j = i++) { var xi = q[i][0] * k + ox, yi = q[i][1] * k + oy - lift, xj = q[j][0] * k + ox, yj = q[j][1] * k + oy - lift; if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) ins = !ins; }
+    return ins;
+  }
+  function b3Tap(x, y) {
+    if (B3E && !ELV) elvLoad();
+    if (B3D && B3L.length) {
+      var W = cv.clientWidth, H = cv.clientHeight, k = view.s, ox = W / 2 - view.cx * k, oy = H / 2 - view.cy * k, i, hit3 = null;
+      for (i = B3L.length - 1; i >= 0; i--) { var o = B3L[i]; if (b3In(x, y, o.b.p, ox, oy, k, o.lift) || b3In(x, y, o.b.p, ox, oy, k, 0) || b3In(x, y, o.b.p, ox, oy, k, o.lift / 2)) { hit3 = o.b; break; } }
+      if (hit3) { b3Card(hit3); return true; }
+    }
+    if (B3E && ELV) { var m = M(x, y), t = elvTxt(m[0], m[1]); toast(t ? '⛰ 표고 약 ' + Math.round(t.h) + 'm · ' + t.w : '⛰ 이 자리는 표고 자료가 없다(서울 여섯 구 + 둘레 2km 안만)'); }
+    return false;
+  }
+  function b3Card(b) {
+    B3SEL = b;
+    var card = $('m2dCard'), cx = (b.bx[0] + b.bx[1]) / 2, cy = (b.bx[2] + b.bx[3]) / 2, ar = 0, n = b.p.length, i;
+    for (i = 0; i < n; i++) { var e = b.p[i], f = b.p[(i + 1) % n]; ar += e[0] * f[1] - f[0] * e[1]; }
+    ar = Math.abs(ar) / 2;
+    var h = '<h3>🏢 ' + esc(b.n || '이름 없는 건물') + '</h3>' +
+      row('층수', b.lv ? b.lv + '층 <small>(OSM 기록)</small>' : '<b>기록 없음</b> — 화면은 3층으로 어림(설계값)') +
+      row('높이', b.lv ? '약 ' + (b.lv * 3) + 'm <small>(층당 3m 가정 · 어림)</small>' : '알 수 없음') +
+      row('바닥 면적', '약 ' + Math.round(ar).toLocaleString() + '㎡ <small>(그림 모양에서 잰 어림)</small>') +
+      '<div id="b3Elv"></div>' +
+      '<p class="desc">층수는 OSM 기여자가 적은 값이라 틀리거나 빠진 건물이 있다. 건축물대장과 다를 수 있으니 업무에는 확인 뒤에 쓴다.</p>' +
+      src('건물 모양·층수·이름: OpenStreetMap 기여자(ODbL) · 서울 여섯 구 건물 조각(data/maps/bld6)');
+    card.classList.remove('haslad'); card.classList.remove('sigc');
+    card.innerHTML = '<div class="grab" aria-hidden="true"><i></i></div><button class="x" id="m2dX">닫기</button>' + h; card.classList.add('on');
+    $('m2dX').onclick = function () { B3SEL = null; sel = null; show(null); draw(); };
+    var fill = function () { var t = elvTxt(cx, cy), el = $('b3Elv'); if (!el) return; el.innerHTML = t ? row('⛰ 땅 높이(표고)', '약 ' + Math.round(t.h) + 'm <small>(길 위 30m 격자 DEM 평균 · 어림)</small>') + row('둘레와 견주면', t.w) : row('⛰ 땅 높이', '자료 없음 <small>(서울 여섯 구 + 둘레 2km 만)</small>'); };
+    if (ELV) fill(); else { elvLoad(); var t0 = setInterval(function () { if (ELV) { clearInterval(t0); fill(); } }, 400); setTimeout(function () { clearInterval(t0); }, 15000); }
+    draw();
+  }
+  function b3ElvToggle() {
+    B3E = !B3E;
+    if (B3E) { elvLoad(); toast('⛰ 고저 켬 — 파랑 저지대 · 갈색 고지대. 길 위 30m 격자 DEM(Copernicus)을 이은 어림 · 서울 여섯 구 안만. 누르면 표고'); } else toast('⛰ 고저 끔');
+    draw();
+  }
+  if (/[#&]elv=1/.test(location.hash)) setTimeout(function () { b3ElvToggle(); }, 1500);
   function b3Load() {
     if (!B3D || view.s < 0.3 || !seoulNear() || B3N >= 6) return;
     var W = cv.clientWidth, H = cv.clientHeight, A = M(0, 0), B = M(W, H), ex = 2438 + (LON0 - 127.0077) * KX, ez = 1743 + (37.4917 - LAT0) * KY, need = [];
@@ -524,6 +614,7 @@
     var W = cv.clientWidth, H = cv.clientHeight, k = view.s, ox = W / 2 - view.cx * k, oy = H / 2 - view.cy * k, L = [], i, j;
     for (i = 0; i < BLD3.length; i++) { var b = BLD3[i], x = b.bx; if (x[1] < vA[0] || x[0] > vB[0] || x[3] < vA[1] || x[2] > vB[1] || (x[1] - x[0] + x[3] - x[2]) * k < 3) continue; L.push(b); if (L.length >= 2600) break; }
     L.sort(function (a, c) { return (a.bx[2] + a.bx[3]) - (c.bx[2] + c.bx[3]); });
+    B3L = [];
     ctx.lineJoin = 'round'; ctx.lineWidth = 0.6;
     for (i = 0; i < L.length; i++) {
       var d = L[i], q = d.p, n = q.length, est = !d.lv, lift = Math.min(240, (est ? 3 : d.lv) * 3 * k * 0.6), sh;
@@ -536,7 +627,8 @@
       }
       ctx.beginPath(); for (j = 0; j < n; j++) { var r = q[j], rx = r[0] * k + ox, ry = r[1] * k + oy - lift; if (j) ctx.lineTo(rx, ry); else ctx.moveTo(rx, ry); } ctx.closePath();
       ctx.fillStyle = dark ? (est ? 'rgba(150,165,190,.55)' : 'rgba(170,185,210,.95)') : (est ? 'rgba(236,238,243,.7)' : 'rgba(246,247,250,.98)');
-      ctx.strokeStyle = 'rgba(110,118,132,.7)'; ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = d === B3SEL ? '#facc15' : 'rgba(110,118,132,.7)'; ctx.lineWidth = d === B3SEL ? 3 : 0.6; ctx.fill(); ctx.stroke(); ctx.lineWidth = 0.6;
+      B3L.push({ b: d, lift: lift });
     }
     return true;
   }
@@ -1146,6 +1238,7 @@
     // 도로 — 바탕 지도가 있으면 OSM 도로 전부(종류별 폭·색 · 지하차도 점선 · 다리 테), 없으면 간선 10개
     /* v2.390.0 건물 — 차선이 보일 만큼 확대했을 때는 차선보다 먼저 칠한다: 건물 밑을 지나는 길(신반포로 강남터미널고가밑 · OSM 건물 윤곽이 길을 덮는다)의 차선이 건물에 깔리지 않게(2026-12-05 소유자 폰 화면) */
     var bldFirst = !!(on.road && on.tgl && OSM && view.s >= TGL_Z), drawBldNow = function () {
+      elvDraw();
       if (B3D && b3Draw(dark, vA, vB)) return;
       if (on.bld && BLD.length && view.s > 0.12) { var k9 = view.s, ox9 = W / 2 - view.cx * k9, oy9 = H / 2 - view.cy * k9, cnt9 = 0, edg9 = BASE && !dark && view.s > 0.5 && !MOVING;   /* v2.208.0 화면에 걸친 건물만 · 16채씩 묶어 칠한다(1px 안 되는 건물은 뺀다). 한 길에 다 넣으면 오히려 느리다 — 4,336채 한 길 65ms · 16채씩 1.3ms(실측) */
         ctx.fillStyle = dark ? 'rgba(200,210,225,.28)' : (BASE ? 'rgba(206,209,215,.92)' : 'rgba(90,100,115,.30)'); ctx.lineWidth = 0.6; ctx.strokeStyle = 'rgba(148,155,166,.6)'; ctx.beginPath();
@@ -1248,6 +1341,7 @@
   function tap(x, y) {
     if (VIPM.pick && vipOn()) { var ai = vipAdd(M(x, y)), an = VIPM.cp.length; toast('🔒 ' + (ai === 0 ? '출발' : ai === an - 1 ? '도착' : '경유 ' + ai + ' 넣음 — 도착은 그대로')); navGet().then(function () { vipRun(); show({ kind: 'prd' }); draw(); }); return; }
     if (PRD.set === 'v' && vipOn()) { toast('🔒 「📍 지점 더하기」나 「➕ 경유지 넣기」를 먼저 누른다 — 지점은 그대로'); return; }   /* v2.240.0 검수 — 모드 없이 누른 탭이 다른 카드를 열어 지점을 모두 지우던 길을 막음 */   /* 🔒 지점은 TAPM(의견·PC 보내기에 쓰는 「누른 곳」)에 넣지 않는다 */
+    if (b3Tap(x, y)) return;
     TAPM = M(x, y); stampAt(x, y, '#facc15');   /* v2.239.0 누른 자리 「쿵」 */
     if (RAD.pick && document.body.classList.contains('radon')) { RAD.c = M(x, y); RAD.pick = false; radRun(); return; }
     if (PRD.pick) { PRD.p = M(x, y); PRD.pick = false; PRD.base = Date.now(); PRD.lk = null; PRD.ask = 1; PRD.lane = 'u'; prdGo(); return; }   /* 새 신고 자리면 차로도 「모름」으로 */
@@ -3366,7 +3460,7 @@
     }, function (e) { var c = e && e.code; toast(c === 1 ? '위치 권한이 꺼져 있다 — 아이폰: 설정 › 개인정보 보호 및 보안 › 위치 서비스 › Safari 웹사이트 › 「앱을 사용하는 동안」 · 그리고 주소창의 「가가」 › 웹 사이트 설정 › 위치 › 허용' : c === 3 ? '위치를 잡는 데 시간이 너무 걸린다 — 하늘이 보이는 곳에서 다시 눌러 본다' : '위치를 잡지 못했다 — 잠시 뒤 다시 눌러 본다'); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 15000 }); }
   if ($('m2dHereB')) $('m2dHereB').onclick = hereAsk;
   /* v2.219.0 🧰 도구 모음 — 레이어 판 「근무별 한 번에」 안에 섞여 있던 도구와, 오른쪽 기둥에 있던 전체 보기·범례·지역 받기·전체화면을 한 곳에(오른쪽 단추 7 → 4). 옛 단추는 감춰 둔 채 그대로 누른다 */
-  var TOOLS = [['g', '일하는 도구'], ['dec', '🧭', '오늘의 결정', '근무 위치 · 음주 · 집회·행사 · 큰비 — 근거 모아 보기 · 한 일 기록'], ['b3d', '🏢', '입체 건물 보기', '지금 보는 자리의 건물을 층수만큼 세워 본다(역 둘레·주요 장소) — OSM 층수 · 없으면 3층으로 어림(설계값)'], ['yakdo', '🚓', '사고 약도 그리기', '화면 가운데 자리의 차로·노면표시 위에 차·사람·충격지점·신호 현시 — A4 그림·인쇄'], ['yodo', '🗺', '요도 작성', '화면 가운데 자리 — 경비·교통·행사·마라톤·VIP·작전 요도 · 경로 거리·시간 · 경찰버스·배치 · A4'], ['sago', '🔎', '사고조사 도우미', '화면 가운데 자리 — 그 시각 신호 계획값·날씨·밝기·도로 조건·점검 항목·정지거리 시뮬'], ['live', '🏡', '여기 살면 얼마', '문답으로 — 매매·전세·월세·청년임대 가능 액수 · 세금·중개·대출 · 출퇴근 · 자동차 · 처음/매달/해마다 비용'], ['deal', '🏷', '최근 거래 찾기', '농지·임야·대지·상가·단독·아파트 매매와 전월세 — 이 리에 없으면 읍·면·구로 넓혀 · 목적별로 거래 잦은 곳'], ['guide', '📖', '사용설명서', '무엇을 알 수 있고 할 수 있나 · 레이어·자료 풀이'], ['pidx', '📊', '경찰서·시도청 지표표', '사건·사고·범죄를 주민·학생·자동차·주행·넓이·경찰관 대비 숫자로 · 검거율 · 엑셀 복사'], ['orc', '🧩', '엮어서 답 찾기', '질문을 고르면 흩어진 공개 자료를 엮어 답의 재료를 차례로 — 온톨로지를 몰라도 된다'], ['lnk', '🧩', '엮임 보기', '이어진 것 · 연결 이유·근거·결과·가능성 · 가설'], ['sim', '🧪', '시뮬 — 막히는 교차로 고르기', '평소·지금 막히는 신호 교차로를 골라 그 둘레의 신호값·통행량을 보고 시뮬(여섯 구)'], ['mrg', '🔀', '합류부 — IC·합류 사고 원인 시뮬', '연결로가 본선에 붙는 곳에서 억지 끼어들기·아슬아슬·급제동이 어디서 나는지 · 실제 사고와 나란히'], ['pstat', '👮', '경찰 통계 모음', '경찰관 1명당 주민 · 시도청 검거율 · 사건 처리기간 · 송치·불송치 · 수사관 1인당 사건(보도)'], ['rad', '📐', '반경 분석', '한 자리 둘레의 사람·가게·사고를 잰다'], ['biz', '🏪', '창업 자리 찾기', '업종을 골라 자리마다 견준다'], ['prd', '🚨', '신고 차량 예측', '신고 시각·방향으로 지금쯤 어디일지'], ['gdr', '🍺', '음주운전 흐름', '술자리에서 집으로 — 길목'], ['tax', '🧾', '세금 계산', '부동산 보유세·양도세 어림'], ['nav', '🧭', '네비 가르고', '신호를 아는 길 안내(서초 시험판)'],
+  var TOOLS = [['g', '일하는 도구'], ['dec', '🧭', '오늘의 결정', '근무 위치 · 음주 · 집회·행사 · 큰비 — 근거 모아 보기 · 한 일 기록'], ['b3d', '🏢', '입체 건물 보기', '지금 보는 자리의 건물을 층수만큼 세워 본다(역 둘레·주요 장소) — OSM 층수 · 없으면 3층으로 어림(설계값)'], ['elv', '⛰', '고저(고지대·저지대) 보기', '땅 높이를 파랑(낮음)~갈색(높음)으로 덮고 누르면 표고 — 길 위 30m DEM 을 이은 어림(서울 여섯 구)'], ['yakdo', '🚓', '사고 약도 그리기', '화면 가운데 자리의 차로·노면표시 위에 차·사람·충격지점·신호 현시 — A4 그림·인쇄'], ['yodo', '🗺', '요도 작성', '화면 가운데 자리 — 경비·교통·행사·마라톤·VIP·작전 요도 · 경로 거리·시간 · 경찰버스·배치 · A4'], ['sago', '🔎', '사고조사 도우미', '화면 가운데 자리 — 그 시각 신호 계획값·날씨·밝기·도로 조건·점검 항목·정지거리 시뮬'], ['live', '🏡', '여기 살면 얼마', '문답으로 — 매매·전세·월세·청년임대 가능 액수 · 세금·중개·대출 · 출퇴근 · 자동차 · 처음/매달/해마다 비용'], ['deal', '🏷', '최근 거래 찾기', '농지·임야·대지·상가·단독·아파트 매매와 전월세 — 이 리에 없으면 읍·면·구로 넓혀 · 목적별로 거래 잦은 곳'], ['guide', '📖', '사용설명서', '무엇을 알 수 있고 할 수 있나 · 레이어·자료 풀이'], ['pidx', '📊', '경찰서·시도청 지표표', '사건·사고·범죄를 주민·학생·자동차·주행·넓이·경찰관 대비 숫자로 · 검거율 · 엑셀 복사'], ['orc', '🧩', '엮어서 답 찾기', '질문을 고르면 흩어진 공개 자료를 엮어 답의 재료를 차례로 — 온톨로지를 몰라도 된다'], ['lnk', '🧩', '엮임 보기', '이어진 것 · 연결 이유·근거·결과·가능성 · 가설'], ['sim', '🧪', '시뮬 — 막히는 교차로 고르기', '평소·지금 막히는 신호 교차로를 골라 그 둘레의 신호값·통행량을 보고 시뮬(여섯 구)'], ['mrg', '🔀', '합류부 — IC·합류 사고 원인 시뮬', '연결로가 본선에 붙는 곳에서 억지 끼어들기·아슬아슬·급제동이 어디서 나는지 · 실제 사고와 나란히'], ['pstat', '👮', '경찰 통계 모음', '경찰관 1명당 주민 · 시도청 검거율 · 사건 처리기간 · 송치·불송치 · 수사관 1인당 사건(보도)'], ['rad', '📐', '반경 분석', '한 자리 둘레의 사람·가게·사고를 잰다'], ['biz', '🏪', '창업 자리 찾기', '업종을 골라 자리마다 견준다'], ['prd', '🚨', '신고 차량 예측', '신고 시각·방향으로 지금쯤 어디일지'], ['gdr', '🍺', '음주운전 흐름', '술자리에서 집으로 — 길목'], ['tax', '🧾', '세금 계산', '부동산 보유세·양도세 어림'], ['nav', '🧭', '네비 가르고', '신호를 아는 길 안내(서초 시험판)'],
     ['g', '지도'], ['fit', '🗺', '', '구 전체를 한 화면에 ↔ 교차로 구역으로'], ['leg', '📖', '범례', '색과 표시가 무엇을 뜻하나'], ['get', '📥', '지역 받기', '통신이 안 되는 곳에서 쓰게 미리 받는다'], ['fs', '⛶', '전체화면', '주소 줄을 가리고 넓게'], ['ui', '⚙', '화면 설정', '지도를 만지면 위 메뉴·레이어 판을 접을지(폰) · 고정할지']];
   function toolPaint() { var el = $('m2dTool'); if (!el) return; el.innerHTML = '<div class="th"><b>🧰 도구</b><button data-tool="x" aria-label="닫기">닫기</button></div>' + TOOLS.map(function (t) { if (t[0] === 'nav' && !famOn()) return ''; if (t[0] === 'g') return '<div class="tg">' + t[1] + '</div>'; if ((t[0] === 'get' && !$('m2dGetB')) || (t[0] === 'fs' && !$('m2dFsB'))) return ''; var nm = t[0] === 'fit' ? ($('m2dFit') && $('m2dFit').textContent === '격자' ? '격자 보기로' : '전체 보기') : t[2]; return '<button data-tool="' + t[0] + '"><i>' + t[1] + '</i><span><b>' + nm + (t[0] === 'guide' && !guideSeen() ? ' <i class="newdot">새</i>' : '') + '</b><small>' + t[3] + '</small></span></button>'; }).join(''); }
   /* v2.301.3 ⚙ 화면 설정 — 위 빠른 메뉴·레이어 판을 지도를 만질 때 접을지(유동 · 폰 좁은 화면을 넓게 쓰는 종전 그대로) 그대로 둘지(고정) · 이 기기에만(tg_map2d_ui) · 실제 접고 펴기는 index.html(TGUi) */
@@ -3380,7 +3474,7 @@
   function toolOpen(v) { var el = $('m2dTool'); if (!el) return; if (v) toolPaint(); el.classList.toggle('on', !!v); var tb = $('m2dToolB'); if (tb) tb.setAttribute('aria-expanded', v ? 'true' : 'false'); }
   if ($('m2dToolB')) { document.body.classList.add('toolcol'); $('m2dToolB').onclick = function (e) { e.stopPropagation(); toolTried(); toolOpen(!$('m2dTool').classList.contains('on')); };
     $('m2dTool').addEventListener('click', function (e) { e.stopPropagation(); var b = e.target.closest('[data-tool]'); if (!b) return; var k = b.getAttribute('data-tool'); toolOpen(false);
-      if (k === 'b3d') b3Toggle(); else if (k === 'yakdo') yakdoGo([view.cx, view.cy]); else if (k === 'yodo') yodoGo([view.cx, view.cy]); else if (k === 'sago') sagoGo([view.cx, view.cy]); else if (k === 'lnk') lnkOpen(); else if (k === 'sim') { if (window.tgSimPick) window.tgSimPick.list(); else toast('시뮬 고르기를 아직 못 읽었다 — 잠시 뒤 다시'); } else if (k === 'mrg') { if (window.tgSimMerge) window.tgSimMerge.list(); else toast('합류부 시뮬을 아직 못 읽었다 — 잠시 뒤 다시'); } else if (k === 'rad') radOpen(null); else if (k === 'biz') bizOpen(); else if (k === 'prd') prdOpen(); else if (k === 'gdr') { sel = { it: { kind: 'gdr' } }; show({ kind: 'gdr' }); } else if (k === 'tax') { TX.pick = 'own'; taxOpen({ kind: 'land', cat: 'apt', name: '직접 넣기' }); } else if (k === 'nav') { if (famOn()) window.open('gargo/', '_blank', 'noopener'); } else if (k === 'guide') guideOpen(); else if (k === 'pidx') pidxOpen(); else if (k === 'pstat') pstatOpen(); else if (k === 'orc') { sel = { it: { kind: 'orch' } }; show({ kind: 'orch' }); } else if (k === 'dec' && window.tgDecide) window.tgDecide.open(); else if (k === 'live') { if (window.tgLive) window.tgLive.open(); else toast('여기 살면을 아직 못 읽었다 — 잠시 뒤 다시'); } else if (k === 'deal') { if (window.tgDeal) window.tgDeal.open(); else toast('최근 거래 찾기를 아직 못 읽었다 — 잠시 뒤 다시'); }   /* v2.242.0 사용설명서 */
+      if (k === 'elv') b3ElvToggle(); else if (k === 'b3d') b3Toggle(); else if (k === 'yakdo') yakdoGo([view.cx, view.cy]); else if (k === 'yodo') yodoGo([view.cx, view.cy]); else if (k === 'sago') sagoGo([view.cx, view.cy]); else if (k === 'lnk') lnkOpen(); else if (k === 'sim') { if (window.tgSimPick) window.tgSimPick.list(); else toast('시뮬 고르기를 아직 못 읽었다 — 잠시 뒤 다시'); } else if (k === 'mrg') { if (window.tgSimMerge) window.tgSimMerge.list(); else toast('합류부 시뮬을 아직 못 읽었다 — 잠시 뒤 다시'); } else if (k === 'rad') radOpen(null); else if (k === 'biz') bizOpen(); else if (k === 'prd') prdOpen(); else if (k === 'gdr') { sel = { it: { kind: 'gdr' } }; show({ kind: 'gdr' }); } else if (k === 'tax') { TX.pick = 'own'; taxOpen({ kind: 'land', cat: 'apt', name: '직접 넣기' }); } else if (k === 'nav') { if (famOn()) window.open('gargo/', '_blank', 'noopener'); } else if (k === 'guide') guideOpen(); else if (k === 'pidx') pidxOpen(); else if (k === 'pstat') pstatOpen(); else if (k === 'orc') { sel = { it: { kind: 'orch' } }; show({ kind: 'orch' }); } else if (k === 'dec' && window.tgDecide) window.tgDecide.open(); else if (k === 'live') { if (window.tgLive) window.tgLive.open(); else toast('여기 살면을 아직 못 읽었다 — 잠시 뒤 다시'); } else if (k === 'deal') { if (window.tgDeal) window.tgDeal.open(); else toast('최근 거래 찾기를 아직 못 읽었다 — 잠시 뒤 다시'); }   /* v2.242.0 사용설명서 */
       else if (k === 'fit') $('m2dFit').click(); else if (k === 'leg') $('m2dLegB').click(); else if (k === 'get') $('m2dGetB').click(); else if (k === 'fs') $('m2dFsB').click(); else if (k === 'ui') uiSetOpen(); });
     document.addEventListener('click', function () { if ($('m2dTool').classList.contains('on')) toolOpen(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') toolOpen(false); }); }

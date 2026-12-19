@@ -1071,3 +1071,6 @@ Claude Code 를 지식베이스 폴더에서 켜면 `지식베이스/.claude/set
 
 ## v2.442.0 입체 건물 보기
 도구 「🏢 입체 건물 보기」(b3Toggle · #b3d=1) — bld6 타일(OSM ODbL · 층수 lv 는 일부만)을 보이는 칸만 fetch → 벽·지붕을 캔버스로 세움. lv=0 은 3층 어림(설계값 · 흐린 색 · 토스트에 밝힘). 건물 상세 카드·브이월드 3D·GLB/PDF 는 아직.
+
+## v2.443.0 건물 카드 · 고저
+b3Tap(건물 누름 → b3Card) · elvLoad/elvAt/elvDraw(nav-six 노드 높이 IDW 300m · 26px 칸 · 범례) · elvTxt(둘레 700m 평균과 견줌). 표고는 길 위 점의 DEM 평균이라 어림(건물 꼭대기 아님).

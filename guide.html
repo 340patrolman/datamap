@@ -40,6 +40,37 @@
   ul.rule { margin: 8px 0; padding-left: 20px; } ul.rule li { margin: 4px 0; font-size: 14px; }
   table.spec { width: 100%; border-collapse: collapse; font-size: 15px; } table.spec th { text-align: left; white-space: nowrap; vertical-align: top; padding: 9px 12px 9px 0; color: var(--ink2); width: 7.5em; } table.spec td { padding: 9px 0; line-height: 1.6; } table.spec tr + tr th, table.spec tr + tr td { border-top: 1px solid rgba(127,127,127,.25); } table.spec small { color: var(--ink2); }
   .hide { display: none !important; } .empty { color: var(--ink2); font-size: 14px; }
+  /* 🎬 보면서 배우기 — 모양만 그린 5초 동작(숫자 없음) */
+  .who { display: inline-block; font-size: 11.5px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--acc2); color: var(--acc); margin-left: auto; white-space: nowrap; }
+  .chips { display: flex; gap: 6px; margin: 4px 0 10px; } .chips button { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 13.5px; cursor: pointer; } .chips button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+  .sc ol.st { margin: 8px 0 6px; padding-left: 22px; } .sc ol.st li { margin: 2px 0; font-size: 14px; } .sc .gt { margin: 8px 0 2px; font-size: 13px; color: var(--ink2); font-weight: 800; } .sc ul.gl { margin: 2px 0 6px; padding-left: 20px; } .sc ul.gl li { font-size: 14px; margin: 2px 0; } .sc .lm { font-size: 12.5px; color: var(--warn); margin: 4px 0; }
+  .mo { --m1: #dbe5f0; --m2: #fff; --m3: #94a3b8; --cd: #fff; --ci: #0f172a; --bar: #1d4ed8; --hx: 52%; --hy: 46%; position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; background: var(--m1); margin-bottom: 8px; border: 1px solid var(--line); user-select: none; }
+  @media (prefers-color-scheme: dark) { .mo { --m1: #17233b; --m2: #34476b; --m3: #5b6f94; --cd: #1c2a47; --ci: #e5edf8; --bar: #7cb5fb; } }
+  .mo .rd { position: absolute; background: var(--m2); border-radius: 3px; } .mo .r1 { left: -5%; top: 40%; width: 110%; height: 9%; transform: rotate(-6deg); } .mo .r2 { left: 46%; top: -5%; width: 8%; height: 110%; transform: rotate(8deg); } .mo .r3 { left: -5%; top: 74%; width: 110%; height: 6%; transform: rotate(3deg); opacity: .75; }
+  .mo .hot { position: absolute; left: var(--hx); top: var(--hy); width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,.25); }
+  .mo .fg { position: absolute; font-size: 26px; line-height: 1; margin: -4px 0 0 -9px; opacity: 0; animation: moFg 6s ease-in-out infinite; z-index: 4; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
+  .mo .rip { position: absolute; left: var(--hx); top: var(--hy); width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #ef4444; opacity: 0; animation: moRip 6s ease-out infinite; }
+  .mo .mc { position: absolute; left: 6%; right: 6%; bottom: 0; background: var(--cd); color: var(--ci); border-radius: 12px 12px 0 0; padding: 7px 10px 8px; box-shadow: 0 -2px 10px rgba(0,0,0,.18); transform: translateY(105%); animation: moCard 6s ease-in-out infinite; z-index: 3; }
+  .mo .mc em { display: block; font-style: normal; font-size: 11.5px; font-weight: 800; margin-bottom: 4px; } .mo .mc s { display: block; height: 7px; border-radius: 4px; background: var(--bar); margin: 3px 0; transform-origin: left; transform: scaleX(0); text-decoration: none; }
+  .mo .b1 { width: 82%; animation: moB1 6s ease-out infinite; } .mo .b2 { width: 58%; animation: moB2 6s ease-out infinite; } .mo .b3 { width: 70%; animation: moB3 6s ease-out infinite; } .mo .b4 { width: 36%; animation: moB4 6s ease-out infinite; }
+  .mo.k-sig .b1, .mo.k-sig .b3 { background: #22c55e; } .mo.k-sig .b2, .mo.k-sig .b4 { background: #ef4444; }
+  .mo.k-acc .b2 { background: #f59e0b; } .mo.k-acc .b3 { background: #ef4444; }
+  .mo .zone { position: absolute; left: var(--hx); top: var(--hy); width: 56%; aspect-ratio: 1; margin: -28% 0 0 -28%; border-radius: 50%; background: rgba(34,197,94,.22); border: 2px dashed #16a34a; opacity: 0; animation: moZone 6s ease-out infinite; }
+  .mo .pth { position: absolute; left: 8%; top: 62%; width: 70%; height: 0; border-top: 3px dashed #7c3aed; transform: rotate(-14deg); transform-origin: left; opacity: 0; animation: moZone 6s ease-out infinite; }
+  .mo .water { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(59,130,246,.45); animation: moWater 6s ease-in-out infinite; }
+  .mo .slb { position: absolute; left: 10%; right: 10%; top: 12%; height: 6px; border-radius: 3px; background: var(--m3); } .mo .slk { position: absolute; top: 12%; left: 10%; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: #f59e0b; animation: moKnob 6s ease-in-out infinite; z-index: 2; }
+  .mo.k-dong .mc i { display: inline-block; width: 36px; height: 36px; border-radius: 50%; background: conic-gradient(var(--bar) 0 40%, #22c55e 0 70%, #f59e0b 0 100%); -webkit-mask: radial-gradient(circle 10px, transparent 98%, #000); mask: radial-gradient(circle 10px, transparent 98%, #000); vertical-align: middle; }
+  .mo .sheet { position: absolute; right: 7%; top: 10%; width: 34%; height: 78%; background: var(--cd); border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.25); opacity: 0; animation: moZone 6s ease-out infinite; }
+  .mo .bus { position: absolute; width: 11%; height: 6%; background: #1d4ed8; border-radius: 2px; opacity: 0; animation: moZone 6s ease-out infinite; }
+  @keyframes moFg { 0% { left: 84%; top: 90%; opacity: 0; transform: scale(1); } 8% { opacity: 1; } 32% { left: var(--hx); top: var(--hy); transform: scale(1); } 36% { transform: scale(.82); } 40% { transform: scale(1); } 88% { opacity: 1; left: var(--hx); top: var(--hy); } 96%, 100% { opacity: 0; left: var(--hx); top: var(--hy); } }
+  @keyframes moRip { 0%, 33% { opacity: 0; transform: scale(1); } 36% { opacity: .9; transform: scale(1); } 52% { opacity: 0; transform: scale(3.2); } 100% { opacity: 0; } }
+  @keyframes moCard { 0%, 40% { transform: translateY(105%); } 52%, 90% { transform: translateY(0); } 98%, 100% { transform: translateY(105%); } }
+  @keyframes moB1 { 0%, 52% { transform: scaleX(0); } 66%, 92% { transform: scaleX(1); } 98%, 100% { transform: scaleX(0); } } @keyframes moB2 { 0%, 55% { transform: scaleX(0); } 69%, 92% { transform: scaleX(1); } 98%, 100% { transform: scaleX(0); } }
+  @keyframes moB3 { 0%, 58% { transform: scaleX(0); } 72%, 92% { transform: scaleX(1); } 98%, 100% { transform: scaleX(0); } } @keyframes moB4 { 0%, 61% { transform: scaleX(0); } 75%, 92% { transform: scaleX(1); } 98%, 100% { transform: scaleX(0); } }
+  @keyframes moZone { 0%, 38% { opacity: 0; } 52%, 90% { opacity: 1; } 98%, 100% { opacity: 0; } }
+  @keyframes moWater { 0%, 20% { height: 0; } 60%, 90% { height: 46%; } 98%, 100% { height: 0; } }
+  @keyframes moKnob { 0%, 15% { left: 14%; } 45%, 60% { left: 50%; } 85%, 90% { left: 80%; } 100% { left: 14%; } }
+  @media (prefers-reduced-motion: reduce) { .mo .fg, .mo .rip { display: none; } .mo .mc { animation: none; transform: none; } .mo .mc s { animation: none; transform: none; } .mo .zone, .mo .pth, .mo .sheet, .mo .bus { animation: none; opacity: 1; } .mo .water { animation: none; height: 40%; } .mo .slk { animation: none; left: 50%; } }
   .gate { max-width: 560px; margin: 60px auto; text-align: center; } .gate a { color: var(--acc); font-weight: 800; }
 </style>
 </head>
@@ -47,7 +78,7 @@
 <header>
   <div class="hd"><h1>📖 데이터 압축지도 사용설명서</h1><a href="./">← 지도로</a></div>
   <div class="sr"><input id="q" type="search" placeholder="찾기 — 예: 신호, 사고, 관할, 반려동물, 침수, 매출" autocomplete="off"></div>
-  <nav><a href="#over">📦 자료 한눈에</a><a href="#about">🌟 이 지도는</a><a href="#how">🚀 쓰는 법</a><a href="#life">🏡 내 생활에 보탬</a><a href="#hidden">🔦 숨은 기능</a><a href="#police">👮 경찰 통계</a><a href="#onto">🧩 엮어서 답 찾기</a><a href="#infer">🔎 알아낼 수 있는 것</a><a href="#task">🧭 할 수 있는 일</a><a href="#layer">🗂 레이어 사전</a><a href="#data">📦 자료 목록</a><a href="#spec">📋 제원</a><a href="#make">🛠 어떻게 만들었나</a></nav>
+  <nav><a href="#scenes">🎬 보면서 배우기</a><a href="#over">📦 자료 한눈에</a><a href="#about">🌟 이 지도는</a><a href="#how">🚀 쓰는 법</a><a href="#life">🏡 내 생활에 보탬</a><a href="#hidden">🔦 숨은 기능</a><a href="#police">👮 경찰 통계</a><a href="#onto">🧩 엮어서 답 찾기</a><a href="#infer">🔎 알아낼 수 있는 것</a><a href="#task">🧭 할 수 있는 일</a><a href="#layer">🗂 레이어 사전</a><a href="#data">📦 자료 목록</a><a href="#spec">📋 제원</a><a href="#make">🛠 어떻게 만들었나</a></nav>
 </header>
 <main id="main"><p class="empty">설명서를 읽는 중…</p></main>
 <script>
@@ -65,10 +96,26 @@
     ['tasks', 'tools'].forEach(function (k) { if (G[k]) G[k] = G[k].filter(function (a) { return JSON.stringify(a).indexOf('가르고') < 0; }); }); }
   fetch('data/guide.json').then(function (r) { return r.json(); }).then(function (j) { G = j; if (!FAM) solo(G); TAB = G.cats[0][0]; paint(); if (location.hash) { var go = function () { var el = document.getElementById(location.hash.slice(1)), hd = document.querySelector('header'); if (el) window.scrollTo(0, el.getBoundingClientRect().top + scrollY - (hd ? hd.offsetHeight + 8 : 0)); }; setTimeout(go, 60); setTimeout(go, 600); } }).catch(function () { main.innerHTML = '<p class="empty">설명서 자료(data/guide.json)를 읽지 못했다.</p>'; });
   function hit(t, w) { if (!w) return true; t = t.toLowerCase(); return w.split(/\s+/).every(function (x) { return t.indexOf(x) >= 0; }); }
+  var WHO = 'all';
+  var MOT = { sig: ['🚦 방향별 녹색·적색', ''], acc: ['💥 시간대별 사고(모양 예시)', ''], sz: ['🏫 보호구역 · 둘레', '<i class="zone"></i>'], night: ['🌙 동마다 막대 다섯', '<i class="pth"></i>'], time: ['🕒 시각을 바꾸면', '<i class="slb"></i><i class="slk"></i>'], evt: ['📢 일시 · 장소 · 관할서', ''], dong: ['🏘 이 동네 한눈에', ''], flood: ['🌧 침수 흔적', '<i class="water"></i>'], draw: ['🗺 A4 요도', '<i class="sheet"></i><i class="bus" style="left:12%;top:30%"></i><i class="bus" style="left:25%;top:30%"></i><i class="bus" style="left:38%;top:30%"></i>'] };
+  var HOT = { sig: '52%,46%', acc: '50%,44%', sz: '36%,40%', night: '60%,44%', time: '52%,46%', evt: '58%,44%', dong: '48%,42%', flood: '44%,50%', draw: '30%,46%' };
+  function mo(k) { var m = MOT[k] || MOT.sig, h = (HOT[k] || '52%,46%').split(','); return '<div class="mo k-' + k + '" aria-hidden="true" style="--hx:' + h[0] + ';--hy:' + h[1] + '"><i class="rd r1"></i><i class="rd r2"></i><i class="rd r3"></i>' + (k === 'flood' ? '' : '') + m[1] + '<b class="hot"></b><i class="rip"></i><span class="fg">👆</span><div class="mc"><em>' + m[0] + '</em>' + (k === 'dong' ? '<i></i>' : '') + '<s class="b1"></s><s class="b2"></s><s class="b3"></s><s class="b4"></s></div></div>'; }
+  function scenes(w) {
+    if (!G.scenes) return '';
+    var S = G.scenes.filter(function (t) { return (WHO === 'all' || t[3] === '모두' || t[3] === WHO) && hit(t.join(' '), w); });
+    var h = '<section id="scenes"><h2>🎬 보면서 배우기</h2><p class="lead">궁금한 것을 고르면 <b>어디를 누르면 되는지 · 무엇을 알아낼 수 있는지</b>를 5초 그림으로 보여 준다. 그림의 막대는 모양만 보이는 예시이고, 실제 값은 「내 지도에서 해 보기」로 열어 직접 본다.</p>'
+      + '<div class="chips">' + [['all', '전체'], ['시민', '시민'], ['경찰', '경찰']].map(function (c) { return '<button data-who="' + c[0] + '" class="' + (WHO === c[0] ? 'on' : '') + '">' + c[1] + '</button>'; }).join('') + '</div><div class="grid">';
+    h += S.length ? S.map(function (t) {
+      return '<div class="card sc"><h3><span class="ic">' + t[1] + '</span>' + esc(t[2]) + '<span class="who">' + (t[3] === '경찰' ? '경찰 업무' : '시민·경찰 모두') + '</span></h3>' + mo(t[4])
+        + '<ol class="st">' + t[5].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol><p class="gt">알아낼 수 있는 것</p><ul class="gl">' + t[6].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'
+        + (t[8] ? '<p class="lm">⚠ ' + esc(t[8]) + '</p>' : '') + (t[7] ? '<a class="go" href="./#ly=' + encodeURIComponent(t[7]) + '">내 지도에서 해 보기 ›</a>' : '') + '</div>'; }).join('') : '<p class="empty">찾는 말이 든 그림이 없다.</p>';
+    return h + '</div></section>';
+  }
   function paint() {
     var w = (q.value || '').trim().toLowerCase(), h = '';
     var nH = G.n.help, nL = G.n.layers;
     h += '<section id="top"><div class="kpi"><span><b>' + G.tasks.length + '</b><small>할 수 있는 일</small></span><span><b>' + nL + '</b><small>레이어(켜고 끄는 층)</small></span><span><b>' + G.files.length + '</b><small>자료 파일</small></span><span><b>' + G.tools.length + '</b><small>도구</small></span></div><p class="lead">지도 판 ' + esc(G.ver) + ' · 설명서 ' + esc(G.made) + ' · 이 설명서는 지도 코드와 자료 목록에서 저절로 뽑아 만든다(지도와 어긋나지 않게).</p></section>';
+    h += scenes(w);
     /* 0-0 이 지도만의 특징 · 활용 범위 · 왜 이런 자료까지 (2026-10-18) */
     if (!w && G.over && G.spec) { var Zo = G.spec.size, ro = 0; Object.keys(Zo.regions || {}).forEach(function (k) { ro += Zo.regions[k]; });
       h += '<section id="over"><h2>📦 자료 한눈에</h2><p class="lead">공공기관이 공개한 자료만 모았다 — 모두 <b>' + kb(Zo.total) + '</b>(지도·공통 자료 ' + kb(Zo.site) + ' · 시군구별 자료 ' + kb(ro) + ' · 바탕 지도 조각 ' + kb(Zo.tiles) + '). ' + G.spec.sidos + '개 시·도 · 시군구 ' + G.spec.gus + '곳 · 읍면동 ' + G.spec.dongs.toLocaleString() + '곳. 폰은 보고 있는 지역 것만 받는다. 묶음을 누르면 그 레이어 설명으로 간다.</p><table class="spec ov"><tbody>'
@@ -151,6 +198,7 @@
       if (!k || T.scenes.indexOf(k) < 0) return; c.classList.add('tap'); c.setAttribute('data-sk', k); c.insertAdjacentHTML('beforeend', '<button class="shg" type="button" data-sk="' + k + '">🎬 그림으로 보기 <small>' + esc(T.title(k)) + '</small></button>'); }); }
   window.addEventListener('load', function () { if (G) shg(); });
   main.addEventListener('click', function (e) { if (e.target.closest('a,summary,[data-tab]')) return; var c = e.target.closest('[data-sk]'); if (!c || !window.tgShow) return; e.preventDefault(); window.tgShow.open(c.getAttribute('data-sk')); });
+  main.addEventListener('click', function (e) { var b = e.target.closest('[data-who]'); if (!b) return; WHO = b.getAttribute('data-who'); paint(); var el = document.getElementById('scenes'); if (el) el.scrollIntoView(); });
   main.addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; TAB = b.getAttribute('data-tab'); paint(); document.getElementById('layer').scrollIntoView(); });
   var tm = 0; q.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(paint, 180); });
 })();

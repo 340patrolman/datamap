@@ -94,3 +94,4 @@
 * 경기 생활인구(KT 동·시간대) — 공개는 경기데이터드림 시트 표본(271동)뿐 · 원본 파일 길이 생기면 넣는다.
 * 학교 위치 공식 자료(data.go.kr 15021148) — 키 활용신청은 소유자 몫.
 * 경기 유치원 자리 못 잡은 488곳 · 서울 경로당 21%.
+* 🎬 2026-12-19 **사용설명서 「보면서 배우기」** — guide.html 맨 위 절(#scenes) · 질문 카드 9장(신호·사고·학교·술자리·시간대·행사·동·침수·약도) = `tools/region/guide-bake.py` 의 `SCENES` → `data/guide.json` 의 `scenes`(덧붙이기) · 그림은 CSS 움직임뿐(막대는 모양 예시 · 지어낸 값 없음 · 모션 줄임 설정이면 끝 장면 고정) · 「내 지도에서 해 보기」 = `./#ly=<층 키>`. ⚠ 클라우드에서는 guide-bake 가 data/r/index.json 이 없어 못 돌아 guide.json 에 scenes 만 직접 붙임 → **PC 에서 guide-bake.py · ai-guide-bake.py 다시 돌릴 것**(결과는 scenes 포함 같음).

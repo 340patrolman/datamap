@@ -613,13 +613,15 @@
       if (B3SEL && B3D) return 'b3:' + llOf([(B3SEL.bx[0] + B3SEL.bx[1]) / 2, (B3SEL.bx[2] + B3SEL.bx[3]) / 2]);
       if (it && it.kind === 'sgd' && /^[0-9]+$/.test(String(it.no))) return 'sgd:' + it.no;
       if (it && it.kind === 'node' && it.n && it.n.p && it.n.real) return 'node:' + llOf(it.n.p);
+      if (it && it.kind === 'a10' && it.x && it.x.p) return 'a10:' + llOf(it.x.p);
+      if (it && it.kind === 'f10' && it.x && it.x.f && it.x.p) return 'f10:' + llOf(it.x.p) + ',' + it.x.f[0] + ',' + it.x.f[1] + ',' + it.x.f[3];
       if (it && it.kind === 'tgp' && it.x && /^[0-9]+$/.test(String(it.x.no))) return 'tgp:' + it.x.no;
       if (it && it.kind === 'dong' && it.d && it.d.c && isFinite(it.d.c[0])) return 'dong:' + llOf(it.d.c);
     }
     return '';
   }
   function shareCardApply() {
-    var m = /[#&]cd=(b3|sgd|tgp|node|dong):([0-9.,-]+)/.exec(location.hash); if (!m) return;
+    var m = /[#&]cd=(b3|sgd|tgp|node|a10|f10|dong):([0-9.,-]+)/.exec(location.hash); if (!m) return;
     var done = false, tries = 0, kind = m[1], a = m[2].split(',');
     var one = function () {
       if (done) return; tries++;
@@ -628,7 +630,9 @@
         else if (kind === 'tgp') { if (TGS === undefined) { tgisLater(); } else if (TGS) { var tx = tgisOnly().filter(function (x) { return String(x.no) === a[0]; })[0]; if (tx) { var s2 = S(tx.p), it2 = { kind: 'tgp', x: tx }; sel = { x: s2[0], y: s2[1], r: 8, it: it2 }; show(it2); draw(); done = true; } } }
         else {
           var pm = P(+a[1], +a[0]);
-          if (kind === 'node') { var nn = nearestRealNode(pm); if (nn && dTrue(nn.p, pm) < 30) { var s3 = S(nn.p), it3 = { kind: 'node', n: nn, st: accOf(nn) }; sel = { x: s3[0], y: s3[1], r: 10, it: it3 }; show(it3); draw(); done = true; } }
+          if (kind === 'a10') { var ha = null, hd = 1e9; A10.forEach(function (x) { var dd = Math.abs(x.p[0] - pm[0]) + Math.abs(x.p[1] - pm[1]); if (dd < hd) { hd = dd; ha = x; } }); if (ha && hd < 20) { var s4 = S(ha.p), it4 = { kind: 'a10', x: ha }; sel = { x: s4[0], y: s4[1], r: 10, it: it4 }; show(it4); draw(); done = true; } }
+          else if (kind === 'f10') { var hf = null; F10.forEach(function (x) { if (!hf && Math.abs(x.p[0] - pm[0]) < 3 && Math.abs(x.p[1] - pm[1]) < 3 && x.f[0] === +a[2] && x.f[1] === +a[3] && x.f[3] === +a[4]) hf = x; }); if (hf) { var s5 = S(hf.p), it5 = { kind: 'f10', x: hf }; sel = { x: s5[0], y: s5[1], r: 8, it: it5 }; show(it5); draw(); done = true; } }
+          else if (kind === 'node') { var nn = nearestRealNode(pm); if (nn && dTrue(nn.p, pm) < 30) { var s3 = S(nn.p), it3 = { kind: 'node', n: nn, st: accOf(nn) }; sel = { x: s3[0], y: s3[1], r: 10, it: it3 }; show(it3); draw(); done = true; } }
           else if (kind === 'dong') { var d = dongAtM(pm); if (d) { var s1 = S(pm), it1 = { kind: 'dong', d: d }; sel = { x: s1[0], y: s1[1], r: 12, it: it1 }; show(it1); draw(); done = true; } }
           else { if (!B3D) b3Toggle(true); var hb = null; BLD3.forEach(function (b) { if (!hb && pm[0] >= b.bx[0] && pm[0] <= b.bx[1] && pm[1] >= b.bx[2] && pm[1] <= b.bx[3] && b3In(pm[0], pm[1], b.p, 0, 0, 1, 0)) hb = b; }); if (hb) { b3Card(hb); done = true; } }
         }

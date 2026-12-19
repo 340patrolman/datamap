@@ -1086,3 +1086,6 @@ shareCard/shareCardApply — sgd(번호)·dong(가운데 점)·b3(건물 가운�
 
 ## v2.447.0 주소에 T-GIS 교차로 카드
 shareCard: SHOWIT 우선 · node·tgp 추가 · 복원 node = nearestRealNode(30m) → show({kind:'node'}). 확인: 양재역 사거리 카드 · 신호(sgd) · 건물 · 동 모두 새 탭에서 열림.
+
+## v2.448.0 주소에 사고 카드
+shareCard a10·f10 추가 · 복원 a10 = A10 에서 가장 가까운 칸(20m 안) · f10 = F10 에서 3m 안 + 연·월·시 일치.

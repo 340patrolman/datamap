@@ -16,8 +16,10 @@ def main():
     from playwright.sync_api import sync_playwright
     keys = [a for a in sys.argv[1:] if not a.startswith('-')] or KEYS
     os.makedirs(OUT, exist_ok=True)
-    H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT)
-    H.log_message = lambda *a, **k: None
+    class Q(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a, **k):
+            pass
+    H = functools.partial(Q, directory=ROOT)
     srv = socketserver.TCPServer(('127.0.0.1', 0), H)
     port = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, daemon=True).start()

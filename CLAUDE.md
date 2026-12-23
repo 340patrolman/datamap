@@ -12,7 +12,7 @@
 * **T-Book 이 여는 주소를 깨지 않는다** — `#lat=..&lon=..&ly=키,키&h=..&here=1&gps=1` · 층 키 이름(`jur`·`pol`·`acc`·`cam`·`fatal`·`er`·`tgis`·`sig`·`bus` 등)은 바꾸지 않는다. 옛 주소 `340patrolman.github.io/traffic-game/map2d.html#…` 은 게임 저장소의 길잡이가 이리로 넘긴다.
 * **줄 가운데 `//` 주석 금지**(이 파일 한 줄 함수 뒤에 붙였다가 여러 번 깨졌다) · 고친 뒤 브라우저에서 `new Function(js)` 로 문법부터.
 * 판올림: `index.html` 의 `js/map2d.js?v=` · `sw.js` 의 `CACHE`·미리 저장 목록 `?v=` 를 같이 올린다.
-* 커밋 끝줄: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+* 커밋 끝줄: `Co-Authored-By: <실제로 작업한 모델 이름> <noreply@anthropic.com>` — 예: `Claude Opus 5.6`. 모델이 바뀌면 이름도 그때의 것으로 적는다.
 
 ## 유지보수(2026-10-09)
 * **`유지보수.md`** = 언제·누가·어떻게(달력 · 형님 직접 목록 · 고장 났을 때) · 주기와 날짜 알림의 정본은 `tools/data-check.py` 의 `SETS`·`DATES`(세션 열 때 「📋」·「⏰」) · 커밋 전 `tools/keycheck.py` · 집 배치 `tools/home/집에서_YYYYMMDD.bat` · 코워크 지시서 `tools/cowork/`.

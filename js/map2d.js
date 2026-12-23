@@ -678,18 +678,38 @@
     L.sort(function (a, c) { return (a.bx[2] + a.bx[3]) - (c.bx[2] + c.bx[3]); });
     B3L = [];
     ctx.lineJoin = 'round'; ctx.lineWidth = 0.6;
+    /* v2.449.0 입체감: 땅 그림자 · 왼쪽 위에서 오는 빛 · 벽 아래쪽이 어두움 · 가까이 보면 층마다 창문 줄. 층수를 모르는 건물(3층 어림)에는 창문을 그리지 않는다 — 아는 것처럼 보이지 않게 */
+    var fh = 3 * k * 0.6, win = fh >= 2.8, P2 = [], LF = [], sc = b3Draw.sc || (b3Draw.sc = document.createElement('canvas')), sx = sc.getContext('2d'), any = false;
+    /* 그림자는 작은 판에 불투명하게 한 동씩 찍고 한 번에 옅게 얹는다 — 2,600동을 한 길로 칠하면 420ms 걸렸다(2026-12-23 잼) */
+    if (sc.width !== W || sc.height !== H) { sc.width = W; sc.height = H; } else sx.clearRect(0, 0, W, H);
+    sx.fillStyle = dark ? '#000' : '#26324a';
     for (i = 0; i < L.length; i++) {
-      var d = L[i], q = d.p, n = q.length, est = !d.lv, lift = Math.min(240, (est ? 3 : d.lv) * 3 * k * 0.6), sh;
+      var d0 = L[i], q0 = d0.p, n0 = q0.length, l0 = Math.min(240, (d0.lv || 3) * fh), s1 = Math.min(90, l0 * 0.5), s2 = s1 * 0.32, P = new Array(n0);
+      for (j = 0; j < n0; j++) P[j] = [q0[j][0] * k + ox, q0[j][1] * k + oy];
+      P2.push(P); LF.push(l0); if (s1 < 1.5) continue; any = true; sx.beginPath();
+      for (j = 0; j < n0; j++) { if (j) sx.lineTo(P[j][0] + s1, P[j][1] + s2); else sx.moveTo(P[j][0] + s1, P[j][1] + s2); } sx.closePath();
+      for (j = 0; j < n0; j++) { var u = P[j], v = P[(j + 1) % n0], cw = (v[0] - u[0]) * s2 - (v[1] - u[1]) * s1 > 0;
+        if (cw) { sx.moveTo(u[0], u[1]); sx.lineTo(v[0], v[1]); sx.lineTo(v[0] + s1, v[1] + s2); sx.lineTo(u[0] + s1, u[1] + s2); } else { sx.moveTo(u[0], u[1]); sx.lineTo(u[0] + s1, u[1] + s2); sx.lineTo(v[0] + s1, v[1] + s2); sx.lineTo(v[0], v[1]); } sx.closePath(); }
+      sx.fill();
+    }
+    if (any) { ctx.globalAlpha = dark ? 0.34 : 0.17; ctx.drawImage(sc, 0, 0, W, H); ctx.globalAlpha = 1; }
+    for (i = 0; i < L.length; i++) {
+      var d = L[i], q = P2[i], n = q.length, est = !d.lv, lift = LF[i], al = est ? 0.6 : 1;
       for (j = 0; j < n; j++) {
-        var e = q[j], f = q[(j + 1) % n], dx = f[0] - e[0], dy = f[1] - e[1], ln = Math.sqrt(dx * dx + dy * dy) || 1, xa = e[0] * k + ox, ya = e[1] * k + oy, xb = f[0] * k + ox, yb = f[1] * k + oy;
-        sh = 0.5 + 0.5 * (dy / ln);
-        var g = Math.round((dark ? 70 : 150) + sh * (dark ? 70 : 70));
-        ctx.fillStyle = 'rgba(' + g + ',' + (g + 4) + ',' + (g + 10) + ',' + (est ? 0.55 : 0.92) + ')';
-        ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.lineTo(xb, yb - lift); ctx.lineTo(xa, ya - lift); ctx.closePath(); ctx.fill();
+        var e = q[j], f = q[(j + 1) % n], dx = f[0] - e[0], dy = f[1] - e[1]; if (dx >= 0) continue;
+        var ln = Math.sqrt(dx * dx + dy * dy) || 1, t = 0.5 - 0.5 * (dy / ln), g = Math.round((dark ? 58 : 142) + t * (dark ? 62 : 82));
+        ctx.fillStyle = 'rgba(' + g + ',' + (g + 5) + ',' + (g + 13) + ',' + al + ')';
+        ctx.beginPath(); ctx.moveTo(e[0], e[1]); ctx.lineTo(f[0], f[1]); ctx.lineTo(f[0], f[1] - lift); ctx.lineTo(e[0], e[1] - lift); ctx.closePath(); ctx.fill();
+        if (lift > 9) { var fo = Math.min(lift * 0.45, 26); ctx.fillStyle = dark ? 'rgba(0,0,0,.22)' : 'rgba(40,52,78,.13)'; ctx.beginPath(); ctx.moveTo(e[0], e[1]); ctx.lineTo(f[0], f[1]); ctx.lineTo(f[0], f[1] - fo); ctx.lineTo(e[0], e[1] - fo); ctx.closePath(); ctx.fill(); }
+        if (win && !est && -dx > 5 && ln > 8) {
+          var N = Math.min(d.lv, Math.floor(lift / fh)), bay = Math.max(5, 3.2 * k), c0 = Math.max(1, Math.round(ln / bay)), w0 = ln / c0; ctx.setLineDash([w0 * 0.62, w0 * 0.38]); ctx.lineDashOffset = -w0 * 0.19; ctx.lineWidth = fh * 0.46; ctx.strokeStyle = dark ? 'rgba(255,214,130,.42)' : 'rgba(70,96,136,.5)'; ctx.beginPath();
+          for (var z = 0; z < N; z++) { var zy = (z + 0.55) * fh; ctx.moveTo(e[0], e[1] - zy); ctx.lineTo(f[0], f[1] - zy); }
+          ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.lineWidth = 0.6;
+        }
       }
-      ctx.beginPath(); for (j = 0; j < n; j++) { var r = q[j], rx = r[0] * k + ox, ry = r[1] * k + oy - lift; if (j) ctx.lineTo(rx, ry); else ctx.moveTo(rx, ry); } ctx.closePath();
-      ctx.fillStyle = dark ? (est ? 'rgba(150,165,190,.55)' : 'rgba(170,185,210,.95)') : (est ? 'rgba(236,238,243,.7)' : 'rgba(246,247,250,.98)');
-      ctx.strokeStyle = d === B3SEL ? '#facc15' : 'rgba(110,118,132,.7)'; ctx.lineWidth = d === B3SEL ? 3 : 0.6; ctx.fill(); ctx.stroke(); ctx.lineWidth = 0.6;
+      ctx.beginPath(); for (j = 0; j < n; j++) { if (j) ctx.lineTo(q[j][0], q[j][1] - lift); else ctx.moveTo(q[j][0], q[j][1] - lift); } ctx.closePath();
+      ctx.fillStyle = dark ? (est ? 'rgba(140,155,182,.6)' : 'rgb(158,174,202)') : (est ? 'rgba(236,238,243,.72)' : 'rgb(248,249,252)');
+      ctx.strokeStyle = d === B3SEL ? '#facc15' : (dark ? 'rgba(210,222,245,.45)' : 'rgba(118,130,152,.6)'); ctx.lineWidth = d === B3SEL ? 3 : 0.6; ctx.fill(); ctx.stroke(); ctx.lineWidth = 0.6;
       B3L.push({ b: d, lift: lift });
     }
     return true;

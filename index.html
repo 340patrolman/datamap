@@ -25,7 +25,7 @@
     var fam = false, solo = false; try { fam = localStorage.getItem('tg_map2d_fam') === '1' || localStorage.getItem('entry_gate_ok') === '1'; } catch (e) {}
     /* v2.449.0 지도만 따로(solo) — 건네받은 링크(go.html → #solo=1)로 열었거나 ⚙ 설정에서 「숨기기」를 고른 기기는 T-Book 이 깔려 있어도 단독으로 연다.
        T-Book 이 연 창(tbk)은 그 창에서만 종전대로 이어 쓴다(sessionStorage) — T-Book 에서 지도를 여는 기능은 그대로다. */
-    try { if (/[#&]solo=1(?!\d)/.test(H)) localStorage.setItem('tg_map2d_solo', '1'); solo = localStorage.getItem('tg_map2d_solo') === '1'; } catch (e) {}
+    try { if (/[#&]solo=1(?!\d)/.test(H)) { localStorage.setItem('tg_map2d_solo', '1'); if (!T.test(H)) sessionStorage.removeItem('tg_map2d_famtab'); } solo = localStorage.getItem('tg_map2d_solo') === '1'; } catch (e) {}
     window.TG_FAM0 = fam; window.TG_SOLO = solo;
     if (solo) { fam = false; try { fam = sessionStorage.getItem('tg_map2d_famtab') === '1'; } catch (e) {} }
     if (T.test(H)) { fam = window.TG_FAM0 = true; try { localStorage.setItem('tg_map2d_fam', '1'); sessionStorage.setItem('tg_map2d_famtab', '1'); } catch (e) {} }
@@ -35,7 +35,7 @@
     window.tgOut = function (u) { return !window.TG_FAM && OUT.test(String(u || '')); };
     var wo = window.open; window.open = function (u) { if (window.tgOut(u)) return null; return wo.apply(window, arguments); };
     document.addEventListener('click', function (e) { var a = e.target && e.target.closest && e.target.closest('a[href]'); if (a && window.tgOut(a.getAttribute('href'))) { e.preventDefault(); e.stopPropagation(); } }, true);
-    if (T.test(H)) { ok = true; try { localStorage.setItem('tg_map2d_gate', '1'); } catch (e) {}
+    if (T.test(H)) { ok = true; window.TG_TBK = 1; try { localStorage.setItem('tg_map2d_gate', '1'); } catch (e) {}
       var h = H.replace(T, '').replace(/^&/, '#'); try { history.replaceState(null, '', location.pathname + location.search + (h.length > 1 ? (h.charAt(0) === '#' ? h : '#' + h) : '')); } catch (e) {} }
     /* v2.368.0 일반 사용자 코드(gate 'g') — 기한이 지나면 다시 묻는다 · 기한은 data/guest.json(마지막으로 받은 값을 기기에 둔다) · 이어 쓰는 기기(fam)는 상관없다 */
     window.tgGuest = { over: function (u, now) { return !/^\d{4}-\d\d-\d\d$/.test(u || '') || new Date((now || Date.now()) + 9 * 3600e3).toISOString().slice(0, 10) > u; },
@@ -44,6 +44,7 @@
     if (!ok) document.documentElement.classList.add('gated');
   })();
 </script>
+<script src="js/pub.js?v=1"></script>
 <style>
   /* 이 페이지는 게임과 따로 돈다 — js/map2d.js 와 data/ 파일만 있으면 된다(three.js 없음 · 통신 0) */
   :root { --bg: #f3f5f8; --panel: #ffffff; --ink: #111827; --ink2: #4b5563; --line: #e2e7ee; --acc: #2563eb; --chip: #f3f5f8; --chipOn: #2563eb; --chipOnInk: #fff; --sh: 0 2px 10px rgba(15,23,42,.10); --sh2: 0 10px 34px rgba(15,23,42,.20); }
@@ -53,6 +54,8 @@
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   /* v2.367.0 지도 단독 — 다른 앱으로 가는 링크·단추는 이어 쓰는 기기(.fam)에서만 보인다 */
   :root:not(.fam) a[href*="340patrolman.github.io/traffic-"], :root:not(.fam) a[href*="340patrolman.github.io/tbook-"], :root:not(.fam) a[href^="gargo/"], :root:not(.fam) [data-game], :root:not(.fam) [data-rep], :root:not(.fam) [data-nav], :root:not(.fam) [data-hm="tool|nav"], :root:not(.fam) [data-fam] { display: none !important; }
+  /* v2.450.0 일반용 기기(.pub · js/pub.js) — 경찰 전용 도구·엮임 보기로 가는 단추 · 길은 map2d.js·decide.js·link.js 에서도 막는다 */
+  :root.pub [data-decint], :root.pub [data-decgu], :root.pub [data-orcdec], :root.pub [data-orcprd], :root.pub [data-lnk], :root.pub [data-simlnk], :root.pub [data-prd] { display: none !important; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; overflow: hidden; }
   #m2dTop { position: fixed; left: 0; right: 0; top: 0; z-index: 5; background: var(--panel); box-shadow: var(--sh); padding: calc(7px + env(safe-area-inset-top)) 10px 7px; }
   .row1 { display: flex; align-items: center; gap: 6px; }
@@ -1458,18 +1461,18 @@
 </div>
 <div id="m2dLoad">지도 자료를 읽는 중…</div>
 <script src="js/travel-time.js?v=5"></script>
-<script src="js/map2d.js?v=2.449.0"></script>
-<script src="js/coach.js?v=3" defer></script>
+<script src="js/map2d.js?v=2.450.0"></script>
+<script src="js/coach.js?v=4" defer></script>
 <script src="js/give.js?v=1" defer></script>
 <script src="js/sim-ui.js?v=32" defer></script>
 <script src="js/sim-area.js?v=19" defer></script>
 <script src="js/sim-pick.js?v=1" defer></script>
 <script src="js/sim-merge.js?v=3" defer></script>
 <script src="js/nowcast.js?v=1" defer></script>
-<script src="js/decide.js?v=11"></script>
-<script src="js/link.js?v=25"></script>
+<script src="js/decide.js?v=12"></script>
+<script src="js/link.js?v=26"></script>
 <script src="js/icons.js?v=1"></script>
-<script src="js/show.js?v=13" defer></script>
+<script src="js/show.js?v=14" defer></script>
 <script src="js/live.js?v=5" defer></script>
 <script src="js/deals.js?v=5" defer></script>
 <script src="js/estate.js?v=4" defer></script>
@@ -1501,7 +1504,9 @@
       crypto.subtle.digest('SHA-256', new TextEncoder().encode(v.toLowerCase())).then(function (b) { var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
         if (!HX[h]) { M.textContent = '확인코드가 맞지 않습니다'; return; }
         if (HX[h] === 'g' && !window.TG_FAM) { return until().then(function (u) { if (G.over(u)) { M.textContent = u ? '사용 기간이 끝났습니다. 링크를 준 분께 문의해 주십시오.' : '사용 기한을 확인하지 못했습니다. 통신이 되는 곳에서 다시 눌러 주십시오.'; return; } try { localStorage.setItem('tg_map2d_gate', 'g'); } catch (e3) {} document.documentElement.classList.remove('gated'); M.textContent = ''; window.dispatchEvent(new Event('tggate')); window.dispatchEvent(new Event('resize')); }); }
-        try { localStorage.setItem('tg_map2d_gate', HX[h]); } catch (e2) {} if (HX[h] === 'p') document.documentElement.classList.add('pilot'); document.documentElement.classList.remove('gated'); M.textContent = ''; window.dispatchEvent(new Event('tggate')); window.dispatchEvent(new Event('resize')); }); });
+        var kept = ''; try { localStorage.setItem('tg_map2d_gate', HX[h]); kept = localStorage.getItem('tg_map2d_gate'); } catch (e2) {}
+        if (kept === HX[h] && window.tgPubOf && window.tgPubOf(HX[h]) !== window.TG_PUB) { M.textContent = '확인했습니다. 여는 중…'; location.reload(); return; }   /* v2.450.0 감춘 채 연 화면(js/pub.js)을 코드 종류에 맞게 다시 연다 */
+        if (HX[h] === 'p') document.documentElement.classList.add('pilot'); document.documentElement.classList.remove('gated'); M.textContent = ''; window.dispatchEvent(new Event('tggate')); window.dispatchEvent(new Event('resize')); }); });
   })();
 </script>
 

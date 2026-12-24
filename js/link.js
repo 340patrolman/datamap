@@ -8,6 +8,7 @@
    열기: 도구 모음 「🧩 엮임 보기」 · 주소 #lnk=1(&id=INT-번호 | &ll=위도,경도) · window.tgLink.open({id}|{lat,lon}) */
 (function () {
   'use strict';
+  if (window.TG_PUB) return;   /* v2.450.0 일반용 기기에서는 열지 않는다(js/pub.js) — 읽는 코어 파일에 UTIC 돌발이 섞여 있고 현장 대응·교통과 조치가 나온다 · 단추·주소 #lnk= 어느 길로도 */
   var CORE = 'ontology-core/data/core-seocho.json', QJS = 'ontology-core/query.js?v=3', SCH = 'ontology-core/schema-ext.json', IDXF = 'ontology-core/data/core-six/index.json';
   var GUN = { '11650': '서초구', '11680': '강남구', '11710': '송파구', '11590': '동작구', '11620': '관악구', '11170': '용산구' }, QS = {}, AREA = null, IDX = null, IDXL = null, IGU = {};   /* 여섯 구 — 서초는 전체 코어 · 다른 다섯은 core-six 를 구로 나눈 것(split-gu.py) */
   var Q = null, SC = null, LOAD = null, ST = { id: null, back: [], more: {}, q: '' };

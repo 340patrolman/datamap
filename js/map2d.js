@@ -45,6 +45,9 @@
   var FAC_C = { pol: '#1d4ed8', fire: '#dc2626', hyd: '#ef4444', wc: '#0891b2', school: '#ca8a04', kids: '#f59e0b', pg: '#84cc16', park: '#16a34a', welf: '#a855f7', gov: '#475569', lib: '#7c3aed',
     post: '#e11d48', bank: '#0f766e', conv: '#64748b', fuel: '#b45309', ev: '#059669', pk: '#2563eb', exit: '#0ea5e9' };
   var on = {}; LAYERS.forEach(function (l) { on[l[0]] = l[2]; });
+  /* v2.450.0 🔒 일반용 기기에서 감추기(형님 「일반용에서 감춰 줘」 · 판정 = js/pub.js 의 TG_PUB) — 감춘 층은 목록에서 빼고, 저장된 층·주소의 #ly=·묶음·저장한 보기 등 어느 길로 켜도 늘 꺼진 값으로 읽힌다(그래서 자료도 안 받는다) */
+  var PUBV = !!window.TG_PUB, HIDL = { utc: 1, lutic: 1, sigu: 1, pri: 1 }, HIDT = { dec: 1, prd: 1, lnk: 1 }, HIDP = { traffic: 1, night: 1 };
+  if (PUBV) { Object.keys(HIDL).forEach(function (k) { Object.defineProperty(on, k, { enumerable: true, configurable: true, get: function () { return false; }, set: function () {} }); }); LAYERS = LAYERS.filter(function (l) { return !HIDL[l[0]]; }); }
   try { var sv = JSON.parse(localStorage.getItem('tg_map2d') || 'null'); if (sv && sv.on) Object.keys(sv.on).forEach(function (k) { if (k in on) on[k] = !!sv.on[k]; }); } catch (e) {}
   /* v2.332.0 형님 「권고대로」(10-14 시안 · 처음 켜진 층 12 → 10) — 버스정류장(bstop)·지하철 출구 번호(exit)는 처음엔 끈다(확대하면 지도 위를 파란 아이콘이 덮어 자료가 묻혔다). 이미 쓰던 기기도 한 번만 끄고(tg_map2d_lyv) 그 뒤 다시 켜면 그대로 둔다 · 「🚏 이동」 묶음·상황 묶음·#ly= 로 켜진다 */
   try { if (localStorage.getItem('tg_map2d_lyv') !== '1') { on.bstop = false; on.exit = false; var sv9 = JSON.parse(localStorage.getItem('tg_map2d') || 'null'); if (sv9 && sv9.on) { sv9.on.bstop = false; sv9.on.exit = false; localStorage.setItem('tg_map2d', JSON.stringify(sv9)); } localStorage.setItem('tg_map2d_lyv', '1'); } } catch (e) {}
@@ -1470,7 +1473,8 @@
      파일 하나가 오면 걸린 수만큼 다시 그리고, 그때마다 남은 파일에 또 걸려 두 배씩 는다(실측: 향남에서 파일 10여 개가 걸린 채 양감면 카드를 열자 3초에 696번 다시 그리고 멈췄다 · 종전부터 있던 문제).
      → 사람이 누른 것이 아닌 요청(window.event 없음 = 자료가 온 뒤의 요청)이 **같은 카드를 방금(30ms 안) 그린 뒤**에 또 오면 모아서 40ms 뒤 한 번만 그린다. 누른 것·다른 카드는 바로 */
   var SHOWIT = null, SHOWAT = 0, SHOWTM = 0;
-  function show(it) { if (it && it.kind === 'ltd') { if (window.tgDeal) window.tgDeal.open(it.o); return; }   /* v2.343.0 땅 거래 표지 → 최근 거래 찾기 */
+  function show(it) { if (PUBV && it && (HIDL[it.kind] || it.kind === 'prd' || (it.kind === 'rec' && it.r === 'pri'))) { sel = null; it = null; } if (PUBV && it && it.kind === 'orc' && it.r === 'chase') it = { kind: 'orch' };   /* v2.450.0 일반용 — 감춘 카드는 열지 않는다 */
+    if (it && it.kind === 'ltd') { if (window.tgDeal) window.tgDeal.open(it.o); return; }   /* v2.343.0 땅 거래 표지 → 최근 거래 찾기 */
     if (!window.event && it === SHOWIT && performance.now() - SHOWAT < 30) { BOOTT.nskip = (BOOTT.nskip || 0) + 1;
       if (!SHOWTM) SHOWTM = setTimeout(function () { SHOWTM = 0; SHOWAT = 0; if (sel && sel.it === SHOWIT && $('m2dCard').classList.contains('on')) show(SHOWIT); }, 40); return; }
     BOOTT.nshow = (BOOTT.nshow || 0) + 1; SHOWIT = it; var sk9 = showKey(it), rs9 = sk9 !== SHOWK; SHOWK = sk9; try { show0(it); } finally { SHOWAT = performance.now(); } if (rs9) { var cd9 = $('m2dCard'); if (cd9) cd9.scrollTop = 0; } }
@@ -1982,7 +1986,7 @@
       '<div>앞 3년(2016~18) ' + r[7] + ' → 뒤 3년(2023~25) ' + r[8] + '</div>' + rd +
       '<div>100m 안 경찰 카메라 ' + r[9] + ' · 300m 안 보호구역 시설 ' + r[10] + '</div>' +
       '<div style="font-size:11px;color:#64748b">TAAS 교차로 70m 안 100m 칸(칸마다 가장 많은 위반 하나) · T-GIS · ITS 링크 · 값 그대로(tools/onto/brief-bake.py ← core-six) · 판단은 사람이</div>' +
-      '<div class="btns" style="margin-top:6px"><button class="orcb" data-decint="INT-' + esc(String(c)) + '" title="오늘의 결정에서 이 교차로 순위를 보고, 근무한 일을 기록하고, 나중에 결과와 유지/되돌림을 적는다(이 기기에만 저장)">🧭 이 교차로 근무 정하기 · 기록</button></div></div>'; }
+      (PUBV ? '' : '<div class="btns" style="margin-top:6px"><button class="orcb" data-decint="INT-' + esc(String(c)) + '" title="오늘의 결정에서 이 교차로 순위를 보고, 근무한 일을 기록하고, 나중에 결과와 유지/되돌림을 적는다(이 기기에만 저장)">🧭 이 교차로 근무 정하기 · 기록</button></div>') + '</div>'; }
   function drawPub(dark) {
     if (!PUB) return;
     if (on.risk) PUB.risk.forEach(function (q) { ring(q.ring, 'rgba(220,38,38,.18)', '#b91c1c'); dot(q.p, 5, '#b91c1c', '#fff', { kind: 'pub', layer: 'risk', q: q }); });
@@ -2549,6 +2553,7 @@
   ];
   /* v2.319.0 (형님 2026-11-11 「상황 묶음을 선택으로 빼줘」) 상황 묶음 = 레이어 판 맨 위에 늘 보이는 한 줄(m2dSit) — 묶음을 누르면 그 레이어만 켜고, 켜진 묶음을 다시 누르면 누르기 전 레이어로 되돌린다(SITP = 누르기 전 on 사본 · 이 화면에서만) */
   var SIT = [['traffic', '🚦 교통근무'], ['night', '🌙 야간'], ['crowd', '🎪 행사·집회'], ['rain', '🌧 큰비'], ['kids', '🏫 학교 둘레']], SITP = null;
+  if (PUBV) { PRESETS = PRESETS.filter(function (x) { return !HIDP[x[0]]; }); SIT = SIT.filter(function (x) { return !HIDP[x[0]]; }); }   /* v2.450.0 일반용 — 경찰 근무 이름의 묶음 둘만 뺀다(묶음이 켜던 층은 그대로 고를 수 있다) */
   function preAct(x) { return LAYERS.every(function (l) { return KEEP.indexOf(l[0]) >= 0 || on[l[0]] === (x[2].indexOf(l[0]) >= 0); }); }
   function sitTap(id) { var P4 = PRESETS.filter(function (x) { return x[0] === id; })[0]; if (!P4) return; if (preAct(P4)) { if (SITP) { LAYERS.forEach(function (l) { on[l[0]] = !!SITP[l[0]]; }); SITP = null; unitKeep(); saveOn(); paintLayers(); paintPre(); sel = null; show(null); draw(); summary(); } else layersReset(); return; }
     if (!SITP || !SIT.some(function (q) { var P5 = PRESETS.filter(function (x) { return x[0] === q[0]; })[0]; return P5 && preAct(P5); })) { SITP = {}; LAYERS.forEach(function (l) { SITP[l[0]] = !!on[l[0]]; }); } preset(id); }
@@ -2569,7 +2574,7 @@
   }
   function paintPre() {
     var el = $('m2dPre'); if (!el) return; var si = seasonInfo(); PRESETS = PRESETS.filter(function (x) { return x[0] !== 'season'; }); PRESETS.unshift(['season', si.icon + ' 지금 계절 · ' + si.short, si.keys]);
-    el.innerHTML = '<button data-x="none" class="ctl">모두 끄기</button><button data-x="reset" class="ctl">처음대로</button>' + (MY || []).map(function (m, i) { return '<button data-my="' + i + '" class="my' + (myAct(m) ? ' on' : '') + '" title="' + esc(m.ly.length + '개 레이어' + (m.v ? ' · 자리 포함' : '')) + '">' + (i === MYST ? '🏠 ' : '⭐ ') + esc(m.n) + '</button>'; }).join('') + '<button data-x="mysave" class="ctl my">＋ 지금 보기 저장</button>' + (MY && MY.length ? '<button data-x="mymgr" class="ctl">⚙ 내 보기</button>' : '') + '<button data-x="biz" class="ctl biz">🏪 창업 자리 찾기</button><button data-x="rad" class="ctl biz">📐 반경 분석</button><button data-x="prd" class="ctl biz">🚨 신고 차량 예측</button><button data-x="gdr" class="ctl biz">🍺 음주운전 흐름</button>' + PRESETS.map(function (x) { var act = LAYERS.every(function (l) { return KEEP.indexOf(l[0]) >= 0 || on[l[0]] === (x[2].indexOf(l[0]) >= 0); }); return '<button data-p="' + x[0] + '" class="' + (act ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') +
+    el.innerHTML = '<button data-x="none" class="ctl">모두 끄기</button><button data-x="reset" class="ctl">처음대로</button>' + (MY || []).map(function (m, i) { return '<button data-my="' + i + '" class="my' + (myAct(m) ? ' on' : '') + '" title="' + esc(m.ly.length + '개 레이어' + (m.v ? ' · 자리 포함' : '')) + '">' + (i === MYST ? '🏠 ' : '⭐ ') + esc(m.n) + '</button>'; }).join('') + '<button data-x="mysave" class="ctl my">＋ 지금 보기 저장</button>' + (MY && MY.length ? '<button data-x="mymgr" class="ctl">⚙ 내 보기</button>' : '') + '<button data-x="biz" class="ctl biz">🏪 창업 자리 찾기</button><button data-x="rad" class="ctl biz">📐 반경 분석</button>' + (PUBV ? '' : '<button data-x="prd" class="ctl biz">🚨 신고 차량 예측</button>') + '<button data-x="gdr" class="ctl biz">🍺 음주운전 흐름</button>' + PRESETS.map(function (x) { var act = LAYERS.every(function (l) { return KEEP.indexOf(l[0]) >= 0 || on[l[0]] === (x[2].indexOf(l[0]) >= 0); }); return '<button data-p="' + x[0] + '" class="' + (act ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') +
       '';
     var pc = $('m2dPreC'); if (pc) pc.innerHTML = '<details id="m2dPreCD" class="prec"' + (PRECO ? ' open' : '') + '><summary>📋 묶음마다 켜는 레이어 — 어떻게 짜였나</summary>' + PRESETS.map(function (x) { return '<div><button data-p="' + x[0] + '" class="pk">' + x[1] + '</button> → ' + x[2].filter(hasL).map(function (k) { return esc(lname(k)); }).join(' · ') + (PRENOTE[x[0]] ? '<br><small>' + PRENOTE[x[0]] + '</small>' : '') + '</div>'; }).join('') + '<p class="lhn">묶음을 누르면 행정동·도로·바탕만 남기고 나머지는 끈 뒤 이 레이어들을 켠다 · 「처음대로」 = 레이어마다 처음 값 · 「모두 끄기」 = 바탕만</p></details>';
     preFit(); paintSit();
@@ -2823,11 +2828,11 @@
       ['신호주기 표(시설담당)', 'n', '시설담당이 주는 신호주기 표가 아직 없다'],
       ['음주 적발', 'n', '동 단위 자료가 없다 — 경찰서 전체 값만(「이 자리의 하루」 관할서 줄)']];
     var pre = d.c ? '<button data-dday="1" class="dday">🕐 <b>이 자리의 하루</b><small>동 가운데 반경 ' + RAD.r + 'm · 지하철·버스·생활인구·매출·사고 … 를 같은 0~24시 축에 · 줄마다 기준 따로 ›</small></button>' : '';
-    var six = { '11650': 1, '11680': 1, '11710': 1, '11590': 1, '11620': 1, '11170': 1 }, end = six[String(gu)] ? '<div class="btns" style="margin:8px 0 2px"><button class="orcb" data-decgu="' + esc(String(gu)) + '" title="오늘의 결정에서 이 구 교차로 순위를 보고, 근무한 일을 기록하고, 나중에 결과와 유지/되돌림을 적는다(이 기기에만 저장)">🧭 이 구 근무 위치 정하기 · 기록</button></div>' : '';   /* v2.423.0 ④ 카드 끝 = 결정 */
+    var six = { '11650': 1, '11680': 1, '11710': 1, '11590': 1, '11620': 1, '11170': 1 }, end = six[String(gu)] && !PUBV ? '<div class="btns" style="margin:8px 0 2px"><button class="orcb" data-decgu="' + esc(String(gu)) + '" title="오늘의 결정에서 이 구 교차로 순위를 보고, 근무한 일을 기록하고, 나중에 결과와 유지/되돌림을 적는다(이 기기에만 저장)">🧭 이 구 근무 위치 정하기 · 기록</button></div>' : '';   /* v2.423.0 ④ 카드 끝 = 결정 */
     return { tag: wk ? dgTag(wk.r) : '', say: say, tiles: tiles, often: often, pre: pre, slots: sl, end: end }; }
   /* v2.298.3 「🔁 둘레에서 잦은 일」 = 이 동 경계 안의 집회·공연·돌발 건수(data/onto-events.json — 온톨로지 코어 사건 객체와 같은 파일 · 범위 = 서초·강남·송파·동작·관악·용산 상자 · 기간이 갈래마다 다르다) · 범위 밖이면 null(사고 원인으로 물러섬) */
   var DGEV = 'data/onto-events.json';
-  function dgEvt(d) { var J = JPD[DGEV]; if (!J) { if (!JPDP[DGEV]) jpGet(DGEV).then(dgRe(d)); return null; } if (!J.items || !J.box || !d.c) return null;
+  function dgEvt(d) { if (PUBV) return null;   /* v2.450.0 일반용 — 이 파일에 UTIC 돌발이 섞여 있어 받지 않는다(범위 밖과 같게 사고 원인으로 물러섬) */ var J = JPD[DGEV]; if (!J) { if (!JPDP[DGEV]) jpGet(DGEV).then(dgRe(d)); return null; } if (!J.items || !J.box || !d.c) return null;
     var a = P(J.box[2], J.box[1]), b = P(J.box[3], J.box[0]); if (d.c[0] < Math.min(a[0], b[0]) || d.c[0] > Math.max(a[0], b[0]) || d.c[1] < Math.min(a[1], b[1]) || d.c[1] > Math.max(a[1], b[1])) return null;
     if (d._ev && d._ev.J === J) return d._ev.r; var C = { 집회: 0, 공연: 0, 돌발: 0 }, D = { 집회: [], 공연: [], 돌발: [] };
     J.items.forEach(function (e) { if (C[e.kind] == null || e.lat == null) return; if (!e._p) e._p = P(e.lon, e.lat); if (!inPoly(d, e._p)) return; C[e.kind]++; if (e.d0) D[e.kind].push(e.d0.slice(0, 10)); });
@@ -2854,7 +2859,7 @@
   function gameBtn(it) { var b = famOn() && pkNear(itLL(it)); if (!b) return ''; var at = b.n.tgis ? 'INT-' + b.n.tgis : b.n.lat.toFixed(5) + ',' + b.n.lon.toFixed(5);
     return '<button data-game="' + esc(at) + '" data-gnm="' + esc(b.n.name) + '" title="게임 SEOUL PATROL 에서 ' + esc(b.n.name) + '(' + Math.round(b.m) + 'm) 순찰 근무를 연다">🚓 여기서 근무해 보기</button><button data-game="' + esc(at) + '" data-gnm="' + esc(b.n.name) + '" data-gwi="1" title="만약 이 교차로 조건 하나(신호 시간·보행자·교통량·위반 성향·무단횡단)를 바꾸면? — 게임에서 같은 판을 두 번 돌려 견준다(게임 설계값 위의 비교)">🧪 시뮬 — 한 교차로(게임)</button>'; }   /* v2.301.4 이름 「만약에」 → 「시뮬」(소유자 2026-10-25 · T-Book 홈 「시뮬레이션」과 한 갈래 · 지도 블록 시뮬은 「🧪 시뮬 — 블록 전체」) */
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-game]'); if (!b) return; e.preventDefault(); window.open((PK && PK.game || 'https://340patrolman.github.io/traffic-game/') + '?' + (b.getAttribute('data-gwi') ? 'whatif=1&' : '') + 'at=' + encodeURIComponent(b.getAttribute('data-game')) + '&nm=' + encodeURIComponent(b.getAttribute('data-gnm') || ''), '_blank', 'noopener'); });
-  function lnkOpen() { if (!window.tgLink || !window.tgLink.open) { toast('엮임 보기를 아직 못 읽었다 — 잠시 뒤 다시'); return; } window.tgLink.open(lnkArg()); }
+  function lnkOpen() { if (PUBV) return; if (!window.tgLink || !window.tgLink.open) { toast('엮임 보기를 아직 못 읽었다 — 잠시 뒤 다시'); return; } window.tgLink.open(lnkArg()); }
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-lnk]'); if (!b) return; e.preventDefault(); lnkOpen(); });
   function dgPb(d) { if (!POL2) { polLoad(); return ''; } if (!d || !d.k) return ''; if (d._pb === undefined) d._pb = pbOfP(d.k, d.c); var q9 = d._pb != null ? POL2.pbox[d._pb] : null; return q9 ? esc(q9[0] + (q9[1] ? '파출소' : '지구대')) + ' <small>(근사)</small>' : ''; }
   function dgRiJur(r) { if (!r.p) return ''; var re = function () { var c = $('m2dCard'); if (c && c.classList.contains('on') && sel && sel.it && sel.it.r === r) show(sel.it); };
@@ -3524,12 +3529,13 @@
   /* v2.219.0 🧰 도구 모음 — 레이어 판 「근무별 한 번에」 안에 섞여 있던 도구와, 오른쪽 기둥에 있던 전체 보기·범례·지역 받기·전체화면을 한 곳에(오른쪽 단추 7 → 4). 옛 단추는 감춰 둔 채 그대로 누른다 */
   var TOOLS = [['g', '일하는 도구'], ['dec', '🧭', '오늘의 결정', '근무 위치 · 음주 · 집회·행사 · 큰비 — 근거 모아 보기 · 한 일 기록'], ['b3d', '🏢', '입체 건물 보기', '지금 보는 자리의 건물을 층수만큼 세워 본다(역 둘레·주요 장소) — OSM 층수 · 없으면 3층으로 어림(설계값)'], ['share', '🔗', '이 화면 주소 복사', '지금 보는 자리 · 확대 · 켠 층 · 입체/고저를 그대로 여는 주소를 복사(폰에서는 공유창)'], ['elv', '⛰', '고저(고지대·저지대) 보기', '땅 높이를 파랑(낮음)~갈색(높음)으로 덮고 누르면 표고 — 길 위 30m DEM 을 이은 어림(서울 여섯 구)'], ['yakdo', '🚓', '사고 약도 그리기', '화면 가운데 자리의 차로·노면표시 위에 차·사람·충격지점·신호 현시 — A4 그림·인쇄'], ['yodo', '🗺', '요도 작성', '화면 가운데 자리 — 경비·교통·행사·마라톤·VIP·작전 요도 · 경로 거리·시간 · 경찰버스·배치 · A4'], ['sago', '🔎', '사고조사 도우미', '화면 가운데 자리 — 그 시각 신호 계획값·날씨·밝기·도로 조건·점검 항목·정지거리 시뮬'], ['live', '🏡', '여기 살면 얼마', '문답으로 — 매매·전세·월세·청년임대 가능 액수 · 세금·중개·대출 · 출퇴근 · 자동차 · 처음/매달/해마다 비용'], ['deal', '🏷', '최근 거래 찾기', '농지·임야·대지·상가·단독·아파트 매매와 전월세 — 이 리에 없으면 읍·면·구로 넓혀 · 목적별로 거래 잦은 곳'], ['guide', '📖', '사용설명서', '무엇을 알 수 있고 할 수 있나 · 레이어·자료 풀이'], ['pidx', '📊', '경찰서·시도청 지표표', '사건·사고·범죄를 주민·학생·자동차·주행·넓이·경찰관 대비 숫자로 · 검거율 · 엑셀 복사'], ['orc', '🧩', '엮어서 답 찾기', '질문을 고르면 흩어진 공개 자료를 엮어 답의 재료를 차례로 — 온톨로지를 몰라도 된다'], ['lnk', '🧩', '엮임 보기', '이어진 것 · 연결 이유·근거·결과·가능성 · 가설'], ['sim', '🧪', '시뮬 — 막히는 교차로 고르기', '평소·지금 막히는 신호 교차로를 골라 그 둘레의 신호값·통행량을 보고 시뮬(여섯 구)'], ['mrg', '🔀', '합류부 — IC·합류 사고 원인 시뮬', '연결로가 본선에 붙는 곳에서 억지 끼어들기·아슬아슬·급제동이 어디서 나는지 · 실제 사고와 나란히'], ['pstat', '👮', '경찰 통계 모음', '경찰관 1명당 주민 · 시도청 검거율 · 사건 처리기간 · 송치·불송치 · 수사관 1인당 사건(보도)'], ['rad', '📐', '반경 분석', '한 자리 둘레의 사람·가게·사고를 잰다'], ['biz', '🏪', '창업 자리 찾기', '업종을 골라 자리마다 견준다'], ['prd', '🚨', '신고 차량 예측', '신고 시각·방향으로 지금쯤 어디일지'], ['gdr', '🍺', '음주운전 흐름', '술자리에서 집으로 — 길목'], ['tax', '🧾', '세금 계산', '부동산 보유세·양도세 어림'], ['nav', '🧭', '네비 가르고', '신호를 아는 길 안내(서초 시험판)'],
     ['g', '지도'], ['fit', '🗺', '', '구 전체를 한 화면에 ↔ 교차로 구역으로'], ['leg', '📖', '범례', '색과 표시가 무엇을 뜻하나'], ['get', '📥', '지역 받기', '통신이 안 되는 곳에서 쓰게 미리 받는다'], ['fs', '⛶', '전체화면', '주소 줄을 가리고 넓게'], ['ui', '⚙', '화면 설정', '지도를 만지면 위 메뉴·레이어 판을 접을지(폰) · 고정할지']];
+  if (PUBV) { TOOLS = TOOLS.filter(function (t) { return !HIDT[t[0]]; }); TOOLS.forEach(function (t) { if (t[0] === 'yodo') t[3] = t[3].replace('·VIP·작전 요도', ' 요도'); }); }   /* v2.450.0 일반용 — 오늘의 결정 · 신고 차량 예측(도주·업무) · 엮임 보기 */
   function toolPaint() { var el = $('m2dTool'); if (!el) return; el.innerHTML = '<div class="th"><b>🧰 도구</b><button data-tool="x" aria-label="닫기">닫기</button></div>' + TOOLS.map(function (t) { if (t[0] === 'nav' && !famOn()) return ''; if (t[0] === 'g') return '<div class="tg">' + t[1] + '</div>'; if ((t[0] === 'get' && !$('m2dGetB')) || (t[0] === 'fs' && !$('m2dFsB'))) return ''; var nm = t[0] === 'fit' ? ($('m2dFit') && $('m2dFit').textContent === '격자' ? '격자 보기로' : '전체 보기') : t[2]; return '<button data-tool="' + t[0] + '"><i>' + t[1] + '</i><span><b>' + nm + (t[0] === 'guide' && !guideSeen() ? ' <i class="newdot">새</i>' : '') + '</b><small>' + t[3] + '</small></span></button>'; }).join(''); }
   /* v2.301.3 ⚙ 화면 설정 — 위 빠른 메뉴·레이어 판을 지도를 만질 때 접을지(유동 · 폰 좁은 화면을 넓게 쓰는 종전 그대로) 그대로 둘지(고정) · 이 기기에만(tg_map2d_ui) · 실제 접고 펴기는 index.html(TGUi) */
   function uiSetOpen() { var c = $('m2dCard'); if (!c) return; var cur = {}; try { cur = JSON.parse(localStorage.getItem('tg_map2d_ui') || '{}'); } catch (e) {}
     var row = function (k, nm, a, f) { var fx = cur[k] === 'fix'; return '<div class="row"><b>' + nm + '</b><div style="display:flex;gap:6px;margin:4px 0 2px"><button data-uik="' + k + '" data-uiv="auto" class="lyr' + (fx ? '' : ' on') + '" style="flex:1;min-height:40px;white-space:normal">유동 — ' + a + '</button><button data-uik="' + k + '" data-uiv="fix" class="lyr' + (fx ? ' on' : '') + '" style="flex:1;min-height:40px;white-space:normal">고정 — ' + f + '</button></div></div>'; };
     sel = null; c.classList.remove('haslad'); c.innerHTML = '<div class="grab" aria-hidden="true"><i></i></div><button class="x" id="m2dX">닫기</button><h3>⚙ 화면 설정</h3><p class="desc">폰처럼 좁은 화면에서 지도를 만질 때 메뉴를 어떻게 할지 고른다. 이 기기에만 남는다. PC 넓은 화면은 메뉴가 한 줄이라 늘 보인다.</p>' +
-      row('chips', '위 빠른 메뉴(인구·교통·지역경찰 …)', '지도를 만지면 고른 것만 남기고 접힘 · 「☰ 메뉴」로 다시 펼침', '늘 펼친 채(지도가 그만큼 가려짐)') +
+      row('chips', '위 빠른 메뉴(인구·교통' + (PUBV ? '' : '·지역경찰') + ' …)', '지도를 만지면 고른 것만 남기고 접힘 · 「☰ 메뉴」로 다시 펼침', '늘 펼친 채(지도가 그만큼 가려짐)') +
       row('pan', '레이어 판', '지도를 만지거나 카드를 열면 닫힘', '직접 닫을 때까지 열어 둠');
     c.classList.add('on'); $('m2dX').onclick = function () { show(null); };
     c.querySelectorAll('[data-uik]').forEach(function (b) { b.onclick = function () { cur[b.getAttribute('data-uik')] = b.getAttribute('data-uiv'); try { localStorage.setItem('tg_map2d_ui', JSON.stringify(cur)); } catch (e) {} if (window.TGUi) TGUi.apply(); uiSetOpen(); toast(b.getAttribute('data-uiv') === 'fix' ? '고정 — 지도를 만져도 그대로 둔다' : '유동 — 지도를 만지면 접는다'); }; }); }
@@ -4603,8 +4609,8 @@
       ct += cand.m / (prdV(cand)[0] * k / 3.6); dist += cand.m; co = cand; }
     var nl = 0, nlv = 0; Object.keys(lab).forEach(function (ix) { nl++; if (lab[ix].lv) nlv++; });
     PRD.res = { T0: T0, st: st, lab: lab, stops: stops, unk: unk, sig: sig, outs: outs, tt: tt, nl: nl, nlv: nlv, v0: v0 }; try { PRD.res.tree = prdTree(PRD.res); } catch (e) { PRD.res.tree = null; } PRD.pt = null; PRD.anim = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : performance.now(); }
-  function prdGo() { navGet().then(function () { if (KSC === undefined) kscGet(); prdRun(); sel = null; show({ kind: 'prd' }); draw(); }); }
-  function prdOpen() { PRD.pick = true; navGet(); if (KSC === undefined) kscGet(); if (!on.sgm) { on.sgm = true; try { paintLayers(); } catch (e) {} } toast('🚨 신고 자리를 지도에서 누른다'); sel = null; show({ kind: 'prd' }); draw(); }
+  function prdGo() { if (PUBV) return; navGet().then(function () { if (KSC === undefined) kscGet(); prdRun(); sel = null; show({ kind: 'prd' }); draw(); }); }
+  function prdOpen() { if (PUBV) return; PRD.pick = true; navGet(); if (KSC === undefined) kscGet(); if (!on.sgm) { on.sgm = true; try { paintLayers(); } catch (e) {} } toast('🚨 신고 자리를 지도에서 누른다'); sel = null; show({ kind: 'prd' }); draw(); }
   function prdMS(t) { var n = Math.max(0, Math.round(t)), m = Math.floor(n / 60), x = n % 60; return m ? m + '분' + (x ? ' ' + x + '초' : '') : x + '초'; }   /* v2.270.1 소유자 「2.5 는 2분 50초야 2분 30초야」 — 소수 분 대신 분·초 */
   function prdMin(t) { return '+' + prdMS(t); }
   function prdWTxt(w, t) { if (w[1] === 'i') return '<b style="color:#64748b">신호 무시</b>(기다림 0으로 봄)'; return w[1] === 'r' && w[0] < 1 ? '<b style="color:#16a34a">적색 끝 · 곧 녹색 — 바로 통과</b>' : w[1] === 'r' ? '<b style="color:#dc2626">적색 · ' + Math.round(w[0]) + '초 섬</b> · ' + prdMin(t + w[0]) + '에 출발' : w[1] === 'g' ? '<b style="color:#16a34a">녹색 통과</b>' : w[1] === 'y' ? '<b style="color:#a16207">황색(지나간다고 봄)</b>' : w[1] === 'u' ? '<b style="color:#64748b">색 모름</b>' + (w[0] ? ' · 평균 ' + Math.round(w[0]) + '초 기다린다고 봄' : ' · 바로 출발한다고 봄') : '<b style="color:#64748b">신호 자료 없음</b> · 기다림 0으로 봄'; }
@@ -6534,7 +6540,7 @@
       ch.push([2, '올빼미버스 내리는 곳(700m)', stops.slice(0, 2).map(function (q) { return q[1] + '(한 달 하차 ' + q[mi][1] + ')'; }).join(' · ') || '둘레에 없음', 'C']); }
     ch.push([3, '관할', Array.isArray(x[17]) ? x[17].join(' · ') : String(x[17]), 'B']);
     return { obj: x[1], sub: '서울 행정동', ch: ch, m: P(lo, la) }; }
-  var ORCOFF = { flood: 1 };   /* v2.288.0 소유자 결정 — 큰비 출동 지연 자료를 비공개로 옮겨 이 질문은 지도에서 뺀다(레시피 파일에 남아 있어도 건너뜀) */
+  var ORCOFF = { flood: 1 }; if (PUBV) ORCOFF.chase = 1;   /* v2.288.0 소유자 결정 — 큰비 출동 지연 자료를 비공개로 옮겨 이 질문은 지도에서 뺀다(레시피 파일에 남아 있어도 건너뜀) */
   function orcDongAt(m) { var AD = allDong(), hit = null; for (var k = 0; k < AD.length; k++) { var d = AD[k]; if (m[0] < d.box[0] || m[0] > d.box[1] || m[1] < d.box[2] || m[1] > d.box[3]) continue; for (var p = 0; p < d.polys.length; p++) if (inRing(d.polys[p][0], m[0], m[1]) && !d.polys[p].slice(1).some(function (h) { return inRing(h, m[0], m[1]); })) { if (d.k) return { name: d.name, k: String(d.k).slice(0, 8) }; hit = hit || d; } }
     if (!hit) return null; var dr = JPD['data/dui-ref-seoul.json'], x = dr && (dr.items || []).filter(function (q) { return q[1] === hit.name && q[2] === '11650'; })[0]; return x ? { name: hit.name, k: x[0] } : null; }   /* 서초 바탕 동(DONG)은 코드가 없어 이름으로 */
   /* v2.281.0 레시피 셋 더(다른 세션 aa16759c · recipes-bake.py run_foreign·run_march·run_biz 를 그대로 옮김) — 🌏 외국인 주민(foreign-dong · police-func pop · 같은 구 차례) · 🪧 집회 행진 끝(rally-seoul dest 300m 안 onto-int 교차로 · has 비트) · 🏪 가게 늘고 줄고(esig 비트 · 상권분석 맞대기 · redev) */
@@ -11071,6 +11077,9 @@
   ];
   // 맨 위 빠른 칩(네이버 지도의 「음식점·카페」 줄처럼) = 자주 쓰는 중분류
   var QCHIP = [['people', 'pop', '👥 인구'], ['police', 'traf', '🚦 교통'], ['police', 'local', '👮 지역경찰'], ['police', 'safety', '🛡 생활안전'], ['people', 'move', '🚶 이동'], ['biz', 'spend', '💳 상권'], ['biz', 'estate', '🏠 부동산'], ['wx', 'now', '🌦 날씨']];
+  /* v2.450.0 일반용 — 「👮 지역경찰」 칩을 빼고, 레이어 판에서는 관할·관서 묶음만 이름을 바꿔 남긴다(그 안의 「야간 순찰」 갈래는 빼되, 층은 생활안전·상권 묶음에 그대로 있다) */
+  if (PUBV) { QCHIP = QCHIP.filter(function (q) { return q[1] !== 'local'; });
+    CATS.forEach(function (c) { (c[2] || []).forEach(function (m) { m[2].forEach(function (g) { g[1] = g[1].filter(function (k) { return !HIDL[k]; }); }); }); if (c[0] !== 'police') return; c[1] = '🚦 교통·안전'; c[2].forEach(function (m) { if (m[0] === 'local') { m[1] = '🏛 관할·관서'; m[2] = m[2].filter(function (g) { return g[0] !== '야간 순찰'; }); m[3] = ['jurk', 'pbox', 'pol']; } }); }); }
   var UNITS = [['dong', '🏘 읍면동'], ['sgg', '🗂 시군구'], ['ps', '🚓 경찰서'], ['pb', '👮 지구대']];
   var UNIT = null, CTR = false, CAT = 'police', MID = 'traf', MODE = 'auto';
   try { UNIT = localStorage.getItem('tg_map2d_unit') || null; CTR = localStorage.getItem('tg_map2d_ctr') === '1'; CAT = localStorage.getItem('tg_map2d_cat') || CAT; MID = localStorage.getItem('tg_map2d_mid') || MID; MODE = localStorage.getItem('tg_map2d_mode') || 'auto'; } catch (e) {}
@@ -11114,7 +11123,7 @@
   function gclSave() { try { localStorage.setItem('tg_map2d_gcl', JSON.stringify(GCL)); if (GCNEW) localStorage.setItem('tg_map2d_gcv', '2'); } catch (e) {} }
   function catPaint(pn, nOn) {   // v2.20.0 탭으로 가리지 않고 모두 펼친다 · v2.25.0 보기 셋 · v2.29.0 근무별 묶음을 위로 · 하나씩/모두 접기
     if (!CATS) return;
-    if (!$('m2dPanB')) { pn.innerHTML = '<div id="m2dPanH"></div><div class="psec sith">🎯 상황 묶음 <small>— 누르면 그 레이어만 · 다시 누르면 되돌림</small></div><div id="m2dSit"></div><div id="m2dPanB"></div><button class="pguide" data-pguide="1">📖 사용설명서 — 레이어마다 무엇을 알 수 있나 ›</button><details class="pst ptop" id="m2dPstD"' + (PSTO ? ' open' : '') + '><summary class="psec">⚡ 근무별 한 번에 <small>— 누르면 그 근무에 맞는 레이어 묶음만 켠다</small></summary><div id="m2dPreC"></div></details><div class="pst" id="m2dPst2"></div>';
+    if (!$('m2dPanB')) { pn.innerHTML = '<div id="m2dPanH"></div><div class="psec sith">🎯 상황 묶음 <small>— 누르면 그 레이어만 · 다시 누르면 되돌림</small></div><div id="m2dSit"></div><div id="m2dPanB"></div><button class="pguide" data-pguide="1">📖 사용설명서 — 레이어마다 무엇을 알 수 있나 ›</button><details class="pst ptop" id="m2dPstD"' + (PSTO ? ' open' : '') + '><summary class="psec">⚡ ' + (PUBV ? '묶음으로' : '근무별') + ' 한 번에 <small>— 누르면 그 ' + (PUBV ? '일' : '근무') + '에 맞는 레이어 묶음만 켠다</small></summary><div id="m2dPreC"></div></details><div class="pst" id="m2dPst2"></div>';
       var pd = $('m2dPstD'); if ($('m2dPre')) pd.insertBefore($('m2dPre'), $('m2dPreC')); $('m2dSit').addEventListener('click', function (e) { var b9 = e.target.closest('button[data-s]'); if (b9) sitTap(b9.getAttribute('data-s')); }); paintSit(); pd.addEventListener('toggle', function () { PSTO = pd.open; try { localStorage.setItem('tg_map2d_pst', PSTO ? '1' : '0'); } catch (e) {} });
       var st = $('m2dPst2'), t2 = document.createElement('div'); t2.className = 'psec'; t2.textContent = '🕒 이 시각 한눈에'; st.appendChild(t2); if ($('m2dSum')) st.appendChild($('m2dSum'));
       var ft = document.createElement('div'); ft.className = 'pg pft'; ft.innerHTML = '<button data-gall="open" aria-label="묶음 모두 펼치기">▾ 모두 펼치기</button><button data-gall="close" aria-label="묶음 모두 접기">▸ 모두 접기</button><button data-lh="1">ⓘ 설명 펼치기</button><button data-none="1">모두 끄기</button><button data-onb="1">❔ 처음 안내 다시</button>'; st.appendChild(ft);
@@ -11272,7 +11281,7 @@
     var el = $('m2dOnb'); if (!el) { el = document.createElement('div'); el.id = 'm2dOnb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '처음 안내'); document.body.appendChild(el); el.addEventListener('click', onbClick); }
     el.classList.add('on'); onbPaint(); }
   function askPaint() { var el = $('m2dOnb'), last = ''; try { last = localStorage.getItem('tg_map2d_ask') || ''; } catch (e) {}
-    var why = window.TG_FAM ? '신호값·도로구조·상권을 봐서 음주단속 장소를 정하고, 노인·어린이 사고를 줄이기 위해 만든 지도입니다.' : '신호값·도로구조·상권을 봐서 노인·어린이 사고를 줄이기 위해 만든 지도입니다.';
+    var why = window.TG_FAM && !PUBV ? '신호값·도로구조·상권을 봐서 음주단속 장소를 정하고, 노인·어린이 사고를 줄이기 위해 만든 지도입니다.' : '신호값·도로구조·상권을 봐서 노인·어린이 사고를 줄이기 위해 만든 지도입니다.';
     el.innerHTML = '<div class="sheet"><div class="sh"><span>데이터 압축지도</span><button data-o="skip" class="lnk">그냥 지도 보기</button></div><h2>무엇부터 볼까요?</h2><p class="sub">' + why + '</p><div class="opts">' +
       AQ.map(function (q) { return '<button data-o="q:' + q[0] + '" class="opt' + (last === q[0] ? ' on' : '') + '"><em>' + q[1] + '</em><b>' + q[2] + '</b><small>' + q[3] + '</small></button>'; }).join('') + '</div>' +
       '<div class="more"><span>고른 질문에 맞는 레이어만 켭니다 · 🏠 를 누르면 이 질문으로 돌아옵니다</span><button data-o="wiz">🗂 레이어를 직접 고르기</button></div></div>'; }
@@ -11382,7 +11391,7 @@
     h += '<div class="hh"><div class="ht"><span class="hi">🗺</span><b>데이터 압축지도</b><button data-give="1" class="hg" aria-label="지도 건네기 — 링크·QR" title="지도 건네기 — 링크·QR">📤</button><button data-hm="set" class="hg" style="margin-left:0" aria-label="설정">⚙</button></div><div class="hs">' + (pl ? '📍 ' + esc(pl) + ' · ' : '') + hNow() + '</div></div>';
     h += '<div class="hgo"><button data-hm="map" class="hbig">🗺 지도로 돌아가기 <i>레이어 ' + ly.length + '개 그대로 ›</i></button>' + (ly.length ? '<div class="hly">' + ly.slice(0, 4).map(function (l) { return '<span>' + esc(l[1].replace(/\s*[（(].*$/, '')) + '</span>'; }).join('') + (ly.length > 4 ? '<span>＋' + (ly.length - 4) + '</span>' : '') + '</div>' : '') + '</div>';
     h += '<div class="hsec"><h4>🎯 지금 상황으로 보기</h4><div class="hg5">' + SIT.map(function (s) { var P4 = PRESETS.filter(function (x) { return x[0] === s[0]; })[0], ic = s[1].split(' ')[0], nm = s[1].slice(ic.length + 1); return '<button data-hm="sit|' + s[0] + '">' + ic + ' ' + esc(nm) + '<small>레이어 ' + (P4 ? P4[2].length : 0) + '개</small></button>'; }).join('') + '<button data-hm="my" class="hdash">⭐ 저장한 보기<small>' + MY.length + '개</small></button></div></div>';
-    h += '<div class="hsec hpol"><h4>👮 경찰 전용 <small>근거 모아 보기 · 판단은 사람이</small></h4><div class="hlst"><button data-hm="dec|d2">🍺 음주단속 장소 고르기<i>서초 시범 ›</i></button><button data-hm="dec|d1">🚓 근무 위치 — 교통근무 자리<i>›</i></button><button data-hm="dec|d3">📢 집회·행사 둘레<i>›</i></button><button data-hm="dec|d4">🌧 큰비 — 잠기는 길<i>›</i></button><button data-hm="dec|d5">📒 한 일 기록<i>›</i></button></div></div>';
+    if (!PUBV) h += '<div class="hsec hpol"><h4>👮 경찰 전용 <small>근거 모아 보기 · 판단은 사람이</small></h4><div class="hlst"><button data-hm="dec|d2">🍺 음주단속 장소 고르기<i>서초 시범 ›</i></button><button data-hm="dec|d1">🚓 근무 위치 — 교통근무 자리<i>›</i></button><button data-hm="dec|d3">📢 집회·행사 둘레<i>›</i></button><button data-hm="dec|d4">🌧 큰비 — 잠기는 길<i>›</i></button><button data-hm="dec|d5">📒 한 일 기록<i>›</i></button></div></div>';
     if (MY.length) h += '<div class="hsec"><h4>⭐ 저장한 보기</h4><div class="hlst">' + MY.map(function (m, i) { return '<button data-hm="myg|' + i + '">' + (i === MYST ? '🏠 ' : '⭐ ') + esc(m.n) + '<i>레이어 ' + m.ly.length + '개' + (m.v ? ' · 자리' : '') + ' ›</i></button>'; }).join('') + '</div></div>';
     var tl = HTOOLS.map(function (k) { return TOOLS.filter(function (t) { return t[0] === k; })[0]; }).filter(Boolean);
     h += '<div class="hsec"><h4>🧰 자주 쓰는 도구</h4><div class="hlst">' + tl.map(function (t) { return '<button data-hm="tool|' + t[0] + '">' + t[1] + ' ' + esc(t[2]) + '<i>›</i></button>'; }).join('') + '<button data-hm="tools">🧰 도구 전부 보기<i>›</i></button></div></div>';
@@ -11401,7 +11410,7 @@
     if (a[0] === 'sit') sitTap(a[1]);
     else if (a[0] === 'my') myMgr();
     else if (a[0] === 'myg') { myApply(+a[1], true); }
-    else if (a[0] === 'dec') { if (window.tgDecide) window.tgDecide.open(a[1]); else toast('오늘의 결정을 아직 못 읽었다 — 잠시 뒤 다시'); }
+    else if (a[0] === 'dec') { if (PUBV) return; if (window.tgDecide) window.tgDecide.open(a[1]); else toast('오늘의 결정을 아직 못 읽었다 — 잠시 뒤 다시'); }
     else if (a[0] === 'tools') setTimeout(function () { toolOpen(true); }, 0);   /* 같은 클릭이 document 까지 올라가 도구 판을 곧바로 닫는다(3114) — 한 박자 뒤에 연다 */
     else if (a[0] === 'tool') { toolPaint(); var tb = $('m2dTool').querySelector('[data-tool="' + a[1] + '"]'); if (tb) tb.click(); } }
   /* ⚙ 설정 판 */

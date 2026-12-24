@@ -11307,7 +11307,7 @@
     return '<div class="sh"><span>데이터 압축지도</span><button data-o="skip" class="lnk">그냥 지도 보기</button></div><h2>가게를 준비하세요?</h2>' +
       '<p class="sub">동네, 업종, 월세만 고르면 한 달에 얼마가 남을지 어림해 드립니다.<br>공공 자료와 업종 평균으로 계산합니다.</p>' +
       '<button data-o="s:start" class="spgo">🏪 시작하기</button><ol class="spst"><li><b>1</b>동네</li><li><b>2</b>업종</li><li><b>3</b>월세</li></ol>' +
-      '<h3 class="spalt">다른 것부터 볼까요?</h3><div class="opts spq">' + AQ.slice(1).concat(AQ[0]).map(function (q) { return '<button data-o="q:' + q[0] + '" class="opt' + (last === q[0] ? ' on' : '') + '"><em>' + q[1] + '</em><b>' + q[2] + '</b><small>' + q[3] + '</small></button>'; }).join('') + '</div>' +
+      '<h3 class="spalt">다른 것부터 볼까요?</h3><div class="opts spq">' + AQ.slice(1).concat([AQ[0]]).map(function (q) { return '<button data-o="q:' + q[0] + '" class="opt' + (last === q[0] ? ' on' : '') + '"><em>' + q[1] + '</em><b>' + q[2] + '</b><small>' + q[3] + '</small></button>'; }).join('') + '</div>' +
       '<div class="more"><span>고른 질문에 맞는 레이어만 켭니다 · 🏠 를 누르면 이 화면으로 돌아옵니다</span><button data-o="wiz">🗂 레이어를 직접 고르기</button></div>'; }
   /* ① 동네 — 읍면동 이름으로 찾기 · 지금 있는 곳 · 지도에서 찍기 · 시도 › 시군구 › 읍면동 차례로 */
   function spWhere() { return spHead(1) + '<h2>어느 동네인가요?</h2><p class="sub">동 이름을 넣거나 아래에서 차례로 고르세요.<br>가게 자리를 이미 정했으면 지도에서 찍는 쪽이 정확합니다.</p>' +

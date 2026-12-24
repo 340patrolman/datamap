@@ -24,7 +24,9 @@
     document.head.appendChild(s);
   }
   function unlit() { if (lit) { lit.classList.remove('tgCoachLit'); lit = null; } }
-  function close() { unlit(); if (box) { box.remove(); box = null; } mark(); }
+  function close() { unlit(); if (box) { box.remove(); box = null; } mark();
+    /* 첫 방문 안내를 본 날은 「💡 오늘의 사용법」(show.js tip)을 본 것으로 친다 — 첫날 안내 창이 셋 잇달아 뜨지 않게 */
+    try { var T = JSON.parse(localStorage.getItem('tg_map2d_tip_v1') || '{}') || {}, d = new Date(); if (!T.f) T.f = Date.now(); T.l = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); localStorage.setItem('tg_map2d_tip_v1', JSON.stringify(T)); } catch (e) {} }
   function paint() {
     var s = STEPS[i], last = i === STEPS.length - 1;
     unlit();
@@ -46,7 +48,9 @@
   var tries = 0;
   (function wait() {
     var r = document.documentElement;
-    if (document.getElementById('m2dFold') && !r.classList.contains('gated')) { setTimeout(open, 1200); return; }
+    /* v3 (지도 v2.449.0) 처음 질문 창(#m2dOnb 「무엇부터 볼까요?」)이나 답 카드가 떠 있으면 닫힐 때까지 기다린다 — 종전에는 이 카드가 셋째 질문과 「레이어를 직접 고르기」를 덮었다 */
+    var busy = function () { return !!document.querySelector('#m2dOnb.on, #m2dCard.on, #tgGive'); };
+    if (document.getElementById('m2dFold') && !r.classList.contains('gated')) { setTimeout(function () { if (busy()) wait(); else open(); }, 1200); return; }
     if (++tries < 90) setTimeout(wait, 1000);
   })();
 })();

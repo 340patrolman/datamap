@@ -11379,7 +11379,7 @@
   function hPlace() { try { var d = dongAtM([view.cx, view.cy]); return d ? (d.gu ? d.gu + ' ' : '') + d.name : ''; } catch (e) { return ''; } }
   function hOnKeys() { return LAYERS.filter(function (l) { return on[l[0]] && ['dong', 'road', 'base'].indexOf(l[0]) < 0; }); }
   function homePaint() { var el = homeEl(), ly = hOnKeys(), pl = hPlace(), h = '';
-    h += '<div class="hh"><div class="ht"><span class="hi">🗺</span><b>데이터 압축지도</b><button data-hm="set" class="hg" aria-label="설정">⚙</button></div><div class="hs">' + (pl ? '📍 ' + esc(pl) + ' · ' : '') + hNow() + '</div></div>';
+    h += '<div class="hh"><div class="ht"><span class="hi">🗺</span><b>데이터 압축지도</b><button data-give="1" class="hg" aria-label="지도 건네기 — 링크·QR" title="지도 건네기 — 링크·QR">📤</button><button data-hm="set" class="hg" style="margin-left:0" aria-label="설정">⚙</button></div><div class="hs">' + (pl ? '📍 ' + esc(pl) + ' · ' : '') + hNow() + '</div></div>';
     h += '<div class="hgo"><button data-hm="map" class="hbig">🗺 지도로 돌아가기 <i>레이어 ' + ly.length + '개 그대로 ›</i></button>' + (ly.length ? '<div class="hly">' + ly.slice(0, 4).map(function (l) { return '<span>' + esc(l[1].replace(/\s*[（(].*$/, '')) + '</span>'; }).join('') + (ly.length > 4 ? '<span>＋' + (ly.length - 4) + '</span>' : '') + '</div>' : '') + '</div>';
     h += '<div class="hsec"><h4>🎯 지금 상황으로 보기</h4><div class="hg5">' + SIT.map(function (s) { var P4 = PRESETS.filter(function (x) { return x[0] === s[0]; })[0], ic = s[1].split(' ')[0], nm = s[1].slice(ic.length + 1); return '<button data-hm="sit|' + s[0] + '">' + ic + ' ' + esc(nm) + '<small>레이어 ' + (P4 ? P4[2].length : 0) + '개</small></button>'; }).join('') + '<button data-hm="my" class="hdash">⭐ 저장한 보기<small>' + MY.length + '개</small></button></div></div>';
     h += '<div class="hsec hpol"><h4>👮 경찰 전용 <small>근거 모아 보기 · 판단은 사람이</small></h4><div class="hlst"><button data-hm="dec|d2">🍺 음주단속 장소 고르기<i>서초 시범 ›</i></button><button data-hm="dec|d1">🚓 근무 위치 — 교통근무 자리<i>›</i></button><button data-hm="dec|d3">📢 집회·행사 둘레<i>›</i></button><button data-hm="dec|d4">🌧 큰비 — 잠기는 길<i>›</i></button><button data-hm="dec|d5">📒 한 일 기록<i>›</i></button></div></div>';
@@ -11387,7 +11387,7 @@
     var tl = HTOOLS.map(function (k) { return TOOLS.filter(function (t) { return t[0] === k; })[0]; }).filter(Boolean);
     h += '<div class="hsec"><h4>🧰 자주 쓰는 도구</h4><div class="hlst">' + tl.map(function (t) { return '<button data-hm="tool|' + t[0] + '">' + t[1] + ' ' + esc(t[2]) + '<i>›</i></button>'; }).join('') + '<button data-hm="tools">🧰 도구 전부 보기<i>›</i></button></div></div>';
     if (famOn()) h += '<div class="hsec" data-fam="1"><div class="hrow"><a href="https://340patrolman.github.io/traffic-app/" target="_blank" rel="noopener">📕 T-Book</a><a href="gargo/" target="_blank" rel="noopener">🧭 네비 가르고</a><a href="https://340patrolman.github.io/traffic-game/" target="_blank" rel="noopener">🎮 게임</a></div></div>';
-    h += '<div class="hsec hfoot"><button data-hm="set">⚙ 설정</button><button data-pguide="1">📖 이용방법</button></div>';
+    h += '<div class="hsec hfoot"><button data-give="1">📤 지도 건네기</button><button data-hm="set">⚙ 설정</button><button data-pguide="1">📖 이용방법</button></div>';   /* v2.449.0 지도 건네기 = js/give.js */
     el.innerHTML = h; }
   function hSt() { try { return history.state || {}; } catch (e) { return {}; } }
   function homeOpen() { if (HOME.on) return; if (document.documentElement.classList.contains('gated')) return;   /* 확인코드 화면 뒤에서는 안 연다 */
@@ -11424,6 +11424,7 @@
     h += '<p class="sn">열쇠는 이 기기에만 저장되고 아래 내보내기 파일에도 들어가지 않는다</p>';
     h += '<div class="si">설정·저장한 보기 파일로<span class="sv"><button data-sk="exp|0">내보내기</button><label class="sl">되살리기<input type="file" accept=".json,application/json" data-sk="imp|0" hidden></label></span></div>';
     h += '<div class="si">받아 둔 자료 비우기 <small>레이어·설정은 그대로</small><button class="sb" data-sk="cache|0">비우기</button></div></div>';
+    h += window.tgGive ? tgGive.rows() : '';
     h += '<div class="sg"><b>정보</b><div class="si">데이터지도 판<small>' + esc(ver) + '</small></div><div class="si">이용방법·자료 출처<button class="sb" data-pguide="1">📖 열기</button></div></div>';
     el.innerHTML = h; }
   function setOn() { var el = $('m2dSet'); return !!(el && el.classList.contains('on')); }

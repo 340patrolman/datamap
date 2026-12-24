@@ -7,11 +7,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>데이터 압축지도 — 전국</title>
 <meta name="theme-color" content="#ffffff">
-<meta name="description" content="서울 서초구 공공데이터를 레이어로 겹쳐 한 장에 담은 데이터 압축지도 — 행정동·사고·신호·단속 카메라·행사·집회·교통량·국가유산">
+<meta name="description" content="전국 공공데이터를 레이어로 겹쳐 한 장에 담은 지도 — 인구·교통·상권·부동산·생활시설">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="googlebot" content="noindex, nofollow">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icon-map-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="데이터지도">
 <script>
   // v2.21.0 확인코드 관문(소유자 지시 · T-Book 세션 요청 2026-10-06 「티북으로 들어오면 안 묻고, 따로 들어오면 확인코드를 묻는다」) — 울타리이지 금고가 아니다(자료 파일은 공개 저장소)
   // 티북이 여는 주소 끝 tbk=… 이 있으면 통과·기억하고 주소에서 그 표시만 뗀다(복사한 주소로 새지 않게) · 코드는 평문으로 두지 않고 SHA-256 만 견준다 · 외부 통신 0
@@ -20,8 +22,14 @@
     try { var gv = localStorage.getItem('tg_map2d_gate'); ok = gv === '1' || gv === 'p' || gv === 'g'; if (gv === 'p') document.documentElement.classList.add('pilot'); } catch (e) {}
     /* v2.367.0 지도 단독(소유자 2026-12-05 「지도만 링크·QR 을 받은 사람은 지도 안에서만 · 티북·게임·가르고와 연결되지 않게」) —
        이어 쓰는 기기(fam) = T-Book 이 연 주소(tbk)로 한 번이라도 들어왔거나 이 기기에서 T-Book 확인을 통과한 곳. 그 밖은 단독: 다른 앱으로 가는 단추·링크를 안 그리고, 남은 길도 여기서 막는다. */
-    var fam = false; try { fam = localStorage.getItem('tg_map2d_fam') === '1' || localStorage.getItem('entry_gate_ok') === '1'; } catch (e) {}
-    if (T.test(H)) { fam = true; try { localStorage.setItem('tg_map2d_fam', '1'); } catch (e) {} }
+    var fam = false, solo = false; try { fam = localStorage.getItem('tg_map2d_fam') === '1' || localStorage.getItem('entry_gate_ok') === '1'; } catch (e) {}
+    /* v2.449.0 지도만 따로(solo) — 건네받은 링크(go.html → #solo=1)로 열었거나 ⚙ 설정에서 「숨기기」를 고른 기기는 T-Book 이 깔려 있어도 단독으로 연다.
+       T-Book 이 연 창(tbk)은 그 창에서만 종전대로 이어 쓴다(sessionStorage) — T-Book 에서 지도를 여는 기능은 그대로다. */
+    try { if (/[#&]solo=1(?!\d)/.test(H)) localStorage.setItem('tg_map2d_solo', '1'); solo = localStorage.getItem('tg_map2d_solo') === '1'; } catch (e) {}
+    window.TG_FAM0 = fam; window.TG_SOLO = solo;
+    if (solo) { fam = false; try { fam = sessionStorage.getItem('tg_map2d_famtab') === '1'; } catch (e) {} }
+    if (T.test(H)) { fam = window.TG_FAM0 = true; try { localStorage.setItem('tg_map2d_fam', '1'); sessionStorage.setItem('tg_map2d_famtab', '1'); } catch (e) {} }
+    if (/[#&]solo=1(?!\d)/.test(H)) { var hs = H.replace(/([#&])solo=1(?!\d)&?/, '$1').replace(/[#&]$/, ''); try { history.replaceState(null, '', location.pathname + location.search + hs); H = location.hash || ''; } catch (e) {} }
     window.TG_FAM = fam; if (fam) document.documentElement.classList.add('fam');
     var OUT = /340patrolman\.github\.io\/(?!datamap\/(?!gargo))|(^|\/)gargo\//;
     window.tgOut = function (u) { return !window.TG_FAM && OUT.test(String(u || '')); };
@@ -823,6 +831,11 @@
   #m2dGate h1 { font-size: 19px; margin: 6px 0 4px; } #m2dGate p { font-size: 13px; color: var(--ink2); margin: 0 0 14px; line-height: 1.5; }
   #m2dGate input { width: 100%; height: 48px; border: 1px solid var(--line); border-radius: 14px; background: var(--chip); color: var(--ink); font-size: 18px; text-align: center; letter-spacing: 2px; }
   #m2dGate button { width: 100%; height: 48px; margin-top: 10px; border: 0; border-radius: 14px; background: var(--acc); color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; }
+  #m2dGate { overflow-y: auto; } #m2dGate form { margin: auto; } #m2dGate .gi { border-radius: 15px; display: block; margin: 0 auto 4px; }
+  #m2dGate label { display: block; font-size: 13px; font-weight: 700; margin: 0 0 6px; } #m2dGate .gs { font-size: 12px; margin: 8px 0 0; }
+  #m2dGate button.gl { height: 42px; background: transparent; color: var(--acc); border: 1px solid var(--line); font-size: 14px; }
+  #m2dGate .gb { text-align: left; background: #fff7ed; border: 1px solid #fdba74; color: #7c2d12; border-radius: 14px; padding: 10px 12px; font-size: 13px; line-height: 1.5; margin: 0 0 14px; } #m2dGate .gb button { height: 42px; margin-top: 8px; font-size: 14.5px; }
+  :root.dark #m2dGate .gb { background: #3b2410; border-color: #9a5b1f; color: #fed7aa; }
   #m2dGate .bad { color: #dc2626; font-weight: 700; min-height: 20px; margin: 8px 0 0; }
   /* v2.24.0 작은 화면 — 카드는 양옆 꽉 바텀 시트(손잡이로 높이 · 두 손가락 글씨) · 위 줄 낮게 · 카드를 크게 열면 칩 줄 감춤 · 오른쪽 단추 작게 */
   #m2dCard .grab { display: none; }
@@ -1338,7 +1351,7 @@
 </style>
 </head>
 <body>
-<div id="m2dGate" role="dialog" aria-modal="true" aria-labelledby="m2dGateT"><form id="m2dGateF" autocomplete="off"><div style="font-size:34px">🗺</div><h1 id="m2dGateT">데이터 압축지도</h1><p>받은 확인코드를 넣어 주십시오.</p><input id="m2dGateI" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="확인코드" placeholder="확인코드"><button type="submit">들어가기</button><p class="bad" id="m2dGateM" aria-live="polite"></p><p id="m2dGateU" style="font-size:12px;opacity:.7"></p></form></div>
+<div id="m2dGate" role="dialog" aria-modal="true" aria-labelledby="m2dGateT"><form id="m2dGateF" autocomplete="off"><img src="icon-map-192.png" alt="" width="64" height="64" class="gi"><h1 id="m2dGateT">데이터 압축지도</h1><p>전국 공공데이터를 한 장에 겹쳐 보는 지도입니다.<br>인구·교통사고·신호·상권·집값이 들어 있습니다.</p><div id="m2dGateB" class="gb" hidden></div><label for="m2dGateI">링크와 함께 받은 확인코드</label><input id="m2dGateI" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="확인코드" placeholder="확인코드"><button type="submit">들어가기</button><p class="bad" id="m2dGateM" aria-live="polite"></p><p class="gs">한 번 넣으면 이 기기에서는 다시 묻지 않습니다.<br>코드를 모르면 링크를 준 분께 물어 주십시오.</p><button type="button" class="gl" data-inst="1">📲 홈 화면에 앱으로 두기</button><p id="m2dGateU" class="gs"></p></form></div>
 <div id="m2dTop">
   <!-- v2.18.0 네이버·카카오 지도처럼 — 맨 위 찾기 칸 · 밤낮 · 레이어 단추 / 그 아래 날짜·시각·빠른 칩 한 줄(옆으로 민다) / 시각 칩을 누르면 시각 막대 -->
   <div class="row1">
@@ -1445,8 +1458,9 @@
 </div>
 <div id="m2dLoad">지도 자료를 읽는 중…</div>
 <script src="js/travel-time.js?v=5"></script>
-<script src="js/map2d.js?v=2.448.0"></script>
-<script src="js/coach.js?v=2" defer></script>
+<script src="js/map2d.js?v=2.449.0"></script>
+<script src="js/coach.js?v=3" defer></script>
+<script src="js/give.js?v=1" defer></script>
 <script src="js/sim-ui.js?v=32" defer></script>
 <script src="js/sim-area.js?v=19" defer></script>
 <script src="js/sim-pick.js?v=1" defer></script>
@@ -1455,7 +1469,7 @@
 <script src="js/decide.js?v=11"></script>
 <script src="js/link.js?v=25"></script>
 <script src="js/icons.js?v=1"></script>
-<script src="js/show.js?v=12" defer></script>
+<script src="js/show.js?v=13" defer></script>
 <script src="js/live.js?v=5" defer></script>
 <script src="js/deals.js?v=5" defer></script>
 <script src="js/estate.js?v=4" defer></script>
@@ -1465,7 +1479,8 @@
   (function () {   // 확인코드 관문 — 맞으면 이 기기에 기억(tg_map2d_gate) · 다음부터 안 묻는다
     var f = document.getElementById('m2dGateF'); if (!f) return;
     var HX = { '44d0056c3d7850db37823fd2e0171f41fa5a1a2dc68af22715dac9c2c0eac777': 'g', '91ee06e8861f9f79ceb6cb20be644520b40c7962ab7700c6cce877e522832bae': 'g', '3a1d43815df6e60d5f8673f05157b39f235d4893d17ecc36396bb1e3b047413b': '1', '2dff97fedb7a49ea16554e962a4ce9ddb6eb97990c29a860f1022bae2662e0dc': 'p', '58994a17bff45baf3c677c2096cbabea36962ae7a95f70e95e85a4ec898c5636': '1', '592334eb275db7680a74630cba3879fc115dfda4b13cdb1de435f96bcec9590f': '1', '1fe657b24d63039fe34a0ec609910b728afcd3acc9e5b4000629daf464b36511': '1' };   // 코드 둘(2026-10-06 소유자) — 경찰 동료용 · 시범 사용자용 · 평문은 어디에도 두지 않는다 · v2.282.0 경찰 동료용에 둘째 코드(T-Book v24.09 와 같게 · 2026-10-23 소유자 「권고대로」) + 한/영 안 바꾼 영문 자판 입력 둘(소문자로 맞춰 견줌)
-    if (document.documentElement.classList.contains('gated')) setTimeout(function () { try { document.getElementById('m2dGateI').focus(); } catch (e) {} }, 200);
+    window.tgCodeKind = function (t) { t = moa((t.normalize ? t.normalize('NFC') : t).replace(/\s+/g, '')); return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.toLowerCase())).then(function (b) { return HX[Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('')] || ''; }); };   /* v2.449.0 지도 건네기(give.js) — 넣은 코드가 일반용(g)인지 가린다 · 글자는 저장하지 않는다 */
+    if (document.documentElement.classList.contains('gated') && !/KAKAOTALK/i.test(navigator.userAgent)) setTimeout(function () { try { document.getElementById('m2dGateI').focus(); } catch (e) {} }, 200);
     // 폰 자판은 비밀번호 칸에서 한글 조합을 막아 「ㄱㅛ34」처럼 낱자로 들어온다(2026-10-06 소유자 폰에서 안 들어가짐) → 일반 칸 + 낱자 모아 쓰기 + 빈칸 빼기
     var CH = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', JU = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
     function moa(t) { var o = '', i = 0; while (i < t.length) { var a = CH.indexOf(t.charAt(i)), b = JU.indexOf(t.charAt(i + 1)); if (a >= 0 && b >= 0) { o += String.fromCharCode(0xAC00 + (a * 21 + b) * 28); i += 2; } else { o += t.charAt(i); i++; } } return o; }

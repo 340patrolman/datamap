@@ -26,7 +26,7 @@
       + '#tgGive input{width:100%;height:46px;border:1px solid var(--line,#e2e7ee);border-radius:12px;background:var(--chip,#f3f5f8);color:inherit;font-size:16px;padding:0 12px}'
       + '#tgGive .m{min-height:20px;margin:6px 0 0;font-size:13px;font-weight:700}#tgGive .m.ok{color:#15803d}#tgGive .m.no{color:#dc2626}:root.dark #tgGive .m.ok{color:#86efac}:root.dark #tgGive .m.no{color:#fca5a5}'
       + '#tgGive .b{display:flex;gap:8px;margin-top:10px}#tgGive .b button{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--acc,#2563eb);background:transparent;color:var(--acc,#2563eb);font-weight:800;font-size:15px;cursor:pointer}#tgGive .b .go{background:#2563eb;border-color:#2563eb;color:#fff}'
-      + '#tgGive pre{white-space:pre-wrap;word-break:break-all;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--chip,#f3f5f8);font:13px/1.55 inherit;font-family:inherit}'
+      + '#tgGive details{margin-top:12px}#tgGive summary{cursor:pointer;font-weight:700;font-size:13.5px}#tgGive pre{white-space:pre-wrap;word-break:break-all;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--chip,#f3f5f8);font:13px/1.55 inherit;font-family:inherit}'
       + '#tgSolo{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;z-index:9400;background:#111827;color:#fff;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.5}';
     document.head.appendChild(s);
   }
@@ -41,13 +41,13 @@
   function until() { var u = get('tg_map2d_guest_until'); return u && window.tgGuest ? window.tgGuest.ko(u) : ''; }
   function give() {
     var u = until();
-    sheet('📤 지도 건네기', '<p>받는 분은 지도만 씁니다. T-Book은 필요 없습니다.</p>'
+    sheet('📤 지도 건네기', '<p>받는 분은 지도만 씁니다.' + (window.TG_FAM0 ? ' T-Book은 필요 없습니다.' : ' 앱 장터를 거치지 않습니다.') + '</p>'
       + '<svg viewBox="0 0 ' + QN + ' ' + QN + '" shape-rendering="crispEdges" role="img" aria-label="데이터 압축지도 주소 QR"><rect width="' + QN + '" height="' + QN + '" fill="#fff"/><path fill="#111" d="' + QR + '"/></svg>'
       + '<div class="u">' + GO + '</div>'
       + '<h3>확인코드</h3><p>일반용 코드를 넣으면 보낼 글에 함께 적힙니다. 이 기기에 저장하지 않습니다.</p>'
       + '<input id="tgGiveC" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="확인코드(비워 둬도 됩니다)" aria-label="보낼 글에 적을 확인코드"><div class="m" id="tgGiveM" aria-live="polite"></div>'
-      + '<pre id="tgGiveT">' + esc(msg()) + '</pre>'
       + '<div class="b">' + (navigator.share ? '<button type="button" class="go" data-gv="share">보내기</button>' : '') + '<button type="button" ' + (navigator.share ? '' : 'class="go" ') + 'data-gv="copy">글 복사</button></div>'
+      + '<details><summary>보낼 글 미리 보기</summary><pre id="tgGiveT">' + esc(msg()) + '</pre></details>'
       + (u ? '<p style="font-size:12.5px;margin-top:10px">일반용 코드는 ' + esc(u) + '까지 열립니다.</p>' : ''));
     var i = $('tgGiveC'), tm = 0;
     i.addEventListener('input', function () { $('tgGiveT').textContent = msg(); clearTimeout(tm); tm = setTimeout(check, 500); });

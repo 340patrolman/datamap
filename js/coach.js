@@ -24,7 +24,9 @@
     document.head.appendChild(s);
   }
   function unlit() { if (lit) { lit.classList.remove('tgCoachLit'); lit = null; } }
-  function close() { unlit(); if (box) { box.remove(); box = null; } mark(); }
+  function close() { unlit(); if (box) { box.remove(); box = null; } mark();
+    /* 첫 방문 안내를 본 날은 「💡 오늘의 사용법」(show.js tip)을 본 것으로 친다 — 첫날 안내 창이 셋 잇달아 뜨지 않게 */
+    try { var T = JSON.parse(localStorage.getItem('tg_map2d_tip_v1') || '{}') || {}, d = new Date(); if (!T.f) T.f = Date.now(); T.l = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); localStorage.setItem('tg_map2d_tip_v1', JSON.stringify(T)); } catch (e) {} }
   function paint() {
     var s = STEPS[i], last = i === STEPS.length - 1;
     unlit();

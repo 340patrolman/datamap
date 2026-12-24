@@ -46,7 +46,9 @@
   var tries = 0;
   (function wait() {
     var r = document.documentElement;
-    if (document.getElementById('m2dFold') && !r.classList.contains('gated')) { setTimeout(open, 1200); return; }
+    /* v3 (지도 v2.449.0) 처음 질문 창(#m2dOnb 「무엇부터 볼까요?」)이 떠 있으면 닫힐 때까지 기다린다 — 종전에는 이 카드가 셋째 질문과 「레이어를 직접 고르기」를 덮었다 */
+    var busy = function () { return !!document.querySelector('#m2dOnb.on, #tgGive'); };
+    if (document.getElementById('m2dFold') && !r.classList.contains('gated')) { setTimeout(function () { if (busy()) wait(); else open(); }, 1200); return; }
     if (++tries < 90) setTimeout(wait, 1000);
   })();
 })();

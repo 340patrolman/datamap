@@ -19,8 +19,10 @@
     var tp = m.toolPaintT(); ck('🧰 도구에 오늘의 결정·신고 차량 예측·엮임 보기가 없다 · 요도와 반경 분석은 있다', !hit(tp) && /요도/.test(tp) && /반경 분석/.test(tp), hit(tp));
     var pt = ['m2dPanel', 'm2dPre', 'm2dPreC', 'm2dSit', 'm2dTop', 'm2dCats', 'm2dLy'].map(function (i) { var e = D.getElementById(i); return e ? e.textContent : ''; }).join(' '); ck('🗂 레이어 판·묶음·칩에 없다', !hit(pt) && !/👮 지역경찰|🚓 경찰업무/.test(pt), hit(pt));
     ck('오늘의 결정·엮임 보기는 아예 안 만들어진다', !window.tgDecide && !window.tgLink);
-    var bad = []; [{ kind: 'prd' }, { kind: 'utc', t: ['x', 127, 37, '', ''] }, { kind: 'lutic', r: [] }, { kind: 'sigu', s: {}, c: {} }, { kind: 'rec', r: 'pri' }].forEach(function (it) { try { var h = m.cardShow(it); if (hit(h)) bad.push(it.kind); } catch (e) { bad.push(it.kind + ' ' + e.message); } });
+    var bad = []; [{ kind: 'prd' }, { kind: 'utc', t: ['x', 127, 37, '', ''] }, { kind: 'lutic', r: [] }, { kind: 'sigu', s: {}, c: {} }, { kind: 'rec', r: 'pri' }].forEach(function (it) { try { m.cardShow(it); if (D.getElementById('m2dCard').classList.contains('on')) bad.push(it.kind); } catch (e) { bad.push(it.kind + ' ' + e.message); } });
     ck('감춘 카드 다섯은 열리지 않는다', !bad.length, bad.join());
+    var n9 = m.nodes().filter(function (n) { return n && n.real; })[0] || m.nodes()[0], seen = [], cd = D.getElementById('m2dCard'); [['교차로', { kind: 'node', n: n9, st: null }], ['동', { kind: 'dong', d: m.dongs()[0] }]].forEach(function (a) { try { m.cardShow(a[1]); var t = cd.innerText || ''; seen.push(a[0] + ' ' + t.length + '자 ' + (hit(t) ? '✗' + hit(t) : '')); } catch (e) { seen.push(a[0] + ' ✗' + e.message); } });
+    ck('교차로·동 카드의 보이는 글에 감춘 도구가 없다', !/✗/.test(seen.join()), seen.join(' · '));
     var S = window.tgShow; ck('🎬 이용방법 — 감춘 장면이 없다', ['dec', 'dui', 'rally', 'rain', 'log', 'prd', 'lnk', 'watch'].every(function (k) { return S.scenes.indexOf(k) < 0; }) && S.qs.every(function (q) { return q[0] !== 'work'; }), S.scenes.length + '장면');
     S.open(); var st = D.getElementById('m2dShow').textContent; ck('🎬 이용방법 글에 없다', !hit(st), hit(st)); S.close();
     m.orcHub(); setTimeout(function () { var oh = m.orcHub(); ck('🧩 엮어서 답 찾기에 「신고 차량이 빠져나갈 곳」이 없다 · 다른 질문은 있다', /오늘 밤/.test(oh) && !/신고 차량/.test(oh), oh.length);

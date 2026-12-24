@@ -1408,6 +1408,7 @@
     if (PRD.set === 'v' && vipOn()) { toast('🔒 「📍 지점 더하기」나 「➕ 경유지 넣기」를 먼저 누른다 — 지점은 그대로'); return; }   /* v2.240.0 검수 — 모드 없이 누른 탭이 다른 카드를 열어 지점을 모두 지우던 길을 막음 */   /* 🔒 지점은 TAPM(의견·PC 보내기에 쓰는 「누른 곳」)에 넣지 않는다 */
     if (b3Tap(x, y)) return;
     TAPM = M(x, y); stampAt(x, y, '#facc15');   /* v2.239.0 누른 자리 「쿵」 */
+    if (SHP.pick) { spPick(false); $('m2dOnb').classList.add('on'); spTook(M(x, y), true); return; }   /* v2.451.0 개업 첫 화면 「지도에서 찍기」 */
     if (RAD.pick && document.body.classList.contains('radon')) { RAD.c = M(x, y); RAD.pick = false; radRun(); return; }
     if (PRD.pick) { PRD.p = M(x, y); PRD.pick = false; PRD.base = Date.now(); PRD.lk = null; PRD.ask = 1; PRD.lane = 'u'; prdGo(); return; }   /* 새 신고 자리면 차로도 「모름」으로 */
     var best = null, bd = 1e9;
@@ -9566,7 +9567,7 @@
     var X = J.dong[d.k] && J.dong[d.k][ci], use = X && X[b + 2] >= 5 ? X : G, lbl = use === X ? d.name : '구 전체', s1 = sv(use, 0), s3 = sv(use, 1), s5 = sv(use, 2), life = use && use[b + 7] ? use[b + 6] / use[b + 7] / 365 : null, mon = +PNL.v.mon || 60;
     var sdn = SIDO_FULL[gu.slice(0, 2)] || '전국', OF = BOFF && BOFF.sido && (BOFF.sido[sdn] || BOFF.sido['전국']), OI = OF && OF.I;
     var reach = mon <= 12 ? s1 : mon <= 36 ? s3 : s5, reachO = OI ? (mon <= 12 ? OI.T01 : mon <= 36 ? OI.T03 : OI.T05) : null;
-    PNL.sv = { life: life, reach: reach, reachO: reachO, mon: mon, lbl: lbl };
+    PNL.sv = { s5: s5, life: life, reach: reach, reachO: reachO, mon: mon, lbl: lbl };
     var h = row('이 업종 생존율(' + esc(cat) + ' · ' + esc(lbl) + ')', '1년 <b>' + (s1 != null ? Math.round(s1) : '-') + '%</b> · 3년 <b>' + (s3 != null ? Math.round(s3) : '-') + '%</b> · 5년 <b>' + (s5 != null ? Math.round(s5) : '-') + '%</b>' + (life ? ' · 문 닫은 가게 평균 ' + life.toFixed(1) + '년' : '') + (use && use[0] ? ' · 지금 ' + use[0] + '곳' : '') + ' <em>(지방행정 인허가 · 2016년 이후 개업)</em>');
     if (OI) h += row('통계청 신생기업 생존율', '숙박·음식점업(' + esc(sdn) + ' · ' + esc(BOFF.year) + ') 1년 ' + OI.T01 + '% · 3년 ' + OI.T03 + '% · 5년 ' + OI.T05 + '% <em>(사업자 기준 — 인허가보다 낮게 나온다)</em>');
     h += row('투자 회수까지 버틸 가능성', '회수 기간 <b>' + mon + '개월</b> → 그때까지 문 연 채일 가능성 인허가 기준 <b>' + (reach != null ? Math.round(reach) + '%' : '-') + '</b>' + (reachO != null ? ' · 통계청 기준 <b>' + reachO + '%</b>' : '') + (life && mon / 12 > life ? ' <b style="color:#dc2626">— 회수 기간이 문 닫은 가게 평균 영업기간(' + life.toFixed(1) + '년)보다 길다</b>' : '') + ' <em>(회수 기간을 줄이면 위험이 준다 · ①의 「투자 회수 기간」)</em>');
@@ -9612,7 +9613,7 @@
     if (L0) { v.dep = L0.dep; v.prem = L0.prem; v.mgmt = L0.mgmt; var sl = '상가임대차 실태조사 2025 ' + sdn + ' 평균'; PSRC.dep = sl; PSRC.prem = sl + '(낸 곳 · 안 냈으면 0)'; PSRC.mgmt = sl + '(공용관리비)'; got.push('보증금·권리금·관리비(' + sdn + ')'); }
     if (!got.length) { btn.textContent = '이 지역 자료 없음(서울·경기 밖이거나 자리를 아직 안 골랐다)'; return; }
     PNL.local = got; pnlForm(); }
-  function pnlSim(o) { var v = PNL.v, Dd = pnlDistGet(), h = '<h4>④ 이 지역 개업 시뮬레이션</h4>';
+  function pnlSim(o) { PNL.scn = null; var v = PNL.v, Dd = pnlDistGet(), h = '<h4>④ 이 지역 개업 시뮬레이션</h4>';
     if (!PNL.c) return h + '<p class="lg-n">자리를 먼저 고른다(「📍 지금 화면 가운데를 자리로」).</p>';
     if (Dd === null) return h + '<p class="lg-n">이 지역 같은 업종 가게들의 매출을 모으는 중…</p>';
     if (!Dd) return h + '<p class="lg-n">이 자리(서울·경기 밖이거나 이 업종 상권 매출이 공개되지 않은 곳)는 같은 업종 점포당 매출 분포가 없다 — ① 칸 값(업종 평균)으로만 계산된다.</p>';
@@ -9624,7 +9625,7 @@
       row('보정', CK.raw ? '<b>안 함 — 공공 추정 그대로</b> <button data-px="cal">↺ 업종 평균에 맞춰 보정</button>' + (CK.sal && CK.base ? ' <em>(이 시도 같은 업종 점포당 추정 ' + wn(CK.base) + ' vs 업종 평균(KREI) ' + wn(CK.sal / 12) + ' — 추정이 업종 평균의 ' + (CK.base / (CK.sal / 12)).toFixed(2) + '배)</em>' : '') :
         '× <b>' + (K * 1.1).toFixed(2) + '</b> <em>= 업종 평균 매출(KREI 전국 ' + wn(CK.sal / 12) + '/월) ÷ 이 시도 같은 업종 점포당 공공 추정(' + wn(CK.base) + '/월) — 공공 추정(카드·모델)이 업종 조사 평균의 ' + (CK.base / (CK.sal / 12)).toFixed(2) + '배라, 이 지역이 시도 안에서 어디쯤인지(분포 모양)만 쓰고 수준은 업종 평균에 맞췄다</em> <button data-px="raw">추정 그대로 보기</button>') +
       row('내 조건으로 손익분기 못 넘는 가게', '약 <b style="color:' + (bw / tw > 0.5 ? '#dc2626' : '#b45309') + '">' + Math.round(bw / tw * 100) + '%</b> · 사장 최저시급도 못 버는 가게 약 <b>' + Math.round(mwv / tw * 100) + '%</b> <em>(이 지역 같은 업종 가게 매출을 지금 ① 칸 비용 구조에 넣었을 때)</em>') + '</div>';
-    var sc = [['😟 안될 때 · 하위 25%', Dd.p25, '#dc2626'], ['😐 보통 · 가운데', Dd.p50, '#f59e0b'], ['😀 잘될 때 · 상위 25%', Dd.p75, '#16a34a']].map(function (q) { var sl = q[1] * K, a = o.at(sl); return { n: q[0], c: q[2], s: sl, a: a, cust: v.price && v.days ? sl * 1e4 / v.price / v.days : null, pay: a.net > 0 ? Math.ceil(inv / a.net) : null }; });
+    var sc = [['😟 안될 때 · 하위 25%', Dd.p25, '#dc2626'], ['😐 보통 · 가운데', Dd.p50, '#f59e0b'], ['😀 잘될 때 · 상위 25%', Dd.p75, '#16a34a']].map(function (q) { var sl = q[1] * K, a = o.at(sl); return { n: q[0], c: q[2], s: sl, a: a, cust: v.price && v.days ? sl * 1e4 / v.price / v.days : null, pay: a.net > 0 ? Math.ceil(inv / a.net) : null }; }); PNL.scn = sc;
     h += '<table class="it"><tr><th>경우</th><th>월 매출</th><th>하루 손님</th><th>사장 몫(세후)</th><th>사장 시급</th><th>투자 회수</th></tr>' + sc.map(function (x) { return '<tr' + (x.a.profit < 0 ? ' class="bar"' : '') + '><td>' + x.n + '</td><td>' + wn(x.s) + '</td><td>' + (x.cust ? Math.round(x.cust) + '명' : '-') + '</td><td><b>' + wn(x.a.net) + '</b></td><td>' + (x.a.netHourly != null ? Math.round(x.a.netHourly).toLocaleString() + '원' : '-') + '</td><td>' + (x.pay ? (x.pay > 120 ? '10년 넘게' : x.pay + '개월') : '못 돌려받음') + '</td></tr>'; }).join('') + '</table>';
     var labs = [], ser = sc.map(function (x) { return [x.n.split(' · ')[0], [], x.c]; }); for (var m = 0; m <= 60; m++) { labs.push(m % 12 ? '' : (m / 12) + '년'); sc.forEach(function (x, i) { ser[i][1].push(Math.round(-inv + x.a.net * m)); }); }
     h += vzLineQ(ser, labs, { title: '5년 누적 현금(만 원 · 투자 ' + wn(inv) + '에서 출발 · 다달이 세후 사장 몫을 더함 · 보증금은 나갈 때 돌려받아 뺐다)', fmt: function (x) { return Math.round(x).toLocaleString(); }, zero: 1 });
@@ -9738,7 +9739,7 @@
     var L = [['임차 보증금', +v.dep || 0, '① 칸 · KREI 표19'], ['권리금', +v.prem || 0, '① 칸'], ['인테리어', inr * f, 'KREI 표31-1 · ' + rgTxt], ['주방 설비', kit * f, 'KREI 표31-2 · ' + rgTxt], ['그 밖 설비(냉난방·간판·집기 등)', Math.max(0, inv - inr - kit) * f, 'KREI 표31 투자 − 인테리어 − 주방 · ' + rgTxt]];
     if (al) { if (al[3]) L.forEach(function (q, i) { if (i >= 2) { q[3] = 1; q[2] += ' — 브랜드 기타 부담금과 겹칠 수 있어 합계에 안 넣음(참고)'; } }); [['가맹비', al[0]], ['교육비', al[1]], ['가맹 보증금', al[2]], ['기타 부담금(인테리어·설비 등 본부가 정한 것)', al[3]]].forEach(function (q) { if (q[1]) L.push([q[0], q[1] / 10, '공정위 정보공개 ' + FTC.yr + ' · ' + esc(PNL.brand) + ' · 범위의 가운데']); }); }
     L.push(['초기 운영자금(고정비 3개월)', o.fixed * 3, '권고(일반론) — 처음 석 달 손님이 적어도 버틸 돈']);
-    var tot = L.reduce(function (a, q) { return a + (q[3] ? 0 : q[1]); }, 0), Q = o.q, back = Q && Q.net > 0 ? tot / Q.net : null, mx = Math.max.apply(null, L.map(function (q) { return q[1]; })) || 1;
+    var tot = L.reduce(function (a, q) { return a + (q[3] ? 0 : q[1]); }, 0), Q = o.q, back = Q && Q.net > 0 ? tot / Q.net : null, mx0 = (PNL.openTot = tot), mx = Math.max.apply(null, L.map(function (q) { return q[1]; })) || 1;
     var COL = ['#64748b', '#94a3b8', '#2563eb', '#0891b2', '#7c3aed', '#db2777', '#f59e0b', '#16a34a', '#ea580c', '#475569'];
     return '<h4>💵 개업 비용 — 처음에 드는 돈</h4><div class="simc"><svg viewBox="0 0 520 24" width="100%" role="img" aria-label="개업 비용 구성">' + (function () { var x = 0; return L.map(function (q, i) { var w = q[3] ? 0 : q[1] / tot * 520; var r = '<rect x="' + x + '" y="2" width="' + Math.max(0, w) + '" height="20" fill="' + COL[i % COL.length] + '"/>'; x += w; return r; }).join(''); })() + '</svg>' +
       '<table class="it"><tr><th>항목</th><th>만 원</th><th>근거</th></tr>' + L.map(function (q, i) { return '<tr' + (q[3] ? ' style="opacity:.5"' : '') + '><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:' + COL[i % COL.length] + ';margin-right:4px"></i>' + q[0] + '</td><td>' + Math.round(q[1]).toLocaleString() + '</td><td style="text-align:left;font-size:11px">' + q[2] + '</td></tr>'; }).join('') +
@@ -9818,9 +9819,9 @@
     Object.keys(SPTS).forEach(function (gu) { var S2 = SPTS[gu]; if (!S2 || !S2.a) return; S2.a.forEach(function (st) { var C3 = CL[st.c]; if (!C3) return; if ((t.small || []).indexOf(C3[5]) < 0 && (t.mid || []).indexOf(C3[2]) < 0) return; var d = dTrue(st.p, c); if (d <= r) L.push({ p: st.p, d: d, s: st }); }); });
     return L.sort(function (a, b) { return a.d - b.d; }); }
   function pnlPlace(o) {
-    PNL.huff = null; PNL.comp1 = null;
+    PNL.huff = null; PNL.comp1 = null; PNL.c500 = null;
     var c = PNL.c, t = tplOf(PNL.k), R = PNL.res, v = PNL.v, h = '<div class="rcard">', sd = sidoOf((RAD.gus && RAD.gus[0] && RAD.gus[0].gu) || '11');
-    var comp = compAround(t, c, 500), comp1 = compAround(t, c, 1000);
+    var comp = compAround(t, c, 500), comp1 = compAround(t, c, 1000); PNL.c500 = comp ? comp.length : null;
     h += row('같은 업종 점포', comp ? '반경 500m <b>' + comp.length + '곳</b> · 1km ' + comp1.length + '곳' + (comp.length ? ' · 가장 가까운 곳 ' + Math.round(comp[0].d) + 'm' : '') + ' <em>(소상공인 상가정보 ' + esc(R.ym || '') + ')</em>' : '<em>이 업종을 셀 상가 분류가 없다</em>');
     var B = t.seoul && R.bi && R.bi[t.seoul];
     if (B && B.st >= 0.5) { var ps = B.amt / B.st, pc = ps * 1e4 / (v.price || 1) / (v.days || 1);
@@ -11230,6 +11231,7 @@
     var el = $('m2dOnb'); if (!el) { el = document.createElement('div'); el.id = 'm2dOnb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '처음 안내'); document.body.appendChild(el); el.addEventListener('click', onbClick); }
     el.classList.add('on'); onbPaint(); }
   function onbPaint() {
+    if (typeof ONB.step === 'string') { spPaint(); return; }   /* v2.451.0 개업 첫 화면 s0~s5 */
     if (ONB.step === 0) { askPaint(); return; }
     var el = $('m2dOnb'), st = ONB.step, h = '<div class="sh"><div class="dots">' + [1, 2, 3].map(function (i) { return '<i class="' + (i === st ? 'on' : i < st ? 'done' : '') + '"></i>'; }).join('') + '</div><span>' + st + ' / 3</span><button data-o="skip" class="lnk">건너뛰기</button></div>';
     if (st === 1) {
@@ -11248,7 +11250,8 @@
     el.innerHTML = '<div class="sheet">' + h + '</div>'; }
   function onbClick(e) {
     if (e.target.id === 'm2dOnb') return; var b = e.target.closest('[data-o]'); if (!b) return; var o = b.getAttribute('data-o');
-    if (o === 'skip') { onbClose(); return; }
+    if (o.indexOf('s:') === 0) { spClick(o.slice(2)); return; }
+    if (o === 'skip') { if (typeof ONB.step === 'string') spOff(); onbClose(); return; }
     if (o === 'prev') { ONB.step--; onbPaint(); return; }
     if (o === 'next') { ONB.step++; onbPaint(); return; }
     if (o === 'done') { onbDone(); return; }
@@ -11259,7 +11262,7 @@
     else if (o[0] === 'p') { var i = ONB.pop.indexOf(v); if (i >= 0) ONB.pop.splice(i, 1); else ONB.pop.push(v); }
     else if (o[0] === 'm') { var j = ONB.mids.indexOf(v); if (j >= 0) ONB.mids.splice(j, 1); else ONB.mids.push(v); }
     onbPaint(); }
-  function onbClose() { var el = $('m2dOnb'); if (el) el.classList.remove('on'); try { localStorage.setItem('tg_map2d_onb', '1'); localStorage.setItem('tg_map2d_ask1', '1'); } catch (e) {} }
+  function onbClose() { var el = $('m2dOnb'); if (el) el.classList.remove('on'); try { localStorage.setItem('tg_map2d_onb', '1'); localStorage.setItem('tg_map2d_ask1', '1'); if (PUBV) localStorage.setItem('tg_map2d_shop1', '1'); } catch (e) {} }
   function onbDone() {
     LAYERS.forEach(function (l) { if (KEEP.indexOf(l[0]) < 0) on[l[0]] = false; }); on.dong = true; on.road = true; on.base = true;
     ONB.pop.forEach(function (k) { if (hasL(k)) on[k] = true; });
@@ -11277,7 +11280,7 @@
   var AQ = [['sig', '🚦', '어느 교차로 신호가 어긋나나', '계획과 받은 값이 다른 교차로를 찾는다 → 서초경찰서 관내 신호값 목록(계획과 다른 곳만)'],
     ['dong', '🏘', '이 동네는 어떤 곳인가', '누가 살고, 누가 오고, 무엇을 하러 오는가 → 동 카드(서초구 동 하나를 골라 둔 채로)'],
     ['trd', '🔎', '상권은 어떻게 바뀌고 있나', '개업·폐업 흐름을 봐서 바뀌는 동네를 먼저 본다 → 상권 조기 신호(서울)']];
-  function askOpen() { ONB.step = 0; ONB.unit = UNIT || 'dong'; ONB.ctr = CTR; ONB.mids = [];
+  function askOpen() { ONB.step = PUBV ? 's0' : 0; ONB.unit = UNIT || 'dong'; ONB.ctr = CTR; ONB.mids = [];
     var el = $('m2dOnb'); if (!el) { el = document.createElement('div'); el.id = 'm2dOnb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '처음 안내'); document.body.appendChild(el); el.addEventListener('click', onbClick); }
     el.classList.add('on'); onbPaint(); }
   function askPaint() { var el = $('m2dOnb'), last = ''; try { last = localStorage.getItem('tg_map2d_ask') || ''; } catch (e) {}
@@ -11285,6 +11288,122 @@
     el.innerHTML = '<div class="sheet"><div class="sh"><span>데이터 압축지도</span><button data-o="skip" class="lnk">그냥 지도 보기</button></div><h2>무엇부터 볼까요?</h2><p class="sub">' + why + '</p><div class="opts">' +
       AQ.map(function (q) { return '<button data-o="q:' + q[0] + '" class="opt' + (last === q[0] ? ' on' : '') + '"><em>' + q[1] + '</em><b>' + q[2] + '</b><small>' + q[3] + '</small></button>'; }).join('') + '</div>' +
       '<div class="more"><span>고른 질문에 맞는 레이어만 켭니다 · 🏠 를 누르면 이 질문으로 돌아옵니다</span><button data-o="wiz">🗂 레이어를 직접 고르기</button></div></div>'; }
+  /* ---------- v2.451.0 🏪 개업 첫 화면(2026-12-24 · 형님 「개업 첫 화면 만들어 줘」 — 새로 가게를 여는 분에게 건네는 일반용) ----------
+     일반용 기기(PUBV)에만 뜬다: 「가게를 준비하세요?」 → ① 동네 → ② 업종 → ③ 월세 → 결과. 경찰용·시범용·T-Book 이 연 창은 종전 질문 창(askPaint) 그대로.
+     **새 계산식은 없다** — 뒤에서 손익 판(#m2dPnl · pnlOpen)을 그대로 열고, 「📍 이 지역 값으로 채우기」(pnlLocalFill)를 부른 뒤 넣은 숫자만 덮어쓴다. 결과는 그 판의 값(PNL.calc)을 읽어 쉬운 말로 옮긴 것이라 「자세한 계산 보기」와 늘 같은 값이다.
+     종전 질문 셋 · 「레이어를 직접 고르기」 · 「그냥 지도 보기」는 첫 화면 아래에 그대로 둔다. 넣은 숫자·고른 동네는 이 화면 메모리에만(저장·전송 0) */
+  var SHP = { p: null, exact: false, gu: '', nm: '', q: '', a: null, b: null, k: '', as: '', v: {}, run: 0, msg: '', pick: false, more: false };
+  var PSRC0 = {}; Object.keys(PSRC).forEach(function (k) { PSRC0[k] = PSRC[k]; });
+  var SPF = [['dep', '보증금', '만 원', 'numeric'], ['prem', '권리금', '만 원 · 없으면 0', 'numeric'], ['py', '면적', '평', 'decimal'], ['staffN', '직원 수', '명 · 사장님 빼고', 'numeric'], ['price', '손님 한 분이 내는 돈', '원', 'numeric'], ['cust', '하루 손님', '명', 'numeric']];
+  function spTpl() { return SHP.as ? (AS_KIND.filter(function (x) { return x[0] === SHP.as; })[0] || ['', ''])[1] + ' 학원·교습소' : SHP.k && BZ.tpl ? tplOf(SHP.k).n : ''; }
+  function spHead(n) { return '<div class="sh"><div class="dots">' + [1, 2, 3].map(function (i) { return '<i class="' + (i === n ? 'on' : i < n ? 'done' : '') + '"></i>'; }).join('') + '</div><span>' + (n < 4 ? n + ' / 3' : '결과') + '</span><button data-o="skip" class="lnk">그냥 지도 보기</button></div>' + (n > 1 && SHP.p ? '<p class="spcr">📍 ' + esc(SHP.nm) + (n > 2 ? ' · ' + (SHP.as ? '' : '🏪 ') + esc(spTpl()) : '') + '</p>' : ''); }
+  function spMan(x) { return x == null || !isFinite(x) ? '-' : Math.abs(x) >= 10000 ? (x / 10000).toFixed(1).replace(/\.0$/, '') + '억 원' : Math.round(x).toLocaleString() + '만 원'; }
+  function spGo(st) { ONB.step = st; onbPaint(); var s = $('m2dOnb').querySelector('.sheet'); if (s) s.scrollTop = 0; }
+  function spOff() { var el = $('m2dPnl'); SHP.run++; if (el && el.classList.contains('on')) { el.classList.remove('on'); document.body.classList.remove('pnlon'); draw(); } }
+  function spPaint() { var st = ONB.step, h = st === 's0' ? spHome() : st === 's1' ? spWhere() : st === 's2' ? spKind() : st === 's3' ? spRent() : st === 's4' ? spWait() : spRes();
+    $('m2dOnb').innerHTML = '<div class="sheet sp">' + h + '</div>'; if (st === 's1') spList(); }
+  /* 종전 질문 셋은 그대로 두고 신호 질문만 맨 뒤로(형님 12-24) — 경찰용·시범용 차례(AQ)는 안 바꾼다 */
+  function spHome() { var last = ''; try { last = localStorage.getItem('tg_map2d_ask') || ''; } catch (e) {}
+    return '<div class="sh"><span>데이터 압축지도</span><button data-o="skip" class="lnk">그냥 지도 보기</button></div><h2>가게를 준비하세요?</h2>' +
+      '<p class="sub">동네, 업종, 월세만 고르면 한 달에 얼마가 남을지 어림해 드립니다.<br>공공 자료와 업종 평균으로 계산합니다.</p>' +
+      '<button data-o="s:start" class="spgo">🏪 시작하기</button><ol class="spst"><li><b>1</b>동네</li><li><b>2</b>업종</li><li><b>3</b>월세</li></ol>' +
+      '<h3 class="spalt">다른 것부터 볼까요?</h3><div class="opts spq">' + AQ.slice(1).concat([AQ[0]]).map(function (q) { return '<button data-o="q:' + q[0] + '" class="opt' + (last === q[0] ? ' on' : '') + '"><em>' + q[1] + '</em><b>' + q[2] + '</b><small>' + q[3] + '</small></button>'; }).join('') + '</div>' +
+      '<div class="more"><span>고른 질문에 맞는 레이어만 켭니다 · 🏠 를 누르면 이 화면으로 돌아옵니다</span><button data-o="wiz">🗂 레이어를 직접 고르기</button></div>'; }
+  /* ① 동네 — 읍면동 이름으로 찾기 · 지금 있는 곳 · 지도에서 찍기 · 시도 › 시군구 › 읍면동 차례로 */
+  function spWhere() { return spHead(1) + '<h2>어느 동네인가요?</h2><p class="sub">동 이름을 넣거나 아래에서 차례로 고르세요.<br>가게 자리를 이미 정했으면 지도에서 찍는 쪽이 정확합니다.</p>' +
+      '<input id="spQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="예: 서초3동, 전포동, 연희동" aria-label="동네 이름 찾기" value="' + esc(SHP.q) + '"><div class="spb"><button data-o="s:pick">🗺 지도에서 찍기</button><button data-o="s:gps">📍 지금 있는 곳</button></div>' + (SHP.msg ? '<p class="spm">' + esc(SHP.msg) + '</p>' : '') + '<div id="spL"></div>' +
+      '<div class="nav"><button data-o="s:s0">← 이전</button></div>'; }
+  function spList() { var el = $('spL'); if (!el) return; var G = rIdx(), w = SHP.q.trim().split(/\s+/).filter(Boolean), h = '';
+    var chip = function (o, t, s) { return '<button data-o="' + o + '">' + esc(t) + (s ? ' <small>' + esc(s) + '</small>' : '') + '</button>'; };
+    if (!G.length) { el.innerHTML = '<p class="sub">지역 목록을 받는 중입니다…</p>'; setTimeout(function () { if (ONB.step === 's1' && $('spL')) spList(); }, 600); return; }
+    if (w.length) { var L = []; G.forEach(function (g) { var pre = sidoName(g.sido) + ' ' + g.name + ' '; (g.d || []).forEach(function (x, i) { var t = pre + x[0]; if (w.every(function (q) { return t.indexOf(q) >= 0; })) L.push([x[0].indexOf(w[w.length - 1]) === 0 ? 0 : x[0].indexOf(w[w.length - 1]) > 0 ? 1 : 2, g, x, i]); }); });
+      L.sort(function (a, b) { return a[0] - b[0]; });
+      h = L.length ? '<div class="spg">' + L.slice(0, 40).map(function (r) { return chip('s:d|' + r[1].gu + '|' + r[3], r[2][0], (r[1].sido === '11' ? '서울' : sidoName(r[1].sido)) + ' ' + r[1].name); }).join('') + '</div>' + (L.length > 40 ? '<p class="sub">' + L.length + '곳 가운데 40곳입니다. 구 이름을 앞에 붙이면 좁혀집니다.</p>' : '') : '<p class="sub">찾는 이름이 없습니다. 행정동 이름으로 넣어 보세요(예: 역삼동 → 역삼1동).</p>'; }
+    else if (!SHP.a) { var sd = {}; G.forEach(function (g) { sd[g.sido] = 1; }); h = '<h3>시·도</h3><div class="spg">' + Object.keys(sd).sort(function (a, b) { return kSort(sidoName(a), sidoName(b)); }).map(function (k) { return chip('s:a|' + k, sidoName(k)); }).join('') + '</div>'; }
+    else if (!SHP.b) h = '<h3><button data-o="s:a|" class="spc">' + esc(sidoName(SHP.a)) + ' ✕</button> 시·군·구</h3><div class="spg">' + G.filter(function (g) { return g.sido === SHP.a; }).sort(function (a, b) { return kSort(a.name, b.name); }).map(function (g) { return chip('s:b|' + g.gu, g.name); }).join('') + '</div>';
+    else { var g9 = G.filter(function (g) { return g.gu === SHP.b; })[0]; h = '<h3><button data-o="s:a|" class="spc">' + esc(sidoName(SHP.a)) + ' ✕</button> <button data-o="s:b|" class="spc">' + esc(g9 ? g9.name : '') + ' ✕</button> 읍·면·동</h3><div class="spg">' + ((g9 && g9.d) || []).map(function (x, i) { return [x[0], i]; }).sort(function (a, b) { return kSort(a[0], b[0]); }).map(function (x) { return chip('s:d|' + SHP.b + '|' + x[1], x[0]); }).join('') + '</div>'; }
+    el.innerHTML = h; }
+  function spSpot(p, exact) {   // 자리 하나를 정한다 — 동 이름은 그 자리의 동 경계로 다시 맞춘다(목록에서 고른 동은 「동 가운데」 = 동 카드의 💰 단추와 같은 점)
+    var ll = [p[0] / KX + LON0, LAT0 - p[1] / KY], b = null, bd = 1e12;
+    rIdx().forEach(function (g) { if (g.box && (ll[0] < g.box[0] || ll[0] > g.box[2] || ll[1] < g.box[1] || ll[1] > g.box[3])) return; (g.d || []).forEach(function (x) { var d = dTrue(P(x[1], x[2]), p); if (d < bd) { bd = d; b = [g, x]; } }); });
+    if (!b) return Promise.resolve(false);
+    SHP.p = p; SHP.exact = !!exact; SHP.gu = b[0].gu; SHP.nm = b[0].name + ' ' + b[1][0]; view.s = 0.3; view.cx = p[0]; view.cy = p[1]; draw();
+    return rLoadGu(b[0].gu).then(function () { if (SHP.p !== p) return true; var d = dongAtM(p); if (d) { SHP.gu = d.k ? d.k.slice(0, 5) : SHP.gu; SHP.nm = (d.gu || guName(SHP.gu)) + ' ' + d.name; if (!exact) { SHP.p = d.c; view.cx = d.c[0]; view.cy = d.c[1]; draw(); } } return true; }); }
+  function spTook(p, exact) { SHP.msg = ''; var L0 = $('spL'); if (L0 && ONB.step === 's1') L0.innerHTML = '<p class="sub">동네 자료를 받는 중입니다…</p>'; spSpot(p, exact).then(function (ok) { if (!ok) { SHP.msg = '그 자리는 읍면동 자료가 없습니다. 다른 곳을 골라 주세요.'; spGo('s1'); return; } bzLoad().then(function () { spGo('s2'); }).catch(function () { SHP.msg = '업종 자료를 받지 못했습니다. 통신을 확인하고 다시 골라 주세요.'; spGo('s1'); }); }); }
+  function spPick(f) { SHP.pick = f; var e = $('spPick'); if (!f) { if (e) e.remove(); return; } if (!e) { e = document.createElement('div'); e.id = 'spPick'; e.innerHTML = '<b>📍 지도에서 가게 자리를 누르세요</b><button type="button">그만두기</button>'; document.body.appendChild(e); e.querySelector('button').onclick = function () { spPick(false); $('m2dOnb').classList.add('on'); }; }
+    $('m2dOnb').classList.remove('on'); if (view.s < 0.12) { view.s = 0.3; draw(); } }
+  function spGps() { if (!navigator.geolocation) { SHP.msg = '이 기기에서는 위치를 쓸 수 없습니다. 동 이름으로 찾아 주세요.'; onbPaint(); return; } SHP.msg = '위치를 잡는 중입니다…'; onbPaint();
+    navigator.geolocation.getCurrentPosition(function (q) { spTook(P(q.coords.longitude, q.coords.latitude), true); }, function () { SHP.msg = '위치를 받지 못했습니다. 동 이름으로 찾아 주세요.'; if (ONB.step === 's1') onbPaint(); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }); }
+  /* ② 업종 — biz-templates 19가지 + 학원·교습소(전용 계산기) */
+  function spKind() { var G = {}; BZ.tpl.items.forEach(function (x) { (G[x.g] = G[x.g] || []).push(x); });
+    return spHead(2) + '<h2>어떤 가게인가요?</h2><p class="sub">가장 가까운 것 하나를 고르세요.<br>업종마다 재료비, 손님 수, 직원 수의 평균이 다릅니다.</p>' +
+      Object.keys(G).map(function (g) { return '<div class="grp"><b>' + esc(g) + '</b><div>' + G[g].map(function (x) { return '<button data-o="s:k|' + x.k + '" class="' + (SHP.k === x.k && !SHP.as ? 'on' : '') + '">' + esc(x.n) + '</button>'; }).join('') + '</div></div>'; }).join('') +
+      '<div class="grp"><b>학원·교습소 <small>전용 계산기로 이어집니다</small></b><div>' + AS_KIND.map(function (x) { return '<button data-o="s:as|' + x[0] + '" class="' + (SHP.as === x[0] ? 'on' : '') + '">' + esc(x[1]) + '</button>'; }).join('') + '</div></div><div class="nav"><button data-o="s:s1">← 이전</button></div>'; }
+  /* ③ 월세 — 비워 두면 그 지역 평균 */
+  function spRent() { var F = SHP.as ? SPF.slice(0, 1) : SPF;
+    return spHead(3) + '<h2>월세는 얼마인가요?</h2><p class="sub">부가세를 뺀 금액을 만 원 단위로 넣으세요.<br>아직 모르면 비워 두세요. ' + (SHP.as ? '교육 서비스업 평균' : '이 지역 평균') + '으로 계산합니다.</p>' +
+      '<label class="spr"><input id="spRent" data-sv="rent" type="number" inputmode="numeric" min="0" step="any" placeholder="예: 250" value="' + (SHP.v.rent == null ? '' : SHP.v.rent) + '" aria-label="월세 만 원"><b>만 원 / 월</b></label>' +
+      '<details class="spd"' + (SHP.more ? ' open' : '') + '><summary>아는 숫자가 더 있으면 넣으세요 (선택)</summary><div>' + F.map(function (f) { return '<label><span>' + f[1] + ' <small>' + f[2] + '</small></span><input data-sv="' + f[0] + '" type="number" inputmode="' + f[3] + '" min="0" step="any" value="' + (SHP.v[f[0]] == null ? '' : SHP.v[f[0]]) + '"></label>'; }).join('') + '</div></details>' +
+      '<p class="spn">적은 숫자는 이 화면에서만 쓰고, 저장하거나 보내지 않습니다.</p><div class="nav"><button data-o="s:s2">← 이전</button><button data-o="s:run" class="pri">' + (SHP.as ? '학원 계산기 열기' : '결과 보기') + '</button></div>'; }
+  function spWait() { return spHead(4) + '<h2>계산하는 중입니다</h2><p class="sub">둘레 500m의 가게, 매출, 임대료 자료를 모으고 있습니다.<br>처음 보는 동네는 조금 걸립니다.</p><div class="spw"><i></i></div><div class="nav"><button data-o="s:s3">← 이전</button></div>'; }
+  function spRun() { var id = ++SHP.run, v = {};
+    Object.keys(SHP.v).forEach(function (k) { if (SHP.v[k] != null && isFinite(SHP.v[k])) v[k] = +SHP.v[k]; }); if (v.py) v.area = Math.round(v.py * 3.305785 * 10) / 10; delete v.py;
+    if (SHP.as) { asLoad().then(function () { if (id !== SHP.run) return; AS.v = asDefaults('tutor'); AS.v.kind = SHP.as; if (v.rent != null) AS.v.rent = v.rent; if (v.dep != null) AS.v.dep = v.dep; var d = dongAtM(SHP.p); onbClose(); asOpen(d && d.k); }).catch(function () { toast('학원 자료를 받지 못했다 — 잠시 뒤 다시'); }); return; }
+    spGo('s4'); spOff(); id = ++SHP.run;
+    Object.keys(PSRC0).forEach(function (k) { PSRC[k] = PSRC0[k]; }); PNL.brand = ''; PNL.raw = false; PNL.k = SHP.k; PNL.local = null; PNL.res = null; PNL.ready = false; PNL.sv = null; PNL.scn = null; PNL.c500 = null; PNL.seoulPS = null; PNL.ggPS = null;
+    pnlOpen(SHP.p); var t0 = Date.now(), gu = SHP.gu;
+    var tk = setInterval(function () { if (id !== SHP.run) { clearInterval(tk); return; }
+      var w = Date.now() - t0, got = PNL.ready && PNL.res && !PNL.wait, D9 = got ? pnlDistGet() : null, done = got && D9 !== null && (BZS[gu] !== undefined || w > 20000);
+      if (!done && w < 60000) return; clearInterval(tk);
+      if (!PNL.ready) { SHP.late = 2; spGo('s5'); return; }   // 업종 자료도 못 받음
+      SHP.late = got ? 0 : 1; if (v.area) PNL.v.area = v.area;
+      if (got) pnlLocalFill({}); Object.keys(v).forEach(function (k) { PNL.v[k] = v[k]; PSRC[k] = '직접 넣은 값'; }); SHP.u = v;
+      pnlForm(); spGo('s5'); }, 300); }
+  /* 결과 — 손익 판이 방금 셈한 값(PNL.calc · PNL.scn · PNL.sv · PNL.openTot)을 쉬운 말로 옮긴다 */
+  function spSrc() { var L = PNL.local || [], U = SHP.u || {}, has = function (s) { return L.some(function (x) { return x.indexOf(s) === 0; }); }, v = PNL.v, o = PNL.calc, R = [], T = { me: ['내 숫자', 'me'], here: ['동네 자료', 'here'], area: ['지역 평균', 'area'], all: ['전국 평균', 'all'] };
+    var add = function (nm, val, t, s) { R.push([nm, val, T[t], s]); }, one = function (k, nm, val, loc, s1, s2) { if (U[k] != null) add(nm, val, 'me', '직접 넣은 값입니다.'); else if (loc) add(nm, val, loc, s1); else add(nm, val, 'all', s2); };
+    var K = 'KREI 2025 외식업체 조사의 같은 업종 평균입니다.', nb = RENT && PNL.c ? rentNear(PNL.c, 10000) : null, sd = PNL.c && dongAtM(PNL.c), sdn = sd && sd.k ? LS_SIDO[sd.k.slice(0, 2)] : '';
+    one('rent', '월세', spMan(v.rent), has('월세') ? (nb && nb.d <= 1500 ? 'here' : 'area') : '', nb ? '부동산원 「' + nb.it.name + '」 상권(' + (nb.d / 1000).toFixed(1) + 'km) 임대료에 면적 ' + Math.round(v.area / 3.305785) + '평을 곱했습니다.' : '', K);
+    one('dep', '보증금', spMan(v.dep), has('보증금') ? 'area' : '', sdn + ' 상가임대차 실태조사 2025 평균입니다.', K); one('prem', '권리금', spMan(v.prem), has('보증금') ? 'area' : '', sdn + '에서 권리금을 낸 가게의 평균입니다. 없으면 0으로 고치세요.', '상가임대차 실태조사 2025에서 낸 가게의 평균입니다. 없으면 0으로 고치세요.');
+    var cs = String(PSRC.cust || ''), cl = has('하루 손님'), kd = /이 자리/.test(cs) ? 'here' : 'area';
+    one('cust', '하루 손님', Math.round(v.cust || 0).toLocaleString() + '명', cl ? kd : '', (kd === 'here' ? '둘레 500m' : (pnlDistGet() || {}).sc || '이 지역') + ' 같은 업종의 매출 추정을 업종 평균 수준에 맞춘 값입니다.', '업종 평균 매출에서 거꾸로 셈했습니다. 이 동네 손님 수가 아닙니다.');
+    one('price', '손님 한 분이 내는 돈', Math.round(v.price || 0).toLocaleString() + '원', has('객단가') ? 'area' : '', '업종 평균에 이 지역 결제 금액 차이를 곱했습니다.', K);
+    one('staffN', '직원', v.staffN + '명', '', '', K); add('재료비 · 시설비', v.food + '% · ' + spMan(v.inv), 'all', K);
+    add('같은 업종 가게 수', PNL.c500 != null ? '500m 안 ' + PNL.c500 + '곳' : '셀 수 없음', 'here', PNL.c500 != null ? '소상공인시장진흥공단 상가정보 목록을 직접 셌습니다.' : '이 업종은 상가 목록에 맞는 갈래가 없습니다.');
+    if (PNL.sv && PNL.sv.s5 != null) add('5년 생존율', Math.round(PNL.sv.s5) + '%', PNL.sv.lbl === '구 전체' ? 'area' : 'here', (PNL.sv.lbl === '구 전체' ? guName(SHP.gu) + ' 전체의' : PNL.sv.lbl + '의') + ' 인허가 기록(2016년 이후 개업)입니다.');
+    return { rows: R, sales: U.cust != null ? 'me' : cl ? kd : 'all' }; }
+  function spRes() { var nav = '<div class="nav"><button data-o="s:s3">← 숫자 고치기</button><button data-o="s:pnl" class="pri">📊 자세한 계산 보기</button></div><div class="more"><button data-o="s:s1">다른 동네</button><button data-o="s:s2">다른 업종</button><button data-o="s:copy">📋 글로 복사</button><button data-o="s:map">🗺 이 동네 지도 보기</button></div>', o = PNL.calc, Q = o && o.q, v = PNL.v;
+    if (SHP.late === 2 || !o) return spHead(4) + '<h2>자료를 받지 못했습니다</h2><p class="sub">통신을 확인하고 다시 눌러 주세요.</p><div class="nav"><button data-o="s:s3">← 이전</button><button data-o="s:run" class="pri">다시 계산하기</button></div>';
+    var mw = rv('min_wage'), bad = !Q || Q.profit < 0, mid = Q && !bad && Q.hourly < mw, S9 = spSrc(), sc = PNL.scn, D8 = pnlDistGet() || {}, ar = D8.sc ? (/시군구/.test(D8.sc) ? guName(SHP.gu) + ' 전체' : /10km/.test(D8.sc) ? '둘레 10km' : (SHP.gu.slice(0, 2) === '11' ? '서울' : '경기도') + ' 전체') : '', U0 = (SHP.u || {}).staffN, h = spHead(4);
+    if (SHP.late) h += '<p class="spm">동네 자료를 다 받지 못해 전국 업종 평균으로 먼저 보여 드립니다. <button data-o="s:run" class="spc">다시 받기</button></p>';
+    h += '<div class="spbig ' + (bad ? 'bad' : mid ? 'mid' : 'good') + '"><h2>' + (!Q ? '손님 수를 넣으면 계산됩니다' : bad ? '한 달에 약 <b>' + spMan(-Q.profit) + '</b>이 모자랍니다' : '한 달에 약 <b>' + spMan(Q.net) + '</b>이 남습니다') + '</h2>' +
+      (Q ? '<p>하루 손님 ' + Math.round(v.cust).toLocaleString() + '명, 월 매출 ' + spMan(o.salesQ) + '일 때의 어림값입니다.' + (bad ? '' : ' 세금과 보험료도 뺐습니다.') + '</p><p>' + ({ me: '손님 수는 직접 넣으신 값입니다.', here: '손님 수는 <b>둘레 500m</b> 같은 업종 가게의 평균입니다.', area: '손님 수는 <b>' + esc(ar) + '</b> 같은 업종 가게의 가운데 값입니다.', all: '손님 수는 전국 같은 업종의 평균입니다.' })[S9.sales] + '</p>' : '') +
+      (mid ? '<p>사장님이 일하는 시간으로 나누면 시급 약 ' + Math.round(Q.hourly).toLocaleString() + '원입니다. 최저시급 ' + mw.toLocaleString() + '원보다 적습니다.</p>' : '') + '</div>';
+    h += '<div class="spt"><div><small>본전이 되는 손님</small><b>' + (o.bepCust ? '하루 ' + Math.ceil(o.bepCust).toLocaleString() + '명' : '-') + '</b></div><div><small>처음 드는 돈</small><b>' + spMan(PNL.openTot) + '</b><i>운영자금 석 달치 포함</i></div><div><small>같은 업종 가게</small><b>' + (PNL.c500 != null ? PNL.c500 + '곳' : '-') + '</b><i>둘레 500m</i></div><div><small>5년 뒤 남은 비율</small><b>' + (PNL.sv && PNL.sv.s5 != null ? Math.round(PNL.sv.s5) + '%' : '-') + '</b><i>' + (PNL.sv && PNL.sv.s5 != null ? (PNL.sv.lbl === '구 전체' ? guName(SHP.gu) + ' 전체' : esc(PNL.sv.lbl)) : '자료 없음') + '</i></div></div>';
+    if (Q && o.cap && o.salesQ > o.cap) h += '<p class="spm">⚠ 좌석 ' + v.seats + '석으로는 이 매출을 내기 어렵습니다. 하루 손님을 다시 보세요. 좌석 수는 「자세한 계산 보기」에서 고칩니다.</p>';
+    h += sc ? '<h3>' + esc(ar) + '에서 잘될 때와 안될 때</h3>' + (S9.sales === 'area' ? '' : '<p class="spn spb1">맨 위 숫자는 ' + (S9.sales === 'me' ? '직접 넣으신 손님 수로' : '둘레 500m 가게의 평균으로') + ', 이 표는 ' + esc(ar) + ' 가게의 매출로 계산했습니다. 보는 범위가 달라 「보통」이 맨 위 숫자와 다릅니다.</p>') + '<table class="spx"><tr><th></th><th>월 매출</th><th>하루 손님</th><th>남는 돈</th></tr>' + sc.map(function (x, i) { return '<tr><td>' + ['😟 안될 때', '😐 보통', '😀 잘될 때'][i] + '</td><td>' + spMan(x.s) + '</td><td>' + (x.cust ? Math.round(x.cust).toLocaleString() + '명' : '-') + '</td><td class="' + (x.a.profit < 0 ? 'neg' : '') + '">' + (x.a.profit < 0 ? '−' + spMan(-x.a.profit) : spMan(x.a.net)) + '</td></tr>'; }).join('') + '</table><p class="spn">' + esc(ar) + ' 같은 업종 가게를 매출 순으로 세웠을 때 아래 25%, 가운데, 위 25% 자리입니다.' + (sc[1].s === sc[2].s || sc[0].s === sc[1].s ? ' 견줄 상권이 적어 같은 값이 나온 줄이 있습니다.' : '') + '</p>'
+      : '<h3>잘될 때와 안될 때</h3><p class="spn">이 지역은 같은 업종 가게들의 매출이 공개돼 있지 않아 폭을 보여 드릴 수 없습니다.</p>';
+    if (Q) { var CO = [['직원 ' + v.staffN + '명', o.staff], ['월세 · 관리비', o.convRent + (+v.mgmt || 0)], ['투자 갚는 몫', o.amort], ['재료비 · 카드 수수료 등', o.salesQ * o.varRate], ['세부 비용', v.useItem ? o.items : 0]].filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }), mx = Math.max(o.salesQ, CO[0] ? CO[0][1] : 1);
+      h += '<h3>한 달에 나가는 돈</h3><div class="spk">' + CO.map(function (x) { return '<div><span>' + esc(x[0]) + '</span><b>' + spMan(x[1]) + '</b><i style="width:' + Math.max(2, x[1] / mx * 100).toFixed(1) + '%"></i></div>'; }).join('') + '</div><p class="spn">투자 갚는 몫은 권리금과 시설비를 ' + v.mon + '개월에 나눈 돈입니다.</p>';
+      if (v.staffN > 0 && U0 == null) { var v1 = {}; Object.keys(v).forEach(function (k) { v1[k] = v[k]; }); v1.staffN = 0; var a1 = pnlCalc(v1).q; h += '<p class="spm2">직원 ' + v.staffN + '명은 전국 평균입니다. 같은 손님을 직원 없이 받으면 ' + (a1.profit < 0 ? '약 ' + spMan(-a1.profit) + '이 모자랍니다.' : '약 ' + spMan(a1.net) + '이 남습니다.') + ' 실제 직원 수를 넣어 보세요.</p>'; } }
+    h += '<h3>이 숫자는 어디서 왔나요?</h3><p class="sub">' + (S9.sales === 'me' ? '하루 손님은 직접 넣으신 값입니다. 나머지는 아래와 같습니다.' : S9.sales === 'all' ? '<b>매출은 이 동네 값이 아니라 전국 업종 평균입니다.</b> 실제와 크게 다를 수 있으니 하루 손님을 직접 세어 넣어 보세요.' : '매출은 ' + (S9.sales === 'here' ? '이 동네' : '이 지역') + ' 공공 추정에 업종 평균을 맞춘 값입니다. 현금 매출은 빠져 있습니다.') + '</p>' +
+      '<div class="sps">' + S9.rows.map(function (r) { return '<div><span class="' + r[2][1] + '">' + r[2][0] + '</span><b>' + r[0] + '</b><em>' + r[1] + '</em><small>' + esc(r[3]) + '</small></div>'; }).join('') + '</div>';
+    h += '<p class="spw2"><b>평균으로 어림한 값입니다. 실제 결과를 약속하지 않습니다.</b><br>계약하기 전에 같은 시간대의 손님을 직접 세어 보고, 세금은 세무사에게 확인하세요.' + (SHP.exact ? '' : ' 지금은 동 한가운데를 가게 자리로 보았습니다.') + '</p>';
+    return h + nav; }
+  function spClick(o) { var a = o.split('|'), v = a[1];
+    if (a[0] === 'start') { spGo('s1'); return; } if (/^s[0-3]$/.test(a[0])) { spOff(); spGo(a[0]); return; }
+    if (a[0] === 'pick') { spPick(true); return; } if (a[0] === 'gps') { spGps(); return; }
+    if (a[0] === 'a') { SHP.a = v || null; SHP.b = null; spList(); return; } if (a[0] === 'b') { SHP.b = v || null; spList(); return; }
+    if (a[0] === 'd') { var g = rIdx().filter(function (x) { return x.gu === v; })[0], x = g && g.d[+a[2]]; if (x) spTook(P(x[1], x[2]), false); return; }
+    if (a[0] === 'k') { SHP.k = v; SHP.as = ''; spGo('s3'); return; } if (a[0] === 'as') { SHP.as = v; spGo('s3'); return; }
+    if (a[0] === 'run') { spRun(); return; }
+    if (a[0] === 'copy') { if (navigator.clipboard) navigator.clipboard.writeText(SHP.nm + '\n' + pnlText()).then(function () { toast('📋 복사했습니다'); }); return; }
+    if (a[0] === 'pnl') { onbClose(); $('m2dPnl').scrollTop = 0; draw(); return; }
+    if (a[0] === 'map') { spOff(); onbClose(); var d = dongAtM(SHP.p); if (d) { var s0 = S(d.c); TAPM = SHP.p; sel = { x: s0[0], y: s0[1], r: 8, it: { kind: 'dong', d: d } }; show(sel.it); } draw(); } }
+  document.addEventListener('input', function (e) { var t = e.target; if (!t || !t.closest || !t.closest('#m2dOnb')) return; if (t.id === 'spQ') { SHP.q = t.value; spList(); return; } var k = t.getAttribute('data-sv'); if (k) SHP.v[k] = t.value === '' ? null : Math.max(0, +t.value); });
+  document.addEventListener('toggle', function (e) { if (e.target && e.target.classList && e.target.classList.contains('spd')) SHP.more = e.target.open; }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.id === 'spRent') spClick('run'); });
+
   /* v2.421.0 ② 질문을 고른 뒤 위 막대 = 그 질문에 맞는 것만(형님 「위쪽 버튼은 질문을 고른 뒤에만 · 그 질문에 맞는 것만 · 레이어 고르기는 더 보기 뒤로」)
      body[data-ask] 하나로 CSS 가 가린다(index.html) — 단추 자체는 지우지 않는다 · 「더 보기 ›」 = 다 보임 · 「❓ 질문 ▾」 = 질문 창 · 🏠 = 풀고 질문 창 · 기억 tg_map2d_askon */
   var ASKN = { sig: '🚦 신호 어긋남', dong: '🏘 이 동네', trd: '🔎 상권 흐름' };
@@ -11355,7 +11474,7 @@
   if ($('m2dFindB')) $('m2dFindB').onclick = function () { var on2 = !document.body.classList.contains('findon'); document.body.classList.toggle('findon', on2); this.setAttribute('aria-expanded', on2 ? 'true' : 'false'); if (on2) setTimeout(function () { $('m2dFind').focus(); }, 30); };
   cv.addEventListener('pointerdown', function () { if (window.innerWidth < 760) regOpen(false); });
   paintLayers(); ctrPaint(); dnApply();
-  (function () { var hs = location.hash || ''; var seen = '1'; try { seen = localStorage.getItem('tg_map2d_ask1'); } catch (e) {} if (seen || /(^|[#&])(lat|ly|vw|here|gps|v|dec|orc|day)=/.test(hs)) return;
+  (function () { var hs = location.hash || ''; var seen = '1'; try { seen = localStorage.getItem(PUBV ? 'tg_map2d_shop1' : 'tg_map2d_ask1'); if (PUBV && localStorage.getItem('tg_map2d_start') === 'shop') seen = null; } catch (e) {} if (seen || /(^|[#&])(lat|ly|vw|here|gps|v|dec|orc|day)=/.test(hs)) return;
     if (document.documentElement.classList.contains('gated')) window.addEventListener('tggate', function () { setTimeout(askOpen, 300); }); else setTimeout(askOpen, 700); })();
   (function () { var a0 = ''; try { a0 = localStorage.getItem('tg_map2d_askon') || ''; } catch (e) {} if (a0 && ASKN[a0] && !/(^|[#&])(lat|ly|vw|here|gps|v|dec|orc|day)=/.test(location.hash || '')) askSet(a0); })();   /* v2.421.0 고른 질문 막대를 다음에 열어도 — 현장 주소로 열면 안 함 */   /* v2.420.0 처음 창 = 질문(처음 세팅 3단계는 그 안 「레이어를 직접 고르기」) · 확인코드 관문 뒤에 */   // 처음 안내는 확인코드 관문 뒤에
   /* v2.245.0 사용설명서를 찾기 쉽게(소유자 「사용설명서를 어디다 붙여 놓았는지 안 보인다」) — 위 칩 줄 맨 앞 「📖 사용법」 · 레이어 판 맨 위 줄 · 🧰 도구 맨 위 · 아직 안 열어 본 기기엔 「새」 */
@@ -11390,6 +11509,7 @@
   function homePaint() { var el = homeEl(), ly = hOnKeys(), pl = hPlace(), h = '';
     h += '<div class="hh"><div class="ht"><span class="hi">🗺</span><b>데이터 압축지도</b><button data-give="1" class="hg" aria-label="지도 건네기 — 링크·QR" title="지도 건네기 — 링크·QR">📤</button><button data-hm="set" class="hg" style="margin-left:0" aria-label="설정">⚙</button></div><div class="hs">' + (pl ? '📍 ' + esc(pl) + ' · ' : '') + hNow() + '</div></div>';
     h += '<div class="hgo"><button data-hm="map" class="hbig">🗺 지도로 돌아가기 <i>레이어 ' + ly.length + '개 그대로 ›</i></button>' + (ly.length ? '<div class="hly">' + ly.slice(0, 4).map(function (l) { return '<span>' + esc(l[1].replace(/\s*[（(].*$/, '')) + '</span>'; }).join('') + (ly.length > 4 ? '<span>＋' + (ly.length - 4) + '</span>' : '') + '</div>' : '') + '</div>';
+    if (PUBV) h += '<div class="hsec"><h4>🏪 가게를 준비하세요?</h4><div class="hlst"><button data-hm="shop">동네·업종·월세로 한 달 남는 돈 어림하기<i>›</i></button></div></div>';
     h += '<div class="hsec"><h4>🎯 지금 상황으로 보기</h4><div class="hg5">' + SIT.map(function (s) { var P4 = PRESETS.filter(function (x) { return x[0] === s[0]; })[0], ic = s[1].split(' ')[0], nm = s[1].slice(ic.length + 1); return '<button data-hm="sit|' + s[0] + '">' + ic + ' ' + esc(nm) + '<small>레이어 ' + (P4 ? P4[2].length : 0) + '개</small></button>'; }).join('') + '<button data-hm="my" class="hdash">⭐ 저장한 보기<small>' + MY.length + '개</small></button></div></div>';
     if (!PUBV) h += '<div class="hsec hpol"><h4>👮 경찰 전용 <small>근거 모아 보기 · 판단은 사람이</small></h4><div class="hlst"><button data-hm="dec|d2">🍺 음주단속 장소 고르기<i>서초 시범 ›</i></button><button data-hm="dec|d1">🚓 근무 위치 — 교통근무 자리<i>›</i></button><button data-hm="dec|d3">📢 집회·행사 둘레<i>›</i></button><button data-hm="dec|d4">🌧 큰비 — 잠기는 길<i>›</i></button><button data-hm="dec|d5">📒 한 일 기록<i>›</i></button></div></div>';
     if (MY.length) h += '<div class="hsec"><h4>⭐ 저장한 보기</h4><div class="hlst">' + MY.map(function (m, i) { return '<button data-hm="myg|' + i + '">' + (i === MYST ? '🏠 ' : '⭐ ') + esc(m.n) + '<i>레이어 ' + m.ly.length + '개' + (m.v ? ' · 자리' : '') + ' ›</i></button>'; }).join('') + '</div></div>';
@@ -11407,7 +11527,8 @@
   function homeClick(e) { var b = e.target.closest('[data-hm]'); if (!b) return; var a = b.getAttribute('data-hm').split('|');
     if (a[0] === 'set') { setOpen(); return; }
     homeClose(true);
-    if (a[0] === 'sit') sitTap(a[1]);
+    if (a[0] === 'shop') askOpen();
+    else if (a[0] === 'sit') sitTap(a[1]);
     else if (a[0] === 'my') myMgr();
     else if (a[0] === 'myg') { myApply(+a[1], true); }
     else if (a[0] === 'dec') { if (PUBV) return; if (window.tgDecide) window.tgDecide.open(a[1]); else toast('오늘의 결정을 아직 못 읽었다 — 잠시 뒤 다시'); }
@@ -11419,7 +11540,7 @@
   function setPaint() { var el = setEl(), ui = {}; try { ui = JSON.parse(hGet('tg_map2d_ui', '{}')) || {}; } catch (e) {}
     var tz = +hGet('tg_map2d_tz', '1') || 1, ly = hOnKeys().length, ver = ((document.querySelector('script[src*="map2d.js"]') || {}).src || '').replace(/^.*[?&]v=/, ''), h = '';
     h += '<div class="sh"><b>⚙ 설정</b><button data-sk="x" class="sx">✕ 닫기</button></div><p class="sd">이 기기에만 남는다 · 지도에 켠 레이어는 그대로다</p>';
-    h += '<div class="sg"><b>시작</b><div class="si">앱을 열면' + sOpt('start', hGet('tg_map2d_start', 'map'), [['map', '지도'], ['home', '홈']]) + '</div>';
+    h += '<div class="sg"><b>시작</b><div class="si">앱을 열면' + sOpt('start', hGet('tg_map2d_start', 'map'), [['map', '지도'], ['home', '홈']].concat(PUBV ? [['shop', '개업']] : [])) + '</div>';
     h += '<div class="si">처음 자리' + sOpt('startpos', hGet('tg_map2d_startpos', 'last'), [['last', '마지막 본 곳'], ['here', '지금 위치'], ['def', '기본']]) + '</div>' + (MYST >= 0 && MY[MYST] ? '<p class="sn">🏠 「' + esc(MY[MYST].n) + '」을 시작 보기로 정해 두어 그 보기가 먼저 열린다(저장한 보기 관리에서 바꿈)</p>' : '') + '</div>';
     h += '<div class="sg"><b>화면</b><div class="si">밝기' + sOpt('mode', MODE, [['auto', '자동'], ['light', '낮'], ['dark', '밤']]) + '</div>';
     h += '<div class="si">글씨 크기 <small>' + Math.round(tz * 100) + '%</small><span class="sv"><button data-tz="-1" data-sk="tz|0">가−</button><button data-tz="1" data-sk="tz|0">가+</button></span></div>';
@@ -11443,7 +11564,7 @@
   var SETK = /^tg_map2d(_(my|mystart|start|startpos|ui|mode|tz|cardz|lfav|unit|ctr|cat|mid|theme|lv|lh2|sty|leg|legbox|wideoff|lorecat))?$/;
   function setClick(e) { var b = e.target.closest('[data-sk]'); if (!b || b.tagName === 'INPUT') return; var a = b.getAttribute('data-sk').split('|'), k = a[0], v = a[1];
     if (k === 'x') { setClose(); return; }
-    if (k === 'start') { hSet('tg_map2d_start', v); toast(v === 'home' ? '🏠 앱을 열면 홈부터' : '🗺 앱을 열면 지도부터'); }
+    if (k === 'start') { hSet('tg_map2d_start', v); toast(v === 'home' ? '🏠 앱을 열면 홈부터' : v === 'shop' ? '🏪 앱을 열면 개업 첫 화면부터' : '🗺 앱을 열면 지도부터'); }
     else if (k === 'startpos') { hSet('tg_map2d_startpos', v); toast(v === 'last' ? '다음에 열면 마지막 본 곳에서' : v === 'here' ? '다음에 열면 지금 위치를 잡는다(위치 허용 필요)' : '다음에 열면 기본 자리에서'); }
     else if (k === 'mode') { MODE = v; hSet('tg_map2d_mode', MODE); dnApply(); }
     else if (k === 'tz') { setTimeout(setPaint, 0); return; }

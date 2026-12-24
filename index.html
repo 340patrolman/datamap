@@ -664,6 +664,29 @@
   #m2dOnb .nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; }
   #m2dOnb .nav button { height: 48px; padding: 0 20px; border-radius: 14px; border: 1px solid var(--line); background: var(--chip); color: var(--ink); font-size: 15px; font-weight: 700; cursor: pointer; }
   #m2dOnb .nav .pri { flex: 1; max-width: 260px; margin-left: auto; background: var(--acc); border-color: var(--acc); color: #fff; }
+  /* v2.451.0 🏪 개업 첫 화면(일반용) — 처음 창 #m2dOnb 를 같이 쓴다 */
+  #m2dOnb .sp { font-size: 15px; } #m2dOnb .sp h2 { font-size: 23px; line-height: 1.35; margin: 10px 0 6px; word-break: keep-all; } #m2dOnb .sp h3 { font-size: 15.5px; margin: 18px 0 8px; } #m2dOnb .sp .sub { font-size: 14.5px; line-height: 1.55; word-break: keep-all; }
+  #m2dOnb .spcr { margin: 6px 0 0; font-size: 13.5px; font-weight: 700; color: var(--ink2); }
+  #m2dOnb .spgo { width: 100%; min-height: 58px; border: 0; border-radius: 16px; background: var(--acc); color: #fff; font-size: 19px; font-weight: 800; cursor: pointer; }
+  :root.dark #m2dOnb .spgo, :root.dark #m2dOnb .sp .nav .pri { background: #2563eb; }
+  #m2dOnb .spst { list-style: none; display: flex; justify-content: center; gap: 18px; margin: 12px 0 4px; padding: 0; font-size: 14px; color: var(--ink2); font-weight: 700; } #m2dOnb .spst b { display: inline-block; width: 22px; height: 22px; line-height: 22px; border-radius: 11px; text-align: center; background: var(--chip); color: var(--ink); margin-right: 6px; font-size: 13px; }
+  #m2dOnb .spalt { border-top: 1px solid var(--line); padding-top: 14px; } #m2dOnb .spq .opt { padding: 9px 12px; border-width: 1px; } #m2dOnb .spq .opt em { font-size: 20px; } #m2dOnb .spq .opt b { font-size: 15px; }
+  #m2dOnb #spQ { width: 100%; box-sizing: border-box; height: 50px; padding: 0 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font-size: 17px; } #m2dOnb #spQ:focus { border-color: var(--acc); outline: 0; }
+  #m2dOnb .spb { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 4px; } #m2dOnb .spb button, #m2dOnb .spg button { min-height: 46px; border-radius: 13px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 15px; font-weight: 700; cursor: pointer; padding: 6px 12px; }
+  #m2dOnb .spg { display: flex; flex-wrap: wrap; gap: 7px; } #m2dOnb .spg small { font-weight: 500; color: var(--ink2); font-size: 12.5px; } #m2dOnb .spc { min-height: 34px; border-radius: 17px; border: 1px solid var(--acc); background: transparent; color: var(--acc); font-size: 13.5px; font-weight: 700; padding: 0 12px; cursor: pointer; }
+  #m2dOnb .sp .grp button { height: auto; min-height: 44px; border-radius: 13px; text-align: left; font-size: 14.5px; padding: 6px 13px; } #m2dOnb .sp .grp small { font-weight: 500; color: var(--ink2); }
+  #m2dOnb .spr { display: flex; align-items: center; gap: 10px; } #m2dOnb .spr input { flex: 1; min-width: 0; height: 60px; font-size: 27px; font-weight: 800; text-align: right; padding: 0 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); } #m2dOnb .spr input:focus { border-color: var(--acc); outline: 0; } #m2dOnb .spr b { font-size: 16px; white-space: nowrap; }
+  #m2dOnb .spd { margin-top: 14px; border: 1px solid var(--line); border-radius: 14px; padding: 0 14px; } #m2dOnb .spd summary { min-height: 48px; line-height: 48px; font-weight: 700; font-size: 14.5px; cursor: pointer; } #m2dOnb .spd label { display: flex; align-items: center; gap: 8px; min-height: 52px; border-top: 1px solid var(--line); } #m2dOnb .spd span { flex: 1; font-weight: 700; font-size: 14.5px; } #m2dOnb .spd small { display: block; font-weight: 500; color: var(--ink2); font-size: 12.5px; } #m2dOnb .spd input { width: 118px; height: 42px; font-size: 17px; text-align: right; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 0 10px; }
+  #m2dOnb .spn { font-size: 12.5px; line-height: 1.5; color: var(--ink2); margin: 10px 0 0; } #m2dOnb .spm { font-size: 14px; font-weight: 700; line-height: 1.5; color: #b45309; margin: 10px 0 0; } :root.dark #m2dOnb .spm { color: #fbbf24; }
+  #m2dOnb .spw { height: 6px; border-radius: 3px; background: var(--chip); overflow: hidden; margin: 24px 0; } #m2dOnb .spw i { display: block; width: 35%; height: 100%; border-radius: 3px; background: var(--acc); animation: spw 1.3s ease-in-out infinite alternate; } @keyframes spw { from { transform: translateX(0); } to { transform: translateX(186%); } } @media (prefers-reduced-motion: reduce) { #m2dOnb .spw i { animation: none; } }
+  #m2dOnb .spbig { border-radius: 16px; padding: 14px 16px; margin-top: 10px; background: rgba(22,163,74,.12); } #m2dOnb .spbig.mid { background: rgba(245,158,11,.15); } #m2dOnb .spbig.bad { background: rgba(220,38,38,.12); } #m2dOnb .spbig h2 { margin: 0; } #m2dOnb .spbig h2 b { white-space: nowrap; } #m2dOnb .spbig p { margin: 6px 0 0; font-size: 14.5px; line-height: 1.5; word-break: keep-all; }
+  #m2dOnb .spt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; } #m2dOnb .spt div { border: 1px solid var(--line); border-radius: 13px; padding: 10px 12px; } #m2dOnb .spt small, #m2dOnb .spt i { display: block; font-style: normal; font-size: 12.5px; color: var(--ink2); } #m2dOnb .spt b { font-size: 18px; }
+  #m2dOnb .spx { width: 100%; border-collapse: collapse; font-size: 13.5px; } #m2dOnb .spx th { font-size: 12.5px; color: var(--ink2); font-weight: 600; text-align: right; padding: 4px 2px; } #m2dOnb .spx td { text-align: right; padding: 9px 2px; border-top: 1px solid var(--line); font-weight: 700; white-space: nowrap; } #m2dOnb .spx td:first-child { text-align: left; } #m2dOnb .spx .neg { color: #dc2626; } :root.dark #m2dOnb .spx .neg { color: #f87171; }
+  #m2dOnb .spn.spb1 { margin: 0 0 8px; font-size: 14px; color: var(--ink); }
+  #m2dOnb .spk > div { display: grid; grid-template-columns: 1fr auto; padding: 7px 0; font-size: 14.5px; } #m2dOnb .spk i { grid-column: 1 / 3; height: 7px; border-radius: 4px; background: var(--acc); margin-top: 4px; } #m2dOnb .spm2 { margin: 10px 0 0; padding: 10px 12px; border-left: 4px solid var(--acc); background: var(--chip); border-radius: 0 10px 10px 0; font-size: 14px; line-height: 1.5; word-break: keep-all; }
+  #m2dOnb .sps > div { display: grid; grid-template-columns: 74px 1fr auto; gap: 2px 8px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); } #m2dOnb .sps span { font-size: 12px; font-weight: 700; text-align: center; border-radius: 8px; padding: 3px 0; background: var(--chip); color: var(--ink); } #m2dOnb .sps .me { background: #2563eb; color: #fff; } #m2dOnb .sps .here { background: #15803d; color: #fff; } #m2dOnb .sps .area { background: #b45309; color: #fff; } #m2dOnb .sps b { font-size: 14.5px; } #m2dOnb .sps em { font-style: normal; font-weight: 700; font-size: 14px; } #m2dOnb .sps small { grid-column: 2 / 4; font-size: 12.5px; line-height: 1.45; color: var(--ink2); word-break: keep-all; }
+  #m2dOnb .spw2 { margin: 14px 0 0; padding: 12px 14px; border-radius: 13px; background: var(--chip); font-size: 13.5px; line-height: 1.55; word-break: keep-all; }
+  #spPick { position: fixed; left: 12px; right: 12px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 29; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 16px; background: #1d4ed8; color: #fff; font-size: 15px; box-shadow: 0 6px 20px rgba(0,0,0,.3); } #spPick button { min-height: 38px; border-radius: 12px; border: 1px solid rgba(255,255,255,.6); background: transparent; color: #fff; font-size: 14px; font-weight: 700; padding: 0 12px; }
   #m2dCard { border: 0 !important; border-radius: 18px !important; box-shadow: var(--sh2) !important; }
   #m2dZoom button { border: 0 !important; box-shadow: var(--sh) !important; border-radius: 14px !important; }
   #m2dCard .r { border-top: 1px solid var(--line) !important; }
@@ -1461,8 +1484,8 @@
 </div>
 <div id="m2dLoad">지도 자료를 읽는 중…</div>
 <script src="js/travel-time.js?v=5"></script>
-<script src="js/map2d.js?v=2.450.0"></script>
-<script src="js/coach.js?v=4" defer></script>
+<script src="js/map2d.js?v=2.451.0"></script>
+<script src="js/coach.js?v=5" defer></script>
 <script src="js/give.js?v=1" defer></script>
 <script src="js/sim-ui.js?v=32" defer></script>
 <script src="js/sim-area.js?v=19" defer></script>
@@ -1472,7 +1495,7 @@
 <script src="js/decide.js?v=12"></script>
 <script src="js/link.js?v=26"></script>
 <script src="js/icons.js?v=1"></script>
-<script src="js/show.js?v=14" defer></script>
+<script src="js/show.js?v=15" defer></script>
 <script src="js/live.js?v=5" defer></script>
 <script src="js/deals.js?v=5" defer></script>
 <script src="js/estate.js?v=4" defer></script>

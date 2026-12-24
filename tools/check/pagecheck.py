@@ -26,6 +26,7 @@ PAGES = {
     'meas': {'src': 'gargo/measure.html', 'url': '/gargo/__mcheck.html', 'js': '/tools/check/measure-check.js', 'wait': 40},
     'map': {'src': 'index.html', 'url': '/__check.html#lat=37.4919&lon=127.0076', 'js': '/tools/check/map-check.js', 'wait': 90},
     'pub': {'src': 'index.html', 'url': '/__pcheck.html#lat=37.4919&lon=127.0076&ly=utc,lutic,sigu,pri,acc', 'js': '/tools/check/pub-check.js', 'wait': 60, 'gate': 'g'},   # 일반용 기기에서 감추기(v2.450.0)
+    'shop': {'src': 'index.html', 'url': '/__scheck.html', 'js': '/tools/check/shop-check.js', 'wait': 110, 'gate': 'g'},   # 개업 첫 화면(v2.451.0)
 }
 PARTS, DONE = {}, {}
 

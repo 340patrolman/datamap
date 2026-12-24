@@ -35,7 +35,7 @@ img{width:84px;height:84px;border-radius:20px}h1{font-size:20px;margin:8px 0 2px
 (function () {
   var HERE = 'https://340patrolman.github.io/datamap/go.html', ua = navigator.userAgent || '', $ = function (id) { return document.getElementById(id); };
   var IOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), AND = /Android/i.test(ua), KAKAO = /KAKAOTALK/i.test(ua);
-  var INAPP = KAKAO || /NAVER\(inapp|Line\/|FBAN|FBAV|Instagram|BAND|DaumApps/i.test(ua);
+  var INAPP = KAKAO || /NAVER\(inapp|Line\/|FBAN|FBAV|Instagram|BAND|DaumApps|; wv\)/i.test(ua);
   $('copy').onclick = function () { var b = this, ok = function () { b.textContent = '복사했습니다'; }, ask = function () { window.prompt('이 주소를 복사하십시오', HERE); }; try { navigator.clipboard.writeText(HERE).then(ok, ask); } catch (e) { ask(); } };
   if (!INAPP) { location.replace('./#solo=1'); return; }
   /* 크롬이 없으면 fallback 주소(stay=1)로 이 쪽이 다시 열린다 — 그때는 저절로 옮기지 않는다(제자리 맴돌기 막음) */

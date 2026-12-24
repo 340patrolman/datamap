@@ -540,8 +540,15 @@
   if (!window.TG_FAM) { SC = SC.filter(function (s) { return s.k !== 'nav'; });   /* v2.367.0 지도 단독 */
     var RP = [['자주 쓰는 도구와 T-Book·네비 가르고·게임 바로가기가 한곳에', '자주 쓰는 도구가 한곳에'], ['📕 T-Book · 🧭 가르고 · 🎮 게임', ''], ['🧭 네비 가르고', '📐 반경 분석'], ['위반이 T-Book 항목과 이어지면 ⚖ 단추로 그 법령을 연다', '위반 갈래의 이름을 함께 보인다'], ['⚖ T-Book', '⚖ 위반 갈래']];
     SC.forEach(function (s) { ['t', 'd', 'wy', 'a', 'g'].forEach(function (f) { if (typeof s[f] === 'string') RP.forEach(function (r) { s[f] = s[f].split(r[0]).join(r[1]); }); }); if (s.st) s.st = s.st.map(function (x) { return typeof x === 'string' ? RP.reduce(function (y, r) { return y.split(r[0]).join(r[1]); }, x) : x; }); }); }
+  /* v2.450.0 일반용 기기(TG_PUB · js/pub.js) — 감춘 메뉴(👮 경찰 전용 · 신고 차량 예측 · 엮임 보기)의 장면을 빼고, 남은 장면의 글을 화면과 맞춘다 */
+  var PUBS = !!window.TG_PUB, HID = { dec: 1, dui: 1, rally: 1, rain: 1, log: 1, prd: 1, lnk: 1, watch: 1 };
+  if (PUBS) { SC = SC.filter(function (s) { return !HID[s.k]; });
+    var RQ = [['⚡ 근무별 한 번에', '⚡ 묶음으로 한 번에'], ['교통근무 · 교통시설 · 야간순찰 · ', '교통시설 · '], ['🌙 야간순찰', '🎪 행사·인파'], ['그 근무에 볼', '그 일에 볼'], ['상황 보기·경찰 전용·저장한 보기', '상황 보기·저장한 보기'], ['상황 · 경찰 전용 · 도구 목록', '상황 · 저장한 보기 · 도구 목록'], ['👮 경찰 전용', '⭐ 저장한 보기'], ['교통근무 · 야간 · 행사·집회', '행사·집회'], ["🚦 교통근무", '⛰ 이번 계절'], ['🌙 야간', '🌦 날씨'], ['🚓 경찰업무', '🚦 교통·안전'],
+      ['밤 근무 중에는 「밤」', '어두운 곳에서는 「밤」'], ['🧭 오늘의 결정', '🧩 엮어서 답 찾기'], ['🚨 신고 차량 예측', '📐 반경 분석'], ['👮 지역경찰', '🏛 관할·관서'], ['관할·관서 · 야간 순찰 · 행사·인파', '관할·관서 · 행사·인파'], ['밤에 주점·노래방·숙박이 몰리는 곳, ', ''], ['관할 · 밤 순찰 · 인파', '관할 · 인파'], ['맨 위 칩 「🏛 관할·관서」 누르기', '🗂 → 🚦 교통·안전 → 「🏛 관할·관서」'], ['맨 위 칩 <b>🏛 관할·관서</b> · 🗂', '🗂']];
+    RQ.push(['야간 순찰', '행사 장소']); SC.forEach(function (s) { ['t', 'd', 'wy', 'a', 'g'].forEach(function (f) { if (typeof s[f] === 'string') s[f] = RQ.reduce(function (y, r) { return y.split(r[0]).join(r[1]); }, s[f]); }); s.st = s.st.map(function (x) { return RQ.reduce(function (y, r) { return y.split(r[0]).join(r[1]); }, x); }); if (s.k === 'm_local') s.go = 'btn:m2dFold';
+      if (s.k === 'chips') s.g = [['🍺', '🎪'], ['🎤', '👥'], ['🏨', '🚇'], ['🏥', '🚌'], ['👮', '📍'], ['층 10개', '층 6개']].reduce(function (y, r) { return y.split(r[0]).join(r[1]); }, s.g); }); }
   SC.sort(function (a, b) { var i = ORDER.indexOf(a.k), j = ORDER.indexOf(b.k); return (i < 0 ? 999 : i) - (j < 0 ? 999 : j); });
-  var CAT = [['all', '전부'], ['h', '🏠 홈·경찰 전용'], ['b', '🌟 기본 조작'], ['c', '👆 누르면'], ['t', '🧰 도구'], ['l', '🗂 레이어'], ['x', '💡 숨은 기능'], ['s', '⚙ 설정']], CUR = 'all', Q = '';
+  var CAT = [['all', '전부'], ['h', PUBS ? '🏠 홈' : '🏠 홈·경찰 전용'], ['b', '🌟 기본 조작'], ['c', '👆 누르면'], ['t', '🧰 도구'], ['l', '🗂 레이어'], ['x', '💡 숨은 기능'], ['s', '⚙ 설정']], CUR = 'all', Q = '';
   var CATN = {}; CAT.forEach(function (c) { CATN[c[0]] = c[1]; });
 
   /* v3 (2026-11-22 소유자 「뭐가 궁금한지를 따라서 가는 것」) 궁금한 것 → 차례대로 볼 장면 */
@@ -555,6 +562,7 @@
     ['kid', '🎒 아이 학교·밤길', ['m_care', 'm_safety', 'orc']],
     ['start', '🌟 처음이라 기본부터', ['move', 'layer', 'chips', 'time', 'leg', 'first']],
     ['more', '💡 숨은 기능·AI', ['try', 'fav', 'ai', 'get', 'ui']]];
+  if (PUBS) QS = QS.filter(function (q) { return q[0] !== 'work'; }).map(function (q) { return [q[0], q[1], q[2].filter(function (k) { return !HID[k]; })]; });
   /* 글(설명서 카드 제목 등) → 가장 맞는 장면 — 앞줄이 먼저 */
   var PICK = [[/관내 브리핑|경찰서 카드|엑셀로/, 'pidx'], [/사다리/, 'm_local'], [/업무 시각표/, 'prd'], [/도구 쓰기/, 'rad'], [/^\s*🧩|그래서 무엇을|해 보고 다시|무엇이 있나|무엇과 이어지나/, 'orc'], [/관내 학교/, 'm_care'], [/행정동에서 시작|이 동네 한눈에/, 'dong'], [/상권 · 부동산/, 'm_spend'], [/언제 막히나|얼마나 걸리나/, 'spd'], [/지역경찰|여청|여성청소년|형사|수사\(|외사|안보|만족도·인력/, 'pstat'], [/실측 신호|신호/, 'sig'], [/음주운전 흐름|음주운전 —/, 'gdr'], [/음주/, 'dui'], [/집회|행사/, 'rally'], [/반경/, 'rad'], [/창업|가게|손익|엑셀/, 'biz'], [/세금/, 'tax'],
     [/이사/, 'live'], [/땅|상가|시골집|집값|전세|실거래|사고팔/, 'deal'], [/도주|신고 차량/, 'prd'], [/어디에 먼저 서야|업무 시각표/, 'dec'], [/언제 막히나|얼마나 걸리나|막히는 교차로|시뮬/, 'sim'],
@@ -563,7 +571,7 @@
     [/때를 바꿔|시각을 바꿔/, 'time'], [/즐겨찾기|저장한 보기/, 'fav'], [/처음 화면|처음 세팅/, 'first'], [/상황 한 번에/, 'sit'], [/층이 뭔지|레이어가 뭐지/, 'leg'], [/엮어서|겹쳐/, 'orc'],
     [/통신이 안|지역 받기/, 'get'], [/AI/, 'ai'], [/메뉴가 자꾸/, 'ui'], [/밤 화면|전체화면/, 'dark'], [/지표표/, 'pidx'], [/경찰 통계/, 'pstat'], [/관내 브리핑|관내 파악|들어오기/, 'home'],
     [/관할|관서|경찰서 카드/, 'm_local'], [/상권|부동산/, 'm_spend'], [/네비|가르고/, 'nav'], [/바뀌고 있는/, 'esig'], [/지역 고르기|찾기|자리 잡기/, 'move'], [/레이어 켜기|지도 층/, 'layer'], [/눌러서 읽기/, 'explain'], [/도구 쓰기/, 'live']];
-  function pick(t) { t = String(t || ''); for (var i = 0; i < PICK.length; i++) if (PICK[i][0].test(t)) return PICK[i][1]; return ''; }
+  function pick(t) { t = String(t || ''); for (var i = 0; i < PICK.length; i++) if (PICK[i][0].test(t) && !(PUBS && HID[PICK[i][1]])) return PICK[i][1]; return ''; }
   var PATH = null;
   function card(s, i) { var w = s.w || [0, 33, 66];
     return '<div class="sc" data-c="' + s.c + '" data-i="' + i + '"><h5>' + s.t + '</h5><p>' + s.d + '</p>' + SV + s.a + '">' + s.g + '</svg>' +
@@ -657,7 +665,7 @@
     '<path d="M30 34 C 45 30, 55 14, 86 12" stroke="#fff" stroke-width="5" fill="none" opacity=".35"/><circle cx="60" cy="24" r="5" fill="#fff" style="animation:blink 1.6s infinite"/></svg>';
   function inject() { var s = document.getElementById('m2dSet'); if (!s || s.querySelector('.shw')) return; var sd = s.querySelector('.sd'); if (!sd) return;
     css();
-    var b = document.createElement('button'); b.className = 'shw'; b.type = 'button'; b.innerHTML = MINI + '<span><b>🎬 그림으로 보기 — 이 지도로 할 수 있는 것 ' + SC.length + '가지</b><small>홈·경찰 전용 · 기본 조작 · 누르면 나오는 카드 · 도구 · 레이어 · 숨은 기능 · 설정 — 단계마다 그림으로, 바로 열어 보기까지</small></span>';
+    var b = document.createElement('button'); b.className = 'shw'; b.type = 'button'; b.innerHTML = MINI + '<span><b>🎬 그림으로 보기 — 이 지도로 할 수 있는 것 ' + SC.length + '가지</b><small>' + (PUBS ? '홈' : '홈·경찰 전용') + ' · 기본 조작 · 누르면 나오는 카드 · 도구 · 레이어 · 숨은 기능 · 설정 — 단계마다 그림으로, 바로 열어 보기까지</small></span>';
     b.addEventListener('click', function (ev) { ev.stopPropagation(); open(); });
     sd.parentNode.insertBefore(b, sd.nextSibling); }
   function watch() { var s = document.getElementById('m2dSet'); if (!s) { setTimeout(watch, 800); return; } inject();
@@ -675,7 +683,7 @@
      현장 주소(T-Book·가르고가 여는 #lat= · #ly= · #here= 등)로 열면 안 띄운다 · 저장 tg_map2d_tip_v1 = {f 처음 때, l 마지막 날, off 1} */
   var TIPN = 0;
   function tip() { if (!document.getElementById('m2dToolB') || /[#&](lat|lon|ly|here|gps|show|go|lnk|dec|sim)=/.test(location.hash)) return;
-    if (isOn() || document.documentElement.classList.contains('gated') || document.querySelector('#m2dOnb.on,#m2dSet.on,#m2dGate.on,#m2dHome.on,#tgCoach,#tgGive')) { if (++TIPN < 60) setTimeout(function () { try { tip(); } catch (er) {} }, 3000); return; }   /* 처음 차리기·설정·그림판이 떠 있으면 닫힐 때까지 기다린다(겹치지 않게) */
+    if (isOn() || document.documentElement.classList.contains('gated') || document.querySelector('#m2dOnb.on,#m2dSet.on,#m2dGate.on,#m2dHome.on,#tgCoach,#tgGive,#spPick,#m2dPnl.on:not(.min)')) { if (++TIPN < 60) setTimeout(function () { try { tip(); } catch (er) {} }, 3000); return; }   /* 처음 차리기·설정·그림판이 떠 있으면 닫힐 때까지 기다린다(겹치지 않게) */
     var S = {}, td = new Date(), dk = td.getFullYear() + '-' + (td.getMonth() + 1) + '-' + td.getDate(); try { S = JSON.parse(localStorage.getItem('tg_map2d_tip_v1') || '{}') || {}; } catch (er) { S = {}; }
     if (S.off || S.l === dk) return; if (!S.f) S.f = Date.now(); if (Date.now() - S.f > 30 * 864e5) return; S.l = dk; try { localStorage.setItem('tg_map2d_tip_v1', JSON.stringify(S)); } catch (er) {}
     css(); var day = Math.floor(Date.now() / 864e5), pool = SC.filter(function (z) { return z.st.length && z.go; }), s = pool[day % pool.length], i = SC.indexOf(s);

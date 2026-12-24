@@ -49,7 +49,7 @@
   (function wait() {
     var r = document.documentElement;
     /* v3 (지도 v2.449.0) 처음 질문 창(#m2dOnb 「무엇부터 볼까요?」)이나 답 카드가 떠 있으면 닫힐 때까지 기다린다 — v4 (v2.450.0) 「오늘의 사용법」(#m2dUse)·홈 목록도 — 둘이 함께 떴다 · 종전에는 이 카드가 셋째 질문과 「레이어를 직접 고르기」를 덮었다 */
-    var busy = function () { return !!document.querySelector('#m2dOnb.on, #m2dCard.on, #m2dHome.on, #m2dUse, #tgGive'); };
+    var busy = function () { return !!document.querySelector('#m2dOnb.on, #m2dCard.on, #m2dHome.on, #m2dUse, #tgGive, #spPick'); };
     if (document.getElementById('m2dFold') && !r.classList.contains('gated')) { setTimeout(function () { if (busy()) wait(); else open(); }, 1200); return; }
     if (++tries < 90) setTimeout(wait, 1000);
   })();

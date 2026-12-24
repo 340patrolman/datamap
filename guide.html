@@ -88,10 +88,11 @@
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function kb(n) { return n >= 1073741824 ? (n / 1073741824).toFixed(1) + 'GB' : n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB'; }
   function path(a) { return '<div class="path">' + a.map(function (x, i) { return (i ? '<u>›</u>' : '') + '<i>' + esc(x) + '</i>'; }).join('') + '</div>'; }
-  var ok = false; try { ok = localStorage.getItem('tg_map2d_gate') === '1'; } catch (e) {}
+  /* v2.449.0 지도 들머리와 같은 판정 — 종전에는 경찰 코드('1')만 받아 일반용('g')·시범용('p') 기기에서 설명서가 닫혀 있었다 · 일반용은 기한(tg_map2d_guest_until)까지 */
+  var ok = false; try { var gv = localStorage.getItem('tg_map2d_gate'), gu = localStorage.getItem('tg_map2d_guest_until') || ''; ok = gv === '1' || gv === 'p' || (gv === 'g' && gu >= new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)); } catch (e) {}
   if (!ok) { main.innerHTML = '<div class="gate"><p>이 설명서는 데이터 압축지도를 쓰는 사람을 위한 것이다.</p><p><a href="./">지도에서 확인코드를 넣고 들어온 뒤</a> 🧰 도구 › 📖 사용설명서로 다시 연다.</p></div>'; return; }
   /* v2.367.0 지도 단독 — T-Book 을 거치지 않은 기기에는 다른 앱(네비 가르고 등) 안내를 싣지 않는다(지도 index.html 과 같은 판정) */
-  var FAM = false; try { FAM = localStorage.getItem('tg_map2d_fam') === '1' || localStorage.getItem('entry_gate_ok') === '1'; } catch (e) {} window.TG_FAM = FAM;
+  var FAM = false; try { FAM = (localStorage.getItem('tg_map2d_fam') === '1' || localStorage.getItem('entry_gate_ok') === '1') && localStorage.getItem('tg_map2d_solo') !== '1'; } catch (e) {} window.TG_FAM = FAM;
   function solo(G) { var R = [['(T-Book 에서 열면 묻지 않는다)', ''], [' · 네비 가르고', ''], [' 길 안내는 「네비 가르고」.', '']];
     ['howto', 'life'].forEach(function (k) { (G[k] || []).forEach(function (a) { for (var i = 0; i < a.length; i++) if (typeof a[i] === 'string') R.forEach(function (r) { a[i] = a[i].split(r[0]).join(r[1]); }); }); });
     ['tasks', 'tools'].forEach(function (k) { if (G[k]) G[k] = G[k].filter(function (a) { return JSON.stringify(a).indexOf('가르고') < 0; }); }); }

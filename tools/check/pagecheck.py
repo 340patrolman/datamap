@@ -25,6 +25,8 @@ PAGES = {
     'gargo': {'src': 'gargo/index.html', 'url': '/gargo/__check.html?pk=six#from=37.4919,127.0076&to=37.4844,127.0341&nm=check', 'js': '/tools/check/gargo-check.js', 'wait': 90},
     'meas': {'src': 'gargo/measure.html', 'url': '/gargo/__mcheck.html', 'js': '/tools/check/measure-check.js', 'wait': 40},
     'map': {'src': 'index.html', 'url': '/__check.html#lat=37.4919&lon=127.0076', 'js': '/tools/check/map-check.js', 'wait': 90},
+    'pub': {'src': 'index.html', 'url': '/__pcheck.html#lat=37.4919&lon=127.0076&ly=utc,lutic,sigu,pri,acc', 'js': '/tools/check/pub-check.js', 'wait': 60, 'gate': 'g'},   # 일반용 기기에서 감추기(v2.450.0)
+    'shop': {'src': 'index.html', 'url': '/__scheck.html', 'js': '/tools/check/shop-check.js', 'wait': 110, 'gate': 'g'},   # 개업 첫 화면(v2.451.0)
 }
 PARTS, DONE = {}, {}
 
@@ -59,7 +61,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             if u.path == pg['url'].split('#')[0].split('?')[0]:
                 s = open(os.path.join(ROOT, pg['src']), encoding='utf-8', newline='').read()
                 i = s.index('<head>') + len('<head>')
-                s = s[:i] + PRE + s[i:]
+                s = s[:i] + (PRE if pg.get('gate') != 'g' else PRE.replace("'tg_map2d_gate','1'", "'tg_map2d_gate','g'").replace("'tg_map2d_fam','1'", "'tg_map2d_guest_until','2099-01-01'")) + s[i:]
                 j = s.rindex('</body>')
                 s = s[:j] + '<script>window.__PAGE=' + json.dumps(name) + ';</script><script src="' + pg['js'] + '"></script>' + s[j:]
                 return self._send(s.encode('utf-8'), 'text/html; charset=utf-8')

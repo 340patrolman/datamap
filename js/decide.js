@@ -5,6 +5,7 @@
    열기: 도구 모음 「🧭 오늘의 결정」 · 주소 #dec=1 (T-Book 등에서) · window.tgDecide.open() */
 (function () {
   'use strict';
+  if (window.TG_PUB) return;   /* v2.450.0 일반용 기기에서는 열지 않는다(js/pub.js) — 단추·주소 #dec= 어느 길로도 */
   var URL_IX = 'data/decide/index.json', GUK = 'tg_map2d_dec_gu', IX = null, DATAS = {}, TB = 'https://340patrolman.github.io/traffic-app/#laws', LOGK = 'tg_map2d_dec_log';
   var DATA = null, LOADING = null, ST = { gu: (function () { try { return localStorage.getItem(GUK) || '11650'; } catch (e) { return '11650'; } })(), tab: 'd1', date: '', slot: '18-24', goal: '사고', slot2: '22-24', form: null, focus: null };
   var WD = '일월화수목금토', SLOTS = ['00-06', '06-12', '12-18', '18-24'], SLOTN = { '00-06': '새벽 0~6시', '06-12': '오전 6~12시', '12-18': '낮 12~18시', '18-24': '저녁 18~24시' };

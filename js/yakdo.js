@@ -1174,13 +1174,15 @@
      속도·버스 크기·라바콘 간격은 설정값이고 화면·출력에 그렇게 밝힌다. */
   var YT = [['guard', '경비요도'], ['traffic', '교통요도'], ['event', '행사요도'], ['march', '마라톤·행진 요도'], ['vip', 'VIP 진행 도상'], ['mil', '작전 요도']];
   var YTM = {}; YT.forEach(function (a) { YTM[a[0]] = a[1]; });
+  /* v2.450.0 일반용 기기(TG_PUB · js/pub.js) — 고르는 목록에서 VIP·작전 요도와 VIP·축선 경로, VIP·군대부호·검문 부호를 뺀다(이름표 YTM·UKM·RK 는 두어 받은 작업 파일은 그대로 열린다) */
+  var PUBY = !!window.TG_PUB; if (PUBY) YT = YT.filter(function (a) { return a[0] !== 'vip' && a[0] !== 'mil'; });
   var YLY = [['osm', '도로 바탕'], ['rn', '도로 이름'], ['jn', '교차로·지명'], ['bld', '건물 윤곽'], ['bnm', '건물 이름'], ['pol', '경찰 관서'], ['fire', '소방서·119'], ['gov', '시청·구청'], ['sub', '지하철 역·출구'], ['lane', '차선(T-GIS)']];
   var YPRE = { guard: 'osm rn jn bld bnm pol sub lane', traffic: 'osm rn jn pol sub lane', event: 'osm rn jn bld bnm pol fire sub lane', march: 'osm rn jn pol fire sub lane', vip: 'osm rn jn bld bnm pol fire gov lane', mil: 'osm jn bld' };
   function yLy0(t) { var on = {}; YLY.forEach(function (a) { on[a[0]] = 0; }); (YPRE[t] || YPRE.guard).split(' ').forEach(function (k) { on[k] = 1; }); return on; }
   function yPreset(t) { Object.assign(DOC.base.ly, yLy0(t)); }
   /* 경로 — [이름, 색, 선두 속도 km/h, 후미 속도 km/h] · 속도는 설정값(바꿔 쓰라고 화면에 적는다) */
   var RK = { march: ['행진로', '#dc2626', 3, 0], run: ['마라톤 코스', '#2563eb', 20, 8.5], vip: ['VIP 동선', '#7e22ce', 40, 0], alt: ['대체 동선', '#a855f7', 40, 0], detour: ['차량 우회로', '#16a34a', 0, 0], axis: ['축선·이동로(군)', '#1d4ed8', 0, 0] };
-  var RKO = ['march', 'run', 'vip', 'alt', 'detour', 'axis'];
+  var RKO = PUBY ? ['march', 'run', 'alt', 'detour'] : ['march', 'run', 'vip', 'alt', 'detour', 'axis'];
   var UG = [['pol', '경찰', '#1d4ed8'], ['evt', '행사', '#15803d'], ['vip', 'VIP', '#7e22ce'], ['mil', '군대부호', '#1e3a8a']];
   var UK = [
     ['cmd', '현장 지휘소', '지휘', 'pol'], ['co', '기동대 중대', '중대', 'pol'], ['pl', '기동대 소대', '소대', 'pol'], ['team', '근무조', '조', 'pol'], ['traf', '교통경찰', '교통', 'pol'], ['moto', '싸이카', '싸이카', 'pol'], ['post', '근무 지점', '근무', 'pol'], ['ckp', '검문·검색', '검문', 'pol'],
@@ -1190,6 +1192,7 @@
   ];
   var UKM = {}; UK.forEach(function (a) { UKM[a[0]] = { nm: a[1], sh: a[2], g: a[3] }; });
   var UGC = {}; UG.forEach(function (a) { UGC[a[0]] = a[2]; });
+  if (PUBY) { UG = UG.filter(function (a) { return a[0] !== 'vip' && a[0] !== 'mil'; }); UK = UK.filter(function (a) { return a[3] !== 'vip' && a[3] !== 'mil' && a[0] !== 'ckp'; }); }
   var ECH = [['', '규모 없음'], ['sq', '분대 •'], ['pl', '소대 •••'], ['co', '중대 I'], ['bn', '대대 II'], ['rg', '연대 III'], ['bd', '여단 X']];
   var ECHM = { sq: '•', pl: '•••', co: 'I', bn: 'II', rg: 'III', bd: 'X' };
   var BK = { fence: ['안전펜스', '#1d4ed8'], cone: ['라바콘', '#ea580c'], pline: ['폴리스라인', '#ca8a04'], ctl: ['차량 통제선', '#dc2626'], pl: ['통제선(PL)', '#111827'] };

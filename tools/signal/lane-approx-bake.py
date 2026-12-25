@@ -93,6 +93,32 @@ def judge(s, nl):
     return ('a', best[1], best[2]) if best else ('c',)
 
 
+ISL = {}
+
+
+def on_island(x, z):
+    # 교통섬(I)·안전지대(z·w) 위인가 — 서초 일반도로 근사선이 서울성모병원사거리 교통섬을 가로지르던 것(2026-12-25)
+    n = cname(x, z)
+    if n not in ISL:
+        G = []
+        for n2 in [cname(x + dx, z + dz) for dx in (-CELL, 0, CELL) for dz in (-CELL, 0, CELL)]:
+            p = os.path.join(LANE, n2 + '.json')
+            if not os.path.exists(p): continue
+            c = json.load(open(p, encoding='utf-8')); o = c['o']
+            for r in [rs[0] for rs in c['k'].get('I', []) if rs] + c['k'].get('z', []) + c['k'].get('w', []):
+                X = Z = 0; P = []
+                for i in range(0, len(r), 2): X += r[i]; Z += r[i + 1]; P.append((o[0] + X / 10, o[1] + Z / 10))
+                G.append((min(q[0] for q in P), max(q[0] for q in P), min(q[1] for q in P), max(q[1] for q in P), P))
+        ISL[n] = G
+    for x0, x1, z0, z1, P in ISL[n]:
+        if not (x0 <= x <= x1 and z0 <= z <= z1): continue
+        k = False
+        for a, b in zip(P, P[1:] + P[:1]):
+            if (a[1] > z) != (b[1] > z) and x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]: k = not k
+        if k: return True
+    return False
+
+
 def simplify(P, tol=0.15):
     if len(P) < 3: return P
     a, b = P[0], P[-1]; L = math.dist(a, b); best, bi = 0, 0
@@ -193,12 +219,21 @@ def seocho(cells, drawn, dup):
                 for m in range(nl + 1):
                     off = -half + m * LW
                     pts = [(p[0] - p[3] * off, p[1] + p[2] * off) for p in run]
-                    for c0 in range(0, len(pts) - 1, 20):
-                        part = pts[c0:c0 + 21]
-                        if len(part) < 2: continue
-                        Q = simplify(part)
-                        n = cname(Q[0][0], Q[0][1]); ci, cj = map(int, n.split('_'))
-                        cells[n]['E' if m in (0, nl) else 'A'].append(enc(Q, ci * CELL, cj * CELL))
+                    segs9, cur9 = [], []
+                    for q in pts:
+                        if on_island(q[0], q[1]):
+                            if cur9: segs9.append(cur9)
+                            cur9 = []
+                        else: cur9.append(q)
+                    if cur9: segs9.append(cur9)
+                    for pts9 in segs9:
+                        if len(segs9) > 1 and len(pts9) < 4: continue
+                        for c0 in range(0, len(pts9) - 1, 20):
+                            part = pts9[c0:c0 + 21]
+                            if len(part) < 2: continue
+                            Q = simplify(part)
+                            n = cname(Q[0][0], Q[0][1]); ci, cj = map(int, n.split('_'))
+                            cells[n]['E' if m in (0, nl) else 'A'].append(enc(Q, ci * CELL, cj * CELL))
             i = k
     return km
 

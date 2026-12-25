@@ -2240,9 +2240,12 @@
   function drawTgisRoad(dark) { if (view.s < 0.05) return; if (TGRD === undefined) { tgrdGet(); return; } if (!TGRD) return; var s = view.s; worldT(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = dark ? '#334155' : '#c3c9d2'; ctx.lineWidth = Math.max(5 / s, 8.4); ctx.stroke(TGRD.road); ctx.strokeStyle = dark ? '#1f2937' : '#ffffff'; ctx.lineWidth = Math.max(3.6 / s, 7); ctx.stroke(TGRD.road); if (s > 0.6) { ctx.lineWidth = Math.max(1 / s, 0.25); ctx.strokeStyle = dark ? '#64748b' : '#9ca3af'; ctx.stroke(TGRD.lane); ctx.strokeStyle = dark ? '#a16207' : '#d9a406'; ctx.stroke(TGRD.mid); } if (s > 0.3) { ctx.fillStyle = dark ? '#475569' : '#e5e7eb'; ctx.strokeStyle = dark ? '#cbd5e1' : '#6b7280'; ctx.lineWidth = Math.max(0.8 / s, 0.2); TGRD.cw.forEach(function (c) { ctx.fill(c); ctx.stroke(c); }); } screenT(); }
   /* 🛣 v2.369.0·v2.370.0·v2.372.0 서초·주변 구 도로 모양(차선·횡단보도·노면 화살표·안전지대·주정차금지선·유도선) — 서울시 교통안전시설물 공개 자료(data/tgis-lane/ · tools/signal/tgis-lane-bake.py) · 크게 확대했을 때만 500m 칸 단위로 받는다 */
   var TGL, TGLP = null, TGLC = {}, TGLQ = {}, TGLN = [], TGL_Z = 0.8, TGL_AZ = 1.25, TGL_TZ = 1.6, TGL_KEEP = PHONE ? 12 : 24;
-  function tglIdx() { if (TGLP) return TGLP; TGLP = fetch('data/tgis-lane/index.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { if (j.schema !== 'tg-tgis-lane/1') throw new Error('schema ' + j.schema); TGL = j; draw(); return fetch('data/lane-approx/index.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (a) { if (a && a.schema === 'tg-lane-approx/1') { TGA = a; draw(); } }, function () {}); }).catch(function () { TGL = null; TGLP = null; }); TGL = null; return TGLP; }
+  function tglIdx() { if (TGLP) return TGLP; TGLP = fetch('data/tgis-lane/index.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { if (j.schema !== 'tg-tgis-lane/1') throw new Error('schema ' + j.schema); TGL = j; draw(); return fetch('data/lane-approx/index.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (a) { if (a && a.schema === 'tg-lane-approx/1') { TGA = a; draw(); } }, function () {}).then(function () { return fetch('data/lane-fill/index.json'); }).then(function (r) { return r.ok ? r.json() : null; }).then(function (a) { if (a && a.schema === 'tg-lane-fill/1') { TGF = a; draw(); } }, function () {}); }).catch(function () { TGL = null; TGLP = null; }); TGL = null; return TGLP; }
   /* v2.419.0 근사 차선(data/lane-approx · tools/signal/lane-approx-bake.py · 소유자 2026-12-08 「확대하면 보여줘야 하는데 차로 표시가 안 된 부분 — 찾아서 조치」) — 고속·도시고속 본선에서 T-GIS 차선이 차로 수보다 적은 곳만 · 보라색 · 출처 줄에 「근사」 */
   var TGA = null;
+  /* v2.453.0 채운 차선(data/lane-fill · tools/signal/lane-fill-bake.py · 형님 2026-12-25 「차로표시가 없는 곳들이 여러 군데 · 실재하는 차로를 찾아서 넣어줘」) — T-GIS 도로 면은 있는데 차선이 빈 토막을 차로 수 자료·노면 화살표·앞뒤 차선이 맞는 곳만 채운 것 · 원래 자료와 구분되게 보라색 · 칸 이름 앞에 f
+     TGLW = 지금 화면에 걸린 칸 — 이 칸은 보관함에서 밀어내지 않는다(종전: 폰 12칸·PC 24칸보다 많이 걸리면 서로 밀어내며 끝없이 다시 받아 군데군데 차선이 비었다) */
+  var TGF = null, TGLW = {};
   function tglPts(a, o) { var out = [], x = 0, z = 0; for (var i = 0; i < a.length; i += 2) { x += a[i]; z += a[i + 1]; out.push([o[0] + x / 10, o[1] + z / 10]); } return out; }
   /* 횡단보도 = 긴 변 방향(건너는 방향)으로 굵은 점선을 그으면 줄무늬가 된다 — [시작, 끝, 폭] */
   function tglBar(P) {
@@ -2255,7 +2258,7 @@
   }
   function tglBuild(j) {
     var o = j.o, k = j.k || {}, out = { P: {}, a: [] }, line = function (arr, close) { var P9 = new Path2D(), x = 0, z = 0; for (var i = 0; i < arr.length; i += 2) { x += arr[i]; z += arr[i + 1]; var wx = o[0] + x / 10, wz = o[1] + z / 10; if (i) P9.lineTo(wx, wz); else P9.moveTo(wx, wz); } if (close) P9.closePath(); return P9; };
-    ['m', 'v', 'l', 'u', 'e', 's', 'b', 'n', 'p', 'q', 'g', 'x', 'c', 'z', 'w', 'A', 'E'].forEach(function (t) { if (!k[t]) return; var A = new Path2D(); k[t].forEach(function (a) { A.addPath(line(a, t === 'c' || t === 'z' || t === 'w')); }); out.P[t] = A; });
+    ['m', 'v', 'l', 'u', 'e', 's', 'b', 'n', 'p', 'q', 'g', 'x', 'c', 'z', 'w', 'A', 'E', 'C'].forEach(function (t) { if (!k[t]) return; var A = new Path2D(); k[t].forEach(function (a) { A.addPath(line(a, t === 'c' || t === 'z' || t === 'w')); }); out.P[t] = A; });
     out.cw = (k.c || []).map(function (a) { return tglBar(tglPts(a, o)); }).filter(Boolean);
     out.full = !!j.full; ['R', 'I', 'H'].forEach(function (t) { out[t] = (k[t] || []).map(function (rs) { var A = new Path2D(); rs.forEach(function (r) { A.addPath(line(r, true)); }); return A; }); });
     out.zl = []; ['z', 'w'].forEach(function (t) { (k[t] || []).forEach(function (a) { var P = tglPts(a, o), B = [1e12, 1e12, -1e12, -1e12], A = new Path2D(); P.forEach(function (q, i) { if (i) A.lineTo(q[0], q[1]); else A.moveTo(q[0], q[1]); B[0] = Math.min(B[0], q[0]); B[1] = Math.min(B[1], q[1]); B[2] = Math.max(B[2], q[0]); B[3] = Math.max(B[3], q[1]); }); A.closePath(); out.zl.push([t, A, B]); }); });
@@ -2268,9 +2271,11 @@
     X = X || TGL;
     var W = cv.clientWidth, H = cv.clientHeight, a = M(-40, -40), b = M(W + 40, H + 40), c = X.cell, out = [];
     for (var i = Math.floor(a[0] / c); i <= Math.floor(b[0] / c); i++) for (var j = Math.floor(a[1] / c); j <= Math.floor(b[1] / c); j++) { var n = i + '_' + j; if (X.cells[n]) out.push(n); }
-    return out.length > 20 ? [] : out;
+    if (out.length > 48) { var mx = (a[0] + b[0]) / 2 / c - 0.5, mz = (a[1] + b[1]) / 2 / c - 0.5, far = function (n) { var q = n.split('_'); return Math.hypot(q[0] - mx, q[1] - mz); }; out.sort(function (p, q) { return far(p) - far(q); }); out.length = 48; }   /* v2.453.0 넓은 화면에서 20칸을 넘으면 하나도 안 그리던 것 → 가운데부터 48칸 */
+    return out;
   }
-  function tglLoad(n) { if (TGLC[n] || TGLQ[n]) return; TGLQ[n] = 1; fetch(n.charAt(0) === 'a' ? 'data/lane-approx/' + n.slice(1) + '.json' : 'data/tgis-lane/' + n + '.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { TGLC[n] = tglBuild(j); TGLN.push(n); delete TGLQ[n]; while (TGLN.length > TGL_KEEP) delete TGLC[TGLN.shift()]; draw(); }).catch(function () { setTimeout(function () { delete TGLQ[n]; }, 15000); }); }
+  function tglTrim() { for (var i = 0; i < TGLN.length && TGLN.length > TGL_KEEP;) { if (TGLW[TGLN[i]]) i++; else delete TGLC[TGLN.splice(i, 1)[0]]; } }
+  function tglLoad(n) { if (TGLC[n] || TGLQ[n]) return; TGLQ[n] = 1; fetch(n.charAt(0) === 'a' ? 'data/lane-approx/' + n.slice(1) + '.json' : n.charAt(0) === 'f' ? 'data/lane-fill/' + n.slice(1) + '.json' : 'data/tgis-lane/' + n + '.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { TGLC[n] = tglBuild(j); if (n.charAt(0) === 'f') TGLC[n].full = TGLC[n].fill = true; TGLN.push(n); delete TGLQ[n]; tglTrim(); draw(); }).catch(function () { setTimeout(function () { delete TGLQ[n]; }, 15000); }); }
   function tglArrow(a, s) {
     var q = S([a[0], a[1]]), ang = a[2] * Math.PI / 180, fx = Math.cos(ang), fy = -Math.sin(ang), rx = -fy, ry = fx, u = Math.max(4, s * 2.1), k = a[3];
     var pt = function (f, r) { return [q[0] + fx * f * u + rx * r * u, q[1] + fy * f * u + ry * r * u]; };
@@ -2309,9 +2314,9 @@
     if (!roadOn || view.s < TGL_Z) { tglCred(''); return; }
     if (TGL === undefined) { tglIdx(); return; }
     if (!TGL) return;
-    var list = tglCells().concat(TGA ? tglCells(TGA).map(function (n) { return 'a' + n; }) : []); if (!list.length) { tglCred(''); return; }
+    var list = tglCells().concat(TGA ? tglCells(TGA).map(function (n) { return 'a' + n; }) : [], TGF ? tglCells(TGF).map(function (n) { return 'f' + n; }) : []); if (!list.length) { tglCred(''); return; }
     var s = view.s, have = [];
-    list.forEach(function (n) { if (TGLC[n]) have.push(TGLC[n]); else tglLoad(n); });
+    TGLW = {}; list.forEach(function (n) { TGLW[n] = 1; }); list.forEach(function (n) { if (TGLC[n]) have.push(TGLC[n]); else tglLoad(n); });
     if (!have.length) return;
     worldT(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.setLineDash([]);
     var TSUB = { c: 'tcw', z: 'tsz', w: 'tsz', q: 'tpk', p: 'tpk', b: 'tbus', g: 'tgdl', I: 'tisl', H: 'thmp' };
@@ -2322,8 +2327,8 @@
     var area = function (t, col) { if (TSUB[t] && !on[TSUB[t]]) return; ctx.fillStyle = col; have.forEach(function (C) { (C[t] || []).forEach(function (P9) { ctx.fill(P9, 'evenodd'); }); }); };
     area('R', dark ? '#333c4d' : '#a7afbb'); area('I', dark ? '#2f5d41' : '#a8d5a2'); area('H', dark ? '#8a6d1d' : '#e9c46a');
     var w = function (m, px) { return Math.max(m, px / s); };
-    var apx = have.some(function (C) { return C.P.A || C.P.E; });
-    if (apx) { ctx.strokeStyle = dark ? '#c4b5fd' : '#7c3aed'; ctx.lineWidth = w(0.16, 0.9); each('E', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([3, 4]); each('A', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([]); }
+    var apx = have.some(function (C) { return !C.fill && (C.P.A || C.P.E); }), fil = have.some(function (C) { return C.fill; });
+    if (apx || fil) { ctx.strokeStyle = dark ? '#c4b5fd' : '#7c3aed'; ctx.lineWidth = w(0.16, 0.9); each('E', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([3, 4]); each('A', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([]); ctx.lineWidth = w(0.24, 1.3); each('C', function (P9) { ctx.stroke(P9); }); }
     ctx.strokeStyle = dark ? '#cbd5e1' : '#ffffff';
     ctx.lineWidth = w(0.16, 0.9); each('e', function (P9) { ctx.stroke(P9); }); each('n', function (P9) { ctx.stroke(P9); });
     ctx.setLineDash([3, 4]); each('l', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([2, 2.5]); each('u', function (P9) { ctx.stroke(P9); }); ctx.setLineDash([]);
@@ -2359,7 +2364,7 @@
     }
     var yr = String((TGL.newest || {}).lane || '').slice(0, 4);
     var web9 = Object.keys(TGL.web || {});
-    tglCred((web9.length ? '🗺 ' + (web9.length > 3 ? '서울 ' + web9.length + '개 구' : web9.join('·')) + ' 도로 면·차선: 서울시 T-GIS(' + TGL.web[web9[0]].got + ' 확인) · ' : '') + (apx ? '🟣 보라 선 = 근사 차선(노드링크 차로 수 · 실측 아님) · ' : '') + (nb9 ? '⛔ 금지 표지(서초구 · 서울시 안전표지 ' + String((TGL.newest || {}).sign || '').slice(0, 4) + '년까지 기록) · ' : '') + '🛣 차선·안전지대·노면 글자: 서울시 교통안전시설물(' + (String(TGL.area || '').split('·').length > 3 ? '서울 ' + TGL.area.split('·').length + '개 구' : TGL.area || '서초') + (yr ? ' · 차선 ' + yr + '년까지' : '') + ')');
+    tglCred((web9.length ? '🗺 ' + (web9.length > 3 ? '서울 ' + web9.length + '개 구' : web9.join('·')) + ' 도로 면·차선: 서울시 T-GIS(' + TGL.web[web9[0]].got + ' 확인) · ' : '') + (apx ? '🟣 보라 선 = 근사 차선(노드링크 차로 수 · 실측 아님) · ' : '') + (fil ? '🟣 보라 점선 = 원래 자료에 없어 채운 차선(차로 수 자료·노면 화살표·앞뒤 차선으로 확인 · 실측 아님) · ' : '') + (nb9 ? '⛔ 금지 표지(서초구 · 서울시 안전표지 ' + String((TGL.newest || {}).sign || '').slice(0, 4) + '년까지 기록) · ' : '') + '🛣 차선·안전지대·노면 글자: 서울시 교통안전시설물(' + (String(TGL.area || '').split('·').length > 3 ? '서울 ' + TGL.area.split('·').length + '개 구' : TGL.area || '서초') + (yr ? ' · 차선 ' + yr + '년까지' : '') + ')');
   }
   /* v2.431.0 🏫 잘 안 바뀌는 이름(소유자 2026-12-10 「학교 종교시설 큰 빌딩이름 · 공원이름 아파트단지」 · data/placenames-seoul.json · tools/region/placename-bake.py) — 확대한 만큼 큰 것부터, 다른 이름표와 겹치면 건너뛴다 */
   var PNM = null, PNMP = null, PNMS = { s: ['#1d4ed8', '#93c5fd'], w: ['#7e22ce', '#d8b4fe'], p: ['#15803d', '#86efac'], a: ['#7c2d12', '#fdba74'], b: ['#334155', '#cbd5e1'], m: ['#be185d', '#f9a8d4'] };

@@ -681,18 +681,38 @@
     L.sort(function (a, c) { return (a.bx[2] + a.bx[3]) - (c.bx[2] + c.bx[3]); });
     B3L = [];
     ctx.lineJoin = 'round'; ctx.lineWidth = 0.6;
+    /* v2.449.0 입체감: 땅 그림자 · 왼쪽 위에서 오는 빛 · 벽 아래쪽이 어두움 · 가까이 보면 층마다 창문 줄. 층수를 모르는 건물(3층 어림)에는 창문을 그리지 않는다 — 아는 것처럼 보이지 않게 */
+    var fh = 3 * k * 0.6, win = fh >= 2.8, P2 = [], LF = [], sc = b3Draw.sc || (b3Draw.sc = document.createElement('canvas')), sx = sc.getContext('2d'), any = false;
+    /* 그림자는 작은 판에 불투명하게 한 동씩 찍고 한 번에 옅게 얹는다 — 2,600동을 한 길로 칠하면 420ms 걸렸다(2026-12-23 잼) */
+    if (sc.width !== W || sc.height !== H) { sc.width = W; sc.height = H; } else sx.clearRect(0, 0, W, H);
+    sx.fillStyle = dark ? '#000' : '#26324a';
     for (i = 0; i < L.length; i++) {
-      var d = L[i], q = d.p, n = q.length, est = !d.lv, lift = Math.min(240, (est ? 3 : d.lv) * 3 * k * 0.6), sh;
+      var d0 = L[i], q0 = d0.p, n0 = q0.length, l0 = Math.min(240, (d0.lv || 3) * fh), s1 = Math.min(90, l0 * 0.5), s2 = s1 * 0.32, P = new Array(n0);
+      for (j = 0; j < n0; j++) P[j] = [q0[j][0] * k + ox, q0[j][1] * k + oy];
+      P2.push(P); LF.push(l0); if (s1 < 1.5) continue; any = true; sx.beginPath();
+      for (j = 0; j < n0; j++) { if (j) sx.lineTo(P[j][0] + s1, P[j][1] + s2); else sx.moveTo(P[j][0] + s1, P[j][1] + s2); } sx.closePath();
+      for (j = 0; j < n0; j++) { var u = P[j], v = P[(j + 1) % n0], cw = (v[0] - u[0]) * s2 - (v[1] - u[1]) * s1 > 0;
+        if (cw) { sx.moveTo(u[0], u[1]); sx.lineTo(v[0], v[1]); sx.lineTo(v[0] + s1, v[1] + s2); sx.lineTo(u[0] + s1, u[1] + s2); } else { sx.moveTo(u[0], u[1]); sx.lineTo(u[0] + s1, u[1] + s2); sx.lineTo(v[0] + s1, v[1] + s2); sx.lineTo(v[0], v[1]); } sx.closePath(); }
+      sx.fill();
+    }
+    if (any) { ctx.globalAlpha = dark ? 0.34 : 0.17; ctx.drawImage(sc, 0, 0, W, H); ctx.globalAlpha = 1; }
+    for (i = 0; i < L.length; i++) {
+      var d = L[i], q = P2[i], n = q.length, est = !d.lv, lift = LF[i], al = est ? 0.6 : 1;
       for (j = 0; j < n; j++) {
-        var e = q[j], f = q[(j + 1) % n], dx = f[0] - e[0], dy = f[1] - e[1], ln = Math.sqrt(dx * dx + dy * dy) || 1, xa = e[0] * k + ox, ya = e[1] * k + oy, xb = f[0] * k + ox, yb = f[1] * k + oy;
-        sh = 0.5 + 0.5 * (dy / ln);
-        var g = Math.round((dark ? 70 : 150) + sh * (dark ? 70 : 70));
-        ctx.fillStyle = 'rgba(' + g + ',' + (g + 4) + ',' + (g + 10) + ',' + (est ? 0.55 : 0.92) + ')';
-        ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.lineTo(xb, yb - lift); ctx.lineTo(xa, ya - lift); ctx.closePath(); ctx.fill();
+        var e = q[j], f = q[(j + 1) % n], dx = f[0] - e[0], dy = f[1] - e[1]; if (dx >= 0) continue;
+        var ln = Math.sqrt(dx * dx + dy * dy) || 1, t = 0.5 - 0.5 * (dy / ln), g = Math.round((dark ? 58 : 142) + t * (dark ? 62 : 82));
+        ctx.fillStyle = 'rgba(' + g + ',' + (g + 5) + ',' + (g + 13) + ',' + al + ')';
+        ctx.beginPath(); ctx.moveTo(e[0], e[1]); ctx.lineTo(f[0], f[1]); ctx.lineTo(f[0], f[1] - lift); ctx.lineTo(e[0], e[1] - lift); ctx.closePath(); ctx.fill();
+        if (lift > 9) { var fo = Math.min(lift * 0.45, 26); ctx.fillStyle = dark ? 'rgba(0,0,0,.22)' : 'rgba(40,52,78,.13)'; ctx.beginPath(); ctx.moveTo(e[0], e[1]); ctx.lineTo(f[0], f[1]); ctx.lineTo(f[0], f[1] - fo); ctx.lineTo(e[0], e[1] - fo); ctx.closePath(); ctx.fill(); }
+        if (win && !est && -dx > 5 && ln > 8) {
+          var N = Math.min(d.lv, Math.floor(lift / fh)), bay = Math.max(5, 3.2 * k), c0 = Math.max(1, Math.round(ln / bay)), w0 = ln / c0; ctx.setLineDash([w0 * 0.62, w0 * 0.38]); ctx.lineDashOffset = -w0 * 0.19; ctx.lineWidth = fh * 0.46; ctx.strokeStyle = dark ? 'rgba(255,214,130,.42)' : 'rgba(70,96,136,.5)'; ctx.beginPath();
+          for (var z = 0; z < N; z++) { var zy = (z + 0.55) * fh; ctx.moveTo(e[0], e[1] - zy); ctx.lineTo(f[0], f[1] - zy); }
+          ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.lineWidth = 0.6;
+        }
       }
-      ctx.beginPath(); for (j = 0; j < n; j++) { var r = q[j], rx = r[0] * k + ox, ry = r[1] * k + oy - lift; if (j) ctx.lineTo(rx, ry); else ctx.moveTo(rx, ry); } ctx.closePath();
-      ctx.fillStyle = dark ? (est ? 'rgba(150,165,190,.55)' : 'rgba(170,185,210,.95)') : (est ? 'rgba(236,238,243,.7)' : 'rgba(246,247,250,.98)');
-      ctx.strokeStyle = d === B3SEL ? '#facc15' : 'rgba(110,118,132,.7)'; ctx.lineWidth = d === B3SEL ? 3 : 0.6; ctx.fill(); ctx.stroke(); ctx.lineWidth = 0.6;
+      ctx.beginPath(); for (j = 0; j < n; j++) { if (j) ctx.lineTo(q[j][0], q[j][1] - lift); else ctx.moveTo(q[j][0], q[j][1] - lift); } ctx.closePath();
+      ctx.fillStyle = dark ? (est ? 'rgba(140,155,182,.6)' : 'rgb(158,174,202)') : (est ? 'rgba(236,238,243,.72)' : 'rgb(248,249,252)');
+      ctx.strokeStyle = d === B3SEL ? '#facc15' : (dark ? 'rgba(210,222,245,.45)' : 'rgba(118,130,152,.6)'); ctx.lineWidth = d === B3SEL ? 3 : 0.6; ctx.fill(); ctx.stroke(); ctx.lineWidth = 0.6;
       B3L.push({ b: d, lift: lift });
     }
     return true;
@@ -6809,7 +6829,7 @@
     if (A.acc && Ap.acc) h += row('사고(주민 1천 명당 · 해마다)', f(A.acc / 10 / A.pop * 1000, 1) + ' · ' + esc(pn) + ' ' + f(Ap.acc / 10 / Ap.pop * 1000, 1) + r(A.acc / A.pop, Ap.acc / Ap.pop));
     if (A.st && Ap.st) h += row('가게(주민 1천 명당)', f(A.st / A.pop * 1000, 1) + ' · ' + esc(pn) + ' ' + f(Ap.st / Ap.pop * 1000, 1) + r(A.st / A.pop, Ap.st / Ap.pop));
     if (A.hp && Ap.hp) h += row('종사자÷인구', f(A.emp / A.hp, 2) + ' · ' + esc(pn) + ' ' + f(Ap.emp / Ap.hp, 2));
-    return '<div class="cap">⚖ 윗단위(' + esc(pn) + ')와 비교 — 배 = 이 단위 ÷ 윗단위</div>' + vzPair(vr.map(function (q) { return [q[0], q[1], q[2]]; }), ['이 단위', pn], { fmt: function (v) { return f(v, v < 10 ? 2 : 1); } }) + h;
+    return '<div class="cap">⚖ 윗단위(' + esc(pn) + ')와 비교 — 배 = 이 단위 ÷ 윗단위</div>' + vzPair(vr.map(function (q) { return [q[0], q[1], q[2]]; }), ['이 단위', pn + ' 전체'], { fmt: function (v) { return f(v, v < 10 ? 2 : 1); } }) + h;
   }
   function rankHtml(ds, title) {   // 아래 단위(동) 순위 — 누르면 그 동으로
     if (ds.length < 2) return ''; var one = function (lab, fn, unit) { var a = ds.map(function (d) { return [d, fn(d)]; }).filter(function (q) { return q[1] != null && isFinite(q[1]); }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 5);
@@ -7927,8 +7947,8 @@
   function agePicto(g, lab) {   // 얼굴 10개 = 10% 씩(큰 나머지 순으로 반올림)
     var t = g.reduce(function (a, b) { return a + (b || 0); }, 0) || 1, raw = g.map(function (v) { return (v || 0) / t * 10; }), n = raw.map(Math.floor), left = 10 - n.reduce(function (a, b) { return a + b; }, 0);
     raw.map(function (v, i) { return [v - Math.floor(v), i]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, left).forEach(function (q) { n[q[1]]++; });
-    var f = ''; n.forEach(function (c, i) { for (var k = 0; k < c; k++) f += '<span style="display:inline-block;width:22px;text-align:center;border-bottom:3px solid ' + AGEF[i][2] + '">' + AGEF[i][0] + '</span>'; });
-    return '<div class="vzr"><span class="vzl">' + esc(lab) + '</span><span style="font-size:15px;letter-spacing:0">' + f + '</span></div>'; }
+    var f = ''; n.forEach(function (c, i) { for (var k = 0; k < c; k++) f += '<span class="agp" style="border-bottom-color:' + AGEF[i][2] + '">' + AGEF[i][0] + '</span>'; });
+    return '<div class="vzr">' + (lab ? '<span class="vzl">' + esc(lab) + '</span>' : '') + '<span class="agr">' + f + '</span></div>'; }
   function pieAge(a) { if (!a || a.length < 8) return ''; var t = function (i, j) { var x = 0; for (var k = i; k <= j && k < a.length; k++) x += a[k] || 0; return x; };
     return '<div class="cap">나이 구성 — 얼굴 하나 = 10%</div>' + agePicto([t(0, 1), t(2, 3), t(4, 5), t(6, 9)], '') + pie([['👧 0~19세', t(0, 1), '#22c55e'], ['🧑 20~39세', t(2, 3), '#3b82f6'], ['🧔 40~59세', t(4, 5), '#8b5cf6'], ['👴 60~79세', t(6, 7), '#f59e0b'], ['👵 80세 이상', t(8, 9), '#dc2626']], 84); }
   function pieTop(o, n) { var ks = Object.keys(o || {}).sort(function (a, b) { return o[b] - o[a]; }), rest = 0; ks.slice(n).forEach(function (k) { rest += o[k]; });
@@ -8199,15 +8219,16 @@
   // ---------- v2.43.0 📊 설명 그래프 도우미(소유자 「일터·국민연금·생활업종 체온·이동·풀어 읽기를 설명할 때 그래프와 색으로」) ----------
   function vzH(items, opt) {   // 가로 막대 — [[이름, 값, 색]] · opt.unit · opt.title
     opt = opt || {}; var mx = Math.max.apply(null, items.map(function (x) { return Math.abs(x[1]); }).concat([1]));
+    var vHi = null, vLo = null; if (items.length >= 3) { var v0 = items.map(function (x) { return x[1]; }); vHi = Math.max.apply(null, v0); vLo = Math.min.apply(null, v0); if (vHi === vLo || v0.filter(function (v) { return v === vHi; }).length > 1) vHi = null; else if (v0.filter(function (v) { return v === vLo; }).length > 1) vLo = null; }   /* v2.450.0 가장 높은 줄·낮은 줄 표시(같은 값이 여럿이면 안 붙임) */
     if (items.length >= 3 && items.every(function (x) { return (x[2] || '#2563eb') === (items[0][2] || '#2563eb'); })) { var vs = items.map(function (x) { return x[1]; }), hi = Math.max.apply(null, vs), lo = Math.min.apply(null, vs), b0 = items[0][2] || '#2563eb';
       items = items.map(function (x) { var t = hi > lo ? (x[1] - lo) / (hi - lo) : 1; return [x[0], x[1], x[1] === hi ? '#dc2626' : x[1] === lo && hi > lo ? '#2563eb' : (b0.length === 7 ? hexA(b0, (0.3 + 0.7 * t).toFixed(2)) : b0)]; }); }
-    return '<div class="vz">' + (opt.title ? '<div class="cap">' + esc(opt.title) + '</div>' : '') + items.map(function (x) { return '<div class="vzr"><span class="vzl" title="' + esc(x[0]) + '">' + esc(x[0]) + '</span><span class="vzb"><i style="width:' + Math.max(1, Math.abs(x[1]) / mx * 100).toFixed(1) + '%;background:' + (x[2] || '#2563eb') + '"></i></span><b>' + (opt.fmt ? opt.fmt(x[1]) : Math.round(x[1]).toLocaleString() + (opt.unit || '')) + '</b></div>'; }).join('') + '</div>'; }
+    return '<div class="vz">' + (opt.title ? '<div class="cap">' + esc(opt.title) + '</div>' : '') + items.map(function (x) { return '<div class="vzr' + (vHi != null && x[1] === vHi ? ' hi' : vHi != null && x[1] === vLo ? ' lo' : '') + '"><span class="vzl" title="' + esc(x[0]) + '">' + esc(x[0]) + '</span><span class="vzb"><i style="width:' + Math.max(1, Math.abs(x[1]) / mx * 100).toFixed(1) + '%;background:' + (x[2] || '#2563eb') + '"></i></span><b>' + (opt.fmt ? opt.fmt(x[1]) : Math.round(x[1]).toLocaleString() + (opt.unit || '')) + '</b></div>'; }).join('') + '</div>'; }
   function vzPct(items, opt) {   // v2.63.0 0~100% 막대 — [[이름, %, 색]] · 막대 끝 = 100%
     opt = opt || {}; return '<div class="vz">' + (opt.title ? '<div class="cap">' + esc(opt.title) + '</div>' : '') + items.map(function (x) { return '<div class="vzr"><span class="vzl" title="' + esc(x[0]) + '">' + esc(x[0]) + '</span><span class="vzb"><i style="width:' + Math.max(1, Math.min(100, x[1])).toFixed(1) + '%;background:' + (x[2] || '#2563eb') + '"></i></span><b>' + Math.round(x[1]) + '%</b></div>'; }).join('') + '</div>'; }
   function vzPair(rows, names, opt) {   // v2.45.0 두 줄 막대 — rows [[이름, 이 값, 견줄 값]] · names [이 값 이름, 견줄 값 이름] · 위 = 진한 색 · 아래 = 옅은 회색
     opt = opt || {}; var fm = opt.fmt || function (v) { return (Math.round(v * 10) / 10).toLocaleString(); }, mx = Math.max.apply(null, [].concat.apply([], rows.map(function (r) { return [Math.abs(r[1] || 0), Math.abs(r[2] || 0)]; })).concat([1e-9])), c = opt.color || '#2563eb';
-    return '<div class="vz">' + (opt.title ? '<div class="cap">' + esc(opt.title) + '</div>' : '') + rows.map(function (r) { var hi = r[2] && r[1] / r[2] >= 1.5;
-      return '<div class="vzr"><span class="vzl" title="' + esc(r[0]) + '">' + esc(r[0]) + '</span><span class="vzb vzp"><i style="width:' + Math.max(1, (r[1] || 0) / mx * 100).toFixed(1) + '%;background:' + (hi ? '#dc2626' : c) + '"></i>' + (r[2] != null ? '<i style="width:' + Math.max(1, r[2] / mx * 100).toFixed(1) + '%;background:#94a3b8"></i>' : '') + '</span><b>' + fm(r[1] || 0) + (r[2] != null ? ' <small>/ ' + fm(r[2]) + '</small>' : '') + '</b></div>'; }).join('') +
+    return '<div class="vz">' + (opt.title ? '<div class="cap">' + esc(opt.title) + '</div>' : '') + rows.map(function (r) { var hi = r[2] && r[1] / r[2] >= 1.5, q = r[2] > 0 && r[1] != null ? r[1] / r[2] : null, tl = String(opt.title || '').replace(/<[^>]+>/g, ''), nm = String(r[0]).replace(/<[^>]+>/g, '');
+      return '<div class="vzr"' + (q != null ? ' data-r="' + q.toFixed(3) + '" data-n="' + esc(nm) + '" data-c="' + esc(String(names[1]).replace(/<[^>]+>/g, '')) + '" data-t="' + esc(tl) + '"' : '') + '><span class="vzl" title="' + esc(r[0]) + '">' + esc(r[0]) + '</span><span class="vzb vzp"><i style="width:' + Math.max(1, (r[1] || 0) / mx * 100).toFixed(1) + '%;background:' + (hi ? '#dc2626' : c) + '"></i>' + (r[2] != null ? '<i style="width:' + Math.max(1, r[2] / mx * 100).toFixed(1) + '%;background:#94a3b8"></i>' : '') + '</span>' + (q == null || (q > 0.83 && q < 1.2) ? '' : '<span class="rt ' + (q >= 2 ? 'uu' : q >= 1.2 ? 'u' : q <= 0.5 ? 'dd' : 'd') + '">' + (q > 1 ? '▲ ' : '▼ ') + (q >= 10 ? Math.round(q) : Math.round(q * 10) / 10) + '배</span>') + '<b>' + fm(r[1] || 0) + (r[2] != null ? ' <small>/ ' + fm(r[2]) + '</small>' : '') + '</b></div>'; }).join('') +
       '<div class="pleg"><span><i style="background:' + c + '"></i>' + esc(names[0]) + '</span><span><i style="background:#94a3b8"></i>' + esc(names[1]) + '</span>' + (opt.noHi ? '' : '<span><i style="background:#dc2626"></i>1.5배 넘음</span>') + '</div></div>'; }
   function vzLineQ(series, labs, opt) {   // v2.45.0 분기·해마다 선 — [[이름, [값|null…], 색]] · labs = 가로 이름 · opt.fmt = 세로 눈금 글 · opt.mark = 표시할 칸 [i, 글]
     opt = opt || {}; var W = 300, H = 104, L = 40, B = 16, n = labs.length, all = [].concat.apply([], series.map(function (x) { return x[1]; })).filter(function (v) { return v != null && isFinite(v); }), mx = Math.max.apply(null, all.concat([1])), mn = Math.min.apply(null, all.concat([mx])), fm = opt.fmt || shortN;

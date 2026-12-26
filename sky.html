@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>입체 지도</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="js/vendor/maplibre-gl.css?v=5.24.2">
+<script src="js/pub.js?v=1"></script>
+<style>
+  :root { --bg: #ffffff; --ink: #14213a; --ink2: #51607a; --line: #dbe3ef; --acc: #2563eb; --glass: rgba(255,255,255,.93); --chip: #f1f5fb; }
+  :root.dk { --bg: #0b1220; --ink: #f1f5f9; --ink2: #b6c3d8; --line: #2b3a55; --acc: #60a5fa; --glass: rgba(13,21,38,.86); --chip: #1b2942; }
+  :root.nv { --bg: #02140a; --ink: #c9ffd8; --ink2: #83d9a0; --line: #1c5c35; --acc: #4ade80; --glass: rgba(2,24,12,.86); --chip: #0a3319; }
+  :root.ht { --bg: #150628; --ink: #fff3dc; --ink2: #e2b8d4; --line: #5a2a6a; --acc: #fb923c; --glass: rgba(27,8,46,.88); --chip: #3a1552; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #dbeafe; color: var(--ink); font: 14px/1.45 Pretendard, system-ui, -apple-system, "Noto Sans KR", sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  #map { position: absolute; inset: 0; }
+  .maplibregl-canvas { outline: none; }
+  .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { display: none; }
+  #fx { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  :root.nv #fx { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(0,12,4,.72) 100%), repeating-linear-gradient(0deg, rgba(160,255,190,.045) 0 1px, rgba(0,0,0,0) 1px 3px); }
+  :root.ht #fx { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 60%, rgba(20,2,36,.55) 100%); }
+  #lb { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+  #lb span { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 12px; font-weight: 700; color: #14213a; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff; will-change: transform; }
+  :root.dk #lb span, :root.nv #lb span, :root.ht #lb span { color: var(--ink); text-shadow: 0 0 3px #000, 0 0 5px #000; }
+  #lb b { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -40px 0 0 -17px; border-radius: 50% 50% 50% 4px; background: #7c3aed; border: 2.5px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; font-size: 16px; pointer-events: auto; cursor: pointer; }
+  #lb b.inc { background: #ea580c; }
+  #lb b.old { background: #94a3b8; }
+  #top { position: absolute; z-index: 5; left: 0; right: 0; top: 0; padding: calc(8px + env(safe-area-inset-top)) 10px 0; display: flex; gap: 8px; align-items: flex-start; pointer-events: none; }
+  #top > * { pointer-events: auto; }
+  .g { background: var(--glass); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 4px 16px rgba(15,23,42,.14); backdrop-filter: blur(8px); }
+  a.back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; font-weight: 800; color: var(--ink); text-decoration: none; white-space: nowrap; }
+  #go { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; padding: 5px; scrollbar-width: none; }
+  #go::-webkit-scrollbar { display: none; }
+  #go button { min-height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--chip); font-weight: 700; white-space: nowrap; cursor: pointer; }
+  #mode { position: absolute; z-index: 5; right: 10px; top: calc(66px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 4px; padding: 5px; }
+  #mode button { width: 58px; min-height: 50px; border: 0; border-radius: 10px; background: transparent; font-size: 11.5px; font-weight: 700; line-height: 1.25; cursor: pointer; }
+  #mode button i { display: block; font-style: normal; font-size: 18px; }
+  #mode button.on { background: var(--acc); color: #fff; }
+  :root.nv #mode button.on, :root.ht #mode button.on { color: #10131a; }
+  #bot { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; padding: 0 10px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  #bot > * { pointer-events: auto; }
+  #tools { align-self: flex-start; display: flex; flex-wrap: wrap; gap: 5px; padding: 5px; max-width: 100%; }
+  #tools button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--chip); font-weight: 700; cursor: pointer; white-space: nowrap; }
+  #tools button.on { background: var(--acc); color: #fff; }
+  :root.nv #tools button.on, :root.ht #tools button.on { color: #10131a; }
+  #say { align-self: flex-start; max-width: min(560px, 100%); padding: 7px 12px; font-size: 12.5px; color: var(--ink2); }
+  #say b { color: var(--ink); }
+  #say i { display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin: 0 4px 2px 8px; vertical-align: middle; }
+  #hr { display: none; align-items: center; gap: 10px; padding: 8px 12px; max-width: 560px; }
+  #hr.on { display: flex; }
+  #hr input { flex: 1; min-width: 0; accent-color: var(--acc); height: 28px; }
+  #hr b { width: 52px; text-align: right; }
+  #hr button { min-height: 34px; padding: 0 10px; border: 0; border-radius: 9px; background: var(--chip); font-weight: 700; cursor: pointer; }
+  #card { display: none; position: absolute; z-index: 6; left: 10px; top: calc(66px + env(safe-area-inset-top)); width: min(380px, calc(100vw - 96px)); max-height: calc(100vh - 230px); overflow-y: auto; padding: 14px 16px; }
+  #card.on { display: block; }
+  #card h2 { font-size: 17px; margin-right: 44px; line-height: 1.35; }
+  #card p { margin-top: 6px; color: var(--ink2); }
+  #card p b { color: var(--ink); }
+  #card small { display: block; margin-top: 8px; color: var(--ink2); font-size: 12px; }
+  #card video { width: 100%; margin-top: 10px; border-radius: 10px; background: #000; aspect-ratio: 16/10; }
+  #card .x { position: absolute; right: 10px; top: 10px; width: 36px; height: 36px; border: 0; border-radius: 10px; background: var(--chip); font-size: 16px; cursor: pointer; }
+  #card .do { margin-top: 10px; min-height: 42px; padding: 0 14px; border: 0; border-radius: 11px; background: var(--acc); color: #fff; font-weight: 800; cursor: pointer; }
+  #card table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; }
+  #card td, #card th { text-align: left; vertical-align: top; padding: 7px 6px 7px 0; border-top: 1px solid var(--line); }
+  #card.wide { width: min(640px, calc(100vw - 20px)); z-index: 7; }
+  #wall { display: none; position: absolute; z-index: 6; right: 78px; top: calc(66px + env(safe-area-inset-top)); width: min(560px, calc(100vw - 88px)); max-height: calc(100vh - 200px); overflow-y: auto; padding: 10px; }
+  #wall.on { display: block; }
+  #wall .in { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  #wall figure { background: #000; border-radius: 9px; overflow: hidden; position: relative; aspect-ratio: 16/10; }
+  #wall video { width: 100%; height: 100%; object-fit: cover; }
+  #wall figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 8px 5px; font-size: 11.5px; font-weight: 700; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.75)); }
+  #wall em { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #cbd5e1; font-style: normal; font-size: 12px; padding: 8px; }
+  #wall .x { float: right; min-height: 32px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--chip); font-weight: 700; cursor: pointer; }
+  #stop { display: none; position: absolute; z-index: 6; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 46px; padding: 0 20px; border: 0; border-radius: 23px; background: #dc2626; color: #fff; font-weight: 800; box-shadow: 0 6px 20px rgba(0,0,0,.3); cursor: pointer; }
+  #stop.on { display: block; }
+  #wait { position: absolute; z-index: 9; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; background: #eaf2ff; color: #14213a; font-size: 16px; font-weight: 700; }
+  #wait a { color: #2563eb; }
+  #wait.off { display: none; }
+  @media (max-width: 620px) {
+    #mode { right: 8px; } #mode button { width: 50px; min-height: 46px; font-size: 11px; } #mode button i { font-size: 16px; }
+    #tools button { min-height: 38px; padding: 0 9px; font-size: 13px; } #wall { left: 10px; right: 66px; width: auto; }
+    #card { width: auto; right: 72px; } #card.wide { right: 10px; } a.back { padding: 0 11px; } #say { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div id="map"></div><div id="fx"></div><div id="lb"></div>
+<div id="top"><a class="g back" href="./">‹ 지도</a><div id="go" class="g"></div></div>
+<div id="mode" class="g"></div>
+<div id="card" class="g"></div><div id="wall" class="g"></div>
+<button id="stop">■ 따라가기 멈춤</button>
+<div id="bot"><div id="hr" class="g"><button id="hrd">평일</button><input id="hri" type="range" min="0" max="23" step="1" aria-label="시각"><b id="hrt"></b></div><div id="say" class="g"></div><div id="tools" class="g"></div></div>
+<div id="wait">입체 지도를 여는 중입니다</div>
+<script src="js/vendor/maplibre-gl.js?v=5.24.2"></script>
+<script src="js/sky.js?v=1"></script>
+</body>
+</html>

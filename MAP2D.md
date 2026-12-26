@@ -1141,6 +1141,7 @@ shareCard a10·f10 추가 · 복원 a10 = A10 에서 가장 가까운 칸(20m �
 * **입체 지도 `sky.html` + `js/sky.js`** — 지도 「도구 ▸ 🛰 입체 지도(3D)」로 연다. 주소 `sky.html#at=위도,경도,확대,기울기,방향&m=day|sat|night|nvg|heat`. 그리는 도구는 MapLibre GL JS 5.24.2(`js/vendor` · BSD-3 · 끝의 소스맵 줄만 뗌).
   * 건물 = `data/maps/bld6`(층수 × 3m, 층수 기록이 없으면 3층으로 어림하고 옅은 색). 큰길을 덮는데 층수도 없는 건물(지하상가·지하주차장·덮개)은 `data/sky/over-road.json` 으로 세우지 않는다(`tools/sky/over-road.py`).
   * 큰길 = `data/sky/roads-six.json`(`tools/sky/roads-bake.py` · nav-six 를 다시 구우면 이것도). `shift` 칸은 마주 오는 길과 겹치지 않게 오른쪽으로 미는 그림용 값이다. 차선은 차로 수 × 3.1m 로 어림해 그린다.
+  * 교차로 이름 = `data/sky/names-six.json`(roads-bake 가 같이 굽는다). 일반용 기기는 js/pub.js 가 ontology-core 를 막으므로 따로 뗐다.
   * 길 색 = `data/live-spd-six.json` 실측 속도. 20분이 넘으면 쓰지 않는다(색도 차도 사라진다). **차는 모의다** — 속도 값이 있는 링크에서만 그 속도로 달리고, 대수·자리·차종은 실제가 아니다. 화면에 늘 적는다.
   * 열화상 = **온도가 아니라 사람 수**(서울 생활인구 250m 칸 · 시각 슬라이더). 회색 = 값 없음. 야간투시 = 색만 바꾼 화면. 밤 창문 불빛은 꾸밈.
   * 사람이나 차를 알아보고 따라가는 기능은 없다. 「차 따라가기」는 모의 차를 따라간다.

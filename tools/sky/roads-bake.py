@@ -53,3 +53,7 @@ d = {'schema': 'tg-sky-roads/1', 'made': N['made'], 'source': N['source'].split(
      'fields': 'names 길 이름 · links[[링크 ID, 시작 마디, 끝 마디, 도로 등급 1~7, 차로, 제한속도, 이름 차례, 도로 유형(0 일반 · 1 고가 · 2 지하차도 · 3 교량 · 4 터널), 선 = 경도·위도×1e5 첫 점 + 차이…]] — 마디 번호는 이 파일 안에서만 쓰는 차례 · shift[링크 차례대로 오른쪽으로 미는 거리(0.1m) — 차로 3.1m 폭으로 그릴 때 마주 오는 길과 겹치지 않게 하는 그림용 값]', 'shift': SH, 'names': names, 'links': L}
 os.makedirs(os.path.join(ROOT, 'data', 'sky'), exist_ok=True); p = os.path.join(ROOT, 'data', 'sky', 'roads-six.json')
 json.dump(d, open(p, 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, separators=(',', ':')); print(len(L), '링크', os.path.getsize(p), '밀린 링크', sum(1 for s in SH if s))
+
+# 이름표(교차로 이름만) — 일반용 기기는 엮임 자료(ontology-core)를 받지 않으므로 따로 뗀다. 이름은 T-GIS 교차로 이름 그대로
+I = json.load(open(os.path.join(ROOT, 'ontology-core', 'data', 'core-six', 'index.json'), encoding='utf-8')); n = [[x[1], x[2], x[3]] for x in I['items'] if x[0].startswith('INT-') and x[2]]
+p = os.path.join(ROOT, 'data', 'sky', 'names-six.json'); json.dump({'schema': 'tg-sky-names/1', 'made': I.get('made', N['made']), 'source': '서울시 교통안전시설물 교차로 이름(T-GIS)', 'note': 'ontology-core/data/core-six/index.json 에서 교차로 이름과 자리만 뗀 것', 'fields': 'items[[이름, 위도, 경도]]', 'items': n}, open(p, 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, separators=(',', ':')); print(len(n), '이름', os.path.getsize(p))

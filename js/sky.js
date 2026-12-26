@@ -189,9 +189,9 @@
 
   /* ---------- CCTV — 목록은 짧게만 산다. 새 목록(기기 열쇠 → 집 컴퓨터가 올린 한 장)을 먼저 쓰고, 없으면 자리만 보인다 ---------- */
   var CC = [], CCG = {}, CCF = null, CCAT = '', CCP = null, PLAY = [];
-  function ccFresh() {   // 살아 있는 영상 주소를 얻는다: ① data/live-cctv.json(있고 새것이면) ② 이 기기의 ITS 열쇠
+  function ccFresh() {   // 살아 있는 영상 주소를 얻는다: ① data/sigdir/live-cctv.json(있고 새것이면) ② 이 기기의 ITS 열쇠
     if (CCF) return CCF;
-    CCF = J(SITE + 'data/live-cctv.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then(function (j) { if (!j.items || Date.now() / 1000 - j.at > (j.life || 3600)) throw new Error('old'); CCAT = j.made; return j.items; })
+    CCF = J(SITE + 'data/sigdir/live-cctv.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then(function (j) { if (!j.items || Date.now() / 1000 - j.at > (j.life || 3600)) throw new Error('old'); CCAT = j.made; return j.items; })
       .catch(function () { var k = ''; try { k = (JSON.parse(LS('tg_map2d_keys') || '{}') || {}).its || ''; } catch (e) {} if (!k) throw new Error('nokey'); var A = around(), dx = 0.12, dy = 0.09;
         return Promise.all(['its', 'ex'].map(function (t) { return J('https://openapi.its.go.kr:9443/cctvInfo?apiKey=' + encodeURIComponent(k) + '&type=' + t + '&cctvType=4&minX=' + (A.c[0] - dx).toFixed(4) + '&maxX=' + (A.c[0] + dx).toFixed(4) + '&minY=' + (A.c[1] - dy).toFixed(4) + '&maxY=' + (A.c[1] + dy).toFixed(4) + '&getType=json').then(function (j) { return ((j.response || {}).data || []).filter(function (x) { return /^https:/.test(x.cctvurl || ''); }).map(function (x) { return [String(x.cctvname || '').trim(), +x.coordx, +x.coordy, x.cctvurl, t]; }); }).catch(function () { return []; }); })).then(function (a) { a = a[0].concat(a[1]); if (!a.length) throw new Error('empty'); CCAT = '방금'; return a; }); });
     CCF.then(function () { setTimeout(function () { CCF = null; }, 25 * 60000); }, function () { setTimeout(function () { CCF = null; }, 60000); });

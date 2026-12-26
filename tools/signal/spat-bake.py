@@ -472,7 +472,6 @@ def publish():
         #  웹은 칸(data/sigdir/c·cl·index)을 읽고 한 장은 색인 없을 때 대신 받기뿐(map2d.js) · 도구는 이 PC 파일을 읽는다
         lt9 = run('git', 'log', '-1', '--format=%ct', '--', 'data/sigdir-seoul.json').stdout.strip()
         one9 = ['data/sigdir-seoul.json'] if (not lt9.isdigit() or time.time() - int(lt9) > 20 * 3600) else []
-        if os.path.exists(os.path.join(ROOT, 'data', 'live-cctv.json')): one9 = one9 + ['data/live-cctv.json']   # v2.454.0 CCTV 목록 — 켰을 때만 파일이 생긴다(tools/region/itscctv-live.py)
         run('git', 'add', '--', *one9, 'data/sigdir', 'data/sig-audit.json', 'data/live-spd-seocho.json', 'data/live-spd-six.json', 'data/live-acc-seoul.json', 'data/live-ims-seoul.json', 'data/onto-loop-hist.json')            # 열쇠 검사는 올릴 준비가 된 변경만 본다 — 먼저 올릴 준비를 한다
         if run(sys.executable, '-X', 'utf8', os.path.join('tools', 'keycheck.py')).returncode != 0:
             print('열쇠 검사에 걸려 올리지 않았다', flush=True); return
@@ -498,8 +497,6 @@ def livespd():
             r2 = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(ROOT, 'tools', 'signal', 'liveacc-bake.py')], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='ignore', timeout=60)
             print(datetime.datetime.now().strftime('%H:%M:%S'), '[돌발]', (r2.stdout or r2.stderr or '').strip()[:100], flush=True)
             r3 = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(ROOT, 'tools', 'signal', 'uticims-bake.py')], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='ignore', timeout=90)
-            r4 = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(ROOT, 'tools', 'region', 'itscctv-live.py')], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='ignore', timeout=130)
-            print(datetime.datetime.now().strftime('%H:%M:%S'), '[CCTV]', (r4.stdout or r4.stderr or '').strip()[:100], flush=True)   # v2.454.0 꺼져 있으면(처음 상태) 아무것도 받지 않는다
             print(datetime.datetime.now().strftime('%H:%M:%S'), '[UTIC]', (r3.stdout or r3.stderr or '').strip()[:100], flush=True)   # (2026-10-15) 경찰청 UTIC 서울 돌발 — 10분에 한 번(1초 5회 한참 아래)
         except Exception as e2:
             print('[돌발] 실패', type(e2).__name__, flush=True)

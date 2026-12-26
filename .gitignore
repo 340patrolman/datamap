@@ -17,3 +17,4 @@ data/flood-delay-*.json
 # 서울 전체판 실험 결과(10-14·10-18 굽기 · 앱은 6개 구 판 nav-six 를 씀) — 크고(13MB·23MB) 다시 구울 수 있다
 data/nav-seoul.json
 gargo/pack-seoul.json
+tools/mcp/*.mcpb

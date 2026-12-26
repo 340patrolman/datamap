@@ -994,9 +994,9 @@
   function ccList() { return CCLIVE || CCB; }
   function hlsLoad() { if (window.Hls) return Promise.resolve(); if (HLSP) return HLSP;
     HLSP = new Promise(function (ok, no) { var sc = document.createElement('script'); sc.src = 'js/vendor/hls.light.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); return HLSP; }
-  /* v2.454.0 영상 주소는 받은 뒤 2시간쯤이면 끝난다(12-26 형님 크롬에서 서울 11대가 모두 401 — 목록이 9일 전 것) → ① 집 컴퓨터가 올린 새 목록 data/live-cctv.json(있고 덜 오래되었으면) ② 이 기기에 ITS 키가 있으면 저절로 한 번 새로 받아 다시 연다 ③ 둘 다 없으면 왜 안 열리는지 그대로 적는다 */
+  /* v2.454.0 영상 주소는 받은 뒤 2시간쯤이면 끝난다(12-26 형님 크롬에서 서울 11대가 모두 401 — 목록이 9일 전 것) → ① 집 컴퓨터가 올린 새 목록 data/sigdir/live-cctv.json(있고 덜 오래되었으면) ② 이 기기에 ITS 키가 있으면 저절로 한 번 새로 받아 다시 연다 ③ 둘 다 없으면 왜 안 열리는지 그대로 적는다 */
   var CCNEW = null, CCAUTO = 0;
-  function ccNew() { if (CCNEW) return CCNEW; CCNEW = fetch('data/live-cctv.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (!j.items || Date.now() / 1000 - j.at > (j.life || 5400)) throw 0; return j; }); CCNEW.catch(function () {}).then(function () { setTimeout(function () { CCNEW = null; }, 300000); }); return CCNEW; }
+  function ccNew() { if (CCNEW) return CCNEW; CCNEW = fetch('data/sigdir/live-cctv.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (!j.items || Date.now() / 1000 - j.at > (j.life || 5400)) throw 0; return j; }); CCNEW.catch(function () {}).then(function () { setTimeout(function () { CCNEW = null; }, 300000); }); return CCNEW; }
   function ccSame(L, t) { var b = null, bd = 0.0012; (L || []).forEach(function (x) { if (x[0] !== t[0]) return; var d = Math.abs(x[1] - t[1]) + Math.abs(x[2] - t[2]); if (d < bd) { bd = d; b = x; } }); return b; }
   function ccOpen(t) { ccNew().then(function (j) { var g = ccSame(j.items, t); CCGOT = j.made || ''; ccPlay(g ? g[3] : t[3], t); }, function () { CCGOT = ''; ccPlay(t[3], t); }); }
   function ccWhy(t) { var m = document.getElementById('ccm'); if (!m) return;

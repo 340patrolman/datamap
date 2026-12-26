@@ -1156,7 +1156,7 @@ shareCard a10·f10 추가 · 복원 a10 = A10 에서 가장 가까운 칸(20m �
 * **CCTV 영상 확인(2026-12-26 23:10 · 형님 크롬)** — 국가교통정보센터 공식 화면에서 서초 카메라가 실제로 움직였고, 영상 서버(cctvsec.ktict.co.kr)는 우리 지도 목록의 서버와 같으며 우리 주소에서의 요청도 받아 준다(CORS). 우리 목록은 주소가 끝나 401. 새 목록을 받아 지도에서 여는 것까지는 아직 못 봄.
 
 ## v2.455.0 📹 CCTV 목록 한 시간마다 받기 켬 (2026-12-26, 형님 「CCTV 켜고 공개」)
-* `data/sky/parts.json` `cctvlist.on` = true → 집 PC 신호 수집기(`spat-bake.py sweep` 잔여시간 훑기)가 10분 고리마다 `tools/region/itscctv-live.py` 를 부르고, 파일이 55분 넘었을 때만 ITS 2건을 받아 `data/live-cctv.json` 을 바꾼다(월 1,460건 · 비용 없음). 끄려면 이 칸만 false.
-* **이미 돌고 있는 수집기는 옛 코드라 한 번 다시 띄워야 부른다**(sweep-run.ps1). 받는 목록은 서울과 둘레뿐 — 그 밖의 CCTV 는 종전대로 ITS 키가 있는 기기에서만 열린다.
+* `data/sky/parts.json` `cctvlist.on` = true → 집 PC 신호 수집기가 10분 고리마다 부르는 `tools/signal/uticims-bake.py` 의 끝에서 `tools/region/itscctv-live.py` 를 부르고, 파일이 55분 넘었을 때만 ITS 2건을 받아 `data/sigdir/live-cctv.json` 을 바꾼다(월 1,460건 · 비용 없음). 끄려면 이 칸만 false.
+* **수집기를 다시 띄우지 않아도 된다(v2.455.1)** — 돌고 있는 `spat-bake.py` 는 옛 코드를 쥐고 있지만 `uticims-bake.py` 는 부를 때마다 새로 읽고, `data/sigdir/` 는 늘 올리는 폴더다. 받는 목록은 서울과 둘레뿐 — 그 밖의 CCTV 는 종전대로 ITS 키가 있는 기기에서만 열린다.
 * 새 목록이 있는데도 안 열리는 카메라는 「이 목록은 12-17 것」이라고 잘못 말하지 않고 새 목록의 때를 적는다(`CCGOT`).
 * 이용 조건표 고침(위 v2.454.0 단락 끝)이 이 판에 같이 들어간다.

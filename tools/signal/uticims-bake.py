@@ -45,5 +45,20 @@ def main():
     return 0
 
 
+def cctv():
+    """(2026-12-26 · 형님 「CCTV 켜고 공개」) CCTV 목록도 여기서 부른다 — 돌고 있는 수집기는 이 파일을 10분마다 새로 읽으므로 다시 띄우지 않아도 된다.
+    한 시간에 한 번만 받고(tools/region/itscctv-live.py 가 스스로 거른다) data/sky/parts.json 의 cctvlist.on 이 false 면 아무것도 하지 않는다. 실패해도 돌발은 그대로."""
+    import subprocess, sys
+    try:
+        r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(ROOT, 'tools', 'region', 'itscctv-live.py')], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='ignore', timeout=45)
+        print('[CCTV]', (r.stdout or r.stderr or '').strip()[:100])
+    except Exception as e:
+        print('[CCTV] 실패', type(e).__name__)
+
+
 if __name__ == '__main__':
-    raise SystemExit(main())
+    try:
+        c = main()
+    finally:
+        cctv()
+    raise SystemExit(c)

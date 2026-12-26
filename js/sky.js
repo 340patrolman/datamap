@@ -313,7 +313,7 @@
     else if (MODE === 'night') out.push('건물 창문 불빛은 꾸민 것입니다.');
     if (map.getZoom() < 14 && MODE !== 'heat') out.push('가까이 당기면 건물과 차가 나옵니다.');
     else if (on.cars && PARTS.cars) out.push(fresh() ? '길 색은 ' + t + '에 받은 실측 속도입니다. <i style="background:' + M.spd[2] + '"></i>원활<i style="background:' + M.spd[1] + '"></i>서행<i style="background:' + M.spd[0] + '"></i>정체. <b>차는 그 속도에 맞춘 모의입니다.</b>' : SPD ? '속도 자료가 ' + t + ' 것이라 지금 값으로 쓰지 않습니다. 그래서 길 색과 차가 나오지 않습니다.' : '속도 자료를 받는 중입니다.');
-    if (FOLD && MODE !== 'heat' && z14() && on.cars && PARTS.cars && fresh()) out = ['<b>차는 모의입니다.</b> 길 색은 ' + t + ' 실측 속도' + (on.acc && PARTS.acc ? ' · 숫자는 10년 사고' : '') + '<br><i style="margin-left:0;background:' + M.spd[2] + '"></i>원활<i style="background:' + M.spd[1] + '"></i>서행<i style="background:' + M.spd[0] + '"></i>정체'];
+    if (FOLD && MODE !== 'heat' && z14() && on.cars && PARTS.cars && fresh()) out = ['<b>' + (MODE === 'nvg' ? '야간투시는 색칠이고 차는 모의입니다.' : MODE === 'night' ? '창문 불빛과 차는 꾸민 것입니다.' : '차는 모의입니다.') + '</b> 길 색은 ' + t + ' 실측 속도' + (on.acc && PARTS.acc ? ' · 숫자는 10년 사고' : '') + '<br><i style="margin-left:0;background:' + M.spd[2] + '"></i>원활<i style="background:' + M.spd[1] + '"></i>서행<i style="background:' + M.spd[0] + '"></i>정체'];
     Object.keys(WAIT).forEach(function (k) { if (on[k]) out.push('<b>' + WAIT[k] + '.</b>'); }); if (on.acc && PARTS.acc && z14() && !FOLD) out.push('사고 숫자는 100m 칸마다 10년 합입니다. 붉은 것은 사망사고가 있던 칸입니다.');
     $('cr').textContent = '© OpenStreetMap 기여자 · 국가교통정보센터 · 서울시' + (on.acc && PARTS.acc ? ' · 도로교통공단' : '') + (on.pol && PARTS.pol ? ' · 경찰청' : '') + (MODE === 'sat' ? ' · 위성 사진 브이월드(국토교통부)' : '');
     S.innerHTML = '<span>' + out.join('<br>') + '</span>'; S.style.display = out.length ? '' : 'none'; }

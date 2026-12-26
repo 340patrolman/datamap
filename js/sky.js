@@ -252,12 +252,12 @@
   $('mode').onclick = function (e) { var b = e.target.closest('[data-m]'); if (b) setMode(b.getAttribute('data-m')); };
 
   /* ---------- 신호 · 사고 · 관서 핀 (v2.456.0 · 형님 「3d 지도를 상단 메뉴에」) — 켤 때만 받는다. 고른 것은 이 기기에 기억(tg_sky_on) ---------- */
-  var SIG = null, SIGF = null, SIGC = {}, ACC = {}, ACG = {}, ACM = {}, POL = null, POLF = null, WAIT = {};
+  var SIG = null, SIGF = null, SIGC = {}, ACC = {}, ACG = {}, POL = null, POLF = null, WAIT = {};
   var PIN = ['sig', 'acc', 'pol'];
   function pinSave() { try { localStorage.setItem('tg_sky_on', PIN.filter(function (k) { return on[k]; }).join(',')); } catch (e) {} }
   function sigLoad() { return SIGF = SIGF || J(SITE + 'data/sigdir/index.json').then(function (j) { SIG = Object.keys(j.pts).map(function (no) { var q = j.pts[no]; return { no: no, p: [q[1], q[0]], n: q[2] || '이름 없는 교차로' }; }); SIG.cell = j.cell; }).catch(function () { SIGF = null; WAIT.sig = '신호 자료를 받지 못했습니다'; }); }
   function polLoad() { return POLF = POLF || J(SITE + 'data/police.json').then(function (j) { POL = j.stations.map(function (x) { return { n: x[1], p: [x[3], x[2]], t: x[4], a: x[5], st: 1 }; }).concat(j.pbox.map(function (x) { return { n: x[0] + (x[1] ? '파출소' : '지구대'), p: [x[4], x[3]], a: x[5], w: x[2] + '경찰서', near: x[7] }; })); }).catch(function () { POLF = null; WAIT.pol = '관서 자료를 받지 못했습니다'; }); }
-  function accLoad() { return gusNear('taas10').then(function (L) { return Promise.all(L.slice(0, 6).map(function (g) { if (ACG[g.gu]) return; ACG[g.gu] = 1; return J(REPO(g.repo) + 'r/' + g.gu + '/taas10.json').then(function (j) { ACM.src = j.source; ACM.dic = ACM.dic || j.dic;
+  function accLoad() { return gusNear('taas10').then(function (L) { return Promise.all(L.slice(0, 6).map(function (g) { if (ACG[g.gu]) return; ACG[g.gu] = 1; return J(REPO(g.repo) + 'r/' + g.gu + '/taas10.json').then(function (j) { if ((+j.count || 0) < 100) return;   // 수집이 덜 된 구는 지도와 같이 세지 않는다
     j.cells.forEach(function (c) { var k = c[0].toFixed(5) + ',' + c[1].toFixed(5), o = ACC[k], n = 0, i; for (i = 2; i < 12; i++) n += c[i]; if (!o) o = ACC[k] = { p: [c[1], c[0]], n: 0, dead: 0, sev: 0, walk: 0, night: 0, y: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], v: '', vn: 0, t: '' }; o.n += n; o.dead += c[12]; o.sev += c[13]; o.walk += c[14]; o.night += c[18]; for (i = 0; i < 10; i++) o.y[i] += c[2 + i]; if (c[24] > o.vn) { o.vn = c[24]; o.v = ((j.dic || {}).v || {})[c[23]] || ''; o.t = ((j.dic || {}).t || {})[c[25]] || ''; } }); }).catch(function () { ACG[g.gu] = 0; }); })); }).catch(function () { WAIT.acc = '사고 자료를 받지 못했습니다'; }); }
   function pinLoad() { var P = []; if (on.sig && PARTS.sig && !SIG) P.push(sigLoad()); if (on.pol && PARTS.pol && !POL) P.push(polLoad()); if (on.acc && PARTS.acc) P.push(accLoad()); if (P.length) Promise.all(P).then(function () { marks(true); say(); }); }
   function pins(L, C, R) {

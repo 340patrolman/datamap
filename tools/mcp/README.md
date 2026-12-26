@@ -35,3 +35,7 @@
 
 ## 고칠 때
 `py -3.12 -X utf8 tools/mcp/test.py` — 대표 질문의 답을 원자료에서 따로 센 값과 맞댄다. 꾸러미는 `tools/mcp/pack.py <내보낼 자리>`.
+
+## 자료마다의 이용 조건
+
+`tools/mcp/terms.json`에 있습니다. 교통사고(TAAS)는 배포해도 되는지 도로교통공단에 물어야 확실합니다. 유료로 할 때는 `data_catalog`와 `read_data`를 끄고 확인된 자료만 답하게 하는 것이 안전합니다.

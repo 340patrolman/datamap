@@ -263,6 +263,7 @@
     else if (MODE === 'night') out.push('건물 창문 불빛은 꾸민 것입니다.');
     if (map.getZoom() < 14 && MODE !== 'heat') out.push('가까이 당기면 건물과 차가 나옵니다.');
     else if (on.cars && PARTS.cars) out.push(fresh() ? '길 색은 ' + t + '에 받은 실측 속도입니다. <i style="background:' + M.spd[2] + '"></i>원활<i style="background:' + M.spd[1] + '"></i>서행<i style="background:' + M.spd[0] + '"></i>정체. <b>차는 그 속도에 맞춘 모의입니다.</b>' : SPD ? '속도 자료가 ' + t + ' 것이라 지금 값으로 쓰지 않습니다. 그래서 길 색과 차가 나오지 않습니다.' : '속도 자료를 받는 중입니다.');
+    $('cr').textContent = '© OpenStreetMap 기여자 · 국가교통정보센터 · 서울시' + (MODE === 'sat' ? ' · 위성 사진 브이월드(국토교통부)' : '');
     S.innerHTML = out.join('<br>'); S.style.display = out.length ? '' : 'none'; }
   function card(h, wide) { var C = $('card'); if (C.querySelector('video')) stopPlay(); if (!h) { C.classList.remove('on'); C.innerHTML = ''; return; } C.className = 'g on' + (wide ? ' wide' : ''); C.innerHTML = '<button class="x" aria-label="닫기">✕</button>' + h; C.scrollTop = 0; C.querySelector('.x').onclick = function () { card(null); }; }
   function terms() { var P = { yes: '출처만 적으면 됨', ask: '먼저 물어봐야 함', no: '빼야 함' }; card('<h2>자료와 이용 조건</h2><p>나중에 유료로 할 때는 부분마다 따로 끌 수 있습니다.</p><table><tr><th>자료</th><th>조건</th><th>유료로 할 때</th></tr>' + TERMS.map(function (t) { return '<tr><td><b>' + esc(t.data) + '</b><br>' + esc(t.from) + '</td><td>' + esc(t.term) + '</td><td>' + (P[t.pay] || esc(t.pay)) + '</td></tr>'; }).join('') + '</table>', true); }

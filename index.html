@@ -578,6 +578,7 @@
   /* v2.18.0 쓰기 쉽게 — 찾기 칸 · 빠른 칩 · 레이어 판(대·중·소) · 처음 안내 · 밤낮 */
   #m2dTop .row1 #m2dFind { flex: 1; min-width: 0; height: 40px; border: 0; border-radius: 20px; background: var(--chip); color: var(--ink); padding: 0 14px; font-size: 14.5px; }
   #m2dTop .row1 #m2dFind:focus { outline: 2px solid var(--acc); outline-offset: 0; }
+  #m2dSkyB { flex: 0 0 auto; height: 40px; padding: 0 12px; border-radius: 20px; border: 0; background: #0f766e; color: #fff; font-size: 13.5px; font-weight: 800; white-space: nowrap; cursor: pointer; }
   #m2dDN { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 20px; border: 0; background: var(--chip); font-size: 18px; cursor: pointer; }
   #m2dFold { height: 40px !important; border-radius: 20px !important; padding: 0 13px !important; box-shadow: 0 1px 4px rgba(37,99,235,.35); }
   #m2dFold b { background: #fff !important; color: var(--acc); }
@@ -875,7 +876,7 @@
     #m2dCard h3 { margin-top: 2px !important; }
     #m2dTop { padding: calc(5px + env(safe-area-inset-top)) 8px 5px !important; }
     #m2dTop .row1 { gap: 5px; }
-    #m2dRegB, #m2dFindB, #m2dHomeB2, #m2dDN, #m2dFold { height: 36px !important; }
+    #m2dRegB, #m2dFindB, #m2dHomeB2, #m2dSkyB, #m2dDN, #m2dFold { height: 36px !important; }
     #m2dFindB, #m2dHomeB2, #m2dDN { width: 36px !important; }
     #m2dChips { margin-top: 5px !important; }
     #m2dChips > button, #m2dQC button { height: 32px !important; padding: 0 10px !important; font-size: 12.5px !important; }
@@ -1073,6 +1074,7 @@
   @media (max-width: 400px) { #m2dTop .row1 .sp { display: none; } #m2dDN { margin-left: auto; } }
   @media (max-width: 365px) { #m2dGuideB .sm { display: none; } #m2dGuideB { width: 36px; padding: 0; } }
   @media (max-width: 340px) { #m2dFold .lg { display: none; } }
+  @media (max-width: 520px) { #m2dSkyB { padding: 0 9px; } #m2dSkyB .ic { display: none; } }   /* v2.456.0 3D — 좁으면 그림 없이 글자만 */
   #m2dGuideB { position: relative; } #m2dGuideB .newdot { position: absolute; top: -5px; right: -4px; margin: 0; padding: 0 4px; font-size: 10px; line-height: 15px; }
   body.top1 #m2dTop { display: flex; flex-wrap: wrap; align-items: center; column-gap: clamp(3px, .5vw, 12px); }
   body.top1 #m2dTop > * { flex: 1 1 100%; }
@@ -1385,6 +1387,7 @@
     <button id="m2dRegB" aria-expanded="false" aria-controls="m2dReg" aria-label="지역 고르기">📍 지역<span class="lg"> 고르기</span></button>
     <button id="m2dFindB" aria-expanded="false" aria-label="찾기 — 동·교차로·길·역·정류장">🔍</button>
     <button id="m2dHomeB2" type="button" aria-label="처음 세팅 화면으로" title="처음 세팅 화면으로(자리·레이어·시각)">🏠</button>
+    <button id="m2dSkyB" type="button" aria-label="입체 지도(3D) — 지금 보는 자리를 입체로 열기" title="지금 보는 자리를 입체 지도로"><span class="ic">🛰 </span>3D</button>
     <span class="sp"></span>
     <button id="m2dDN" aria-label="화면 밝기">🌓</button>
     <button id="m2dFold" aria-expanded="false" aria-controls="m2dPanel" aria-label="레이어 고르기">🗂<span class="lg"> 레이어</span> <b id="m2dLayN">0</b></button>
@@ -1434,7 +1437,7 @@
     <ul class="all">
       <li>행정동 경계 — 통계청 SGIS(vuski/admdongkor 가공 · 2026.7) · 공공누리 제1유형</li>
       <li>250m 격자 — 국가지점번호식 250m 격자(EPSG:5179 · 서울시 250M격자 생활인구와 같은 번호) · 칸→행정동 넓이 비율은 이 지도가 계산</li>
-      <li>생활인구 250m — 서울시 「서울특별시 250M격자 생활인구(내국인)」 OA-22784 · 2026-09-07~13 한 주 평균 · 공공누리 제1유형(출처표시)</li>
+      <li>생활인구 250m — 서울시 「서울특별시 250M격자 생활인구(내국인)」 OA-22784 · 2026-09-07~13 한 주 평균 · 서울시와 KT 공동 자료(별도 이용조건)</li>
       <li>상가·업무 매매 실거래 — 국토교통부 상업업무용 부동산 매매 실거래가(공공데이터포털 15126463) 24개월 · 자리 = 국토교통부 브이월드 주소 좌표 · 일반건물은 국토부가 지번을 가려 자리 없음</li>
       <li>주택 실거래 — 국토교통부 아파트·오피스텔·연립다세대·단독다가구 매매(24개월)·전월세(12개월) 실거래가(공공데이터포털) · 자리 = 브이월드 지번 좌표 · 평당 = 전용 기준 · 전세가율은 추정 · 단독·다가구는 법정동 단위</li>
       <li>점 자료 250m 칸 집계 — 이 지도에 구운 상가·안전·생활시설·정류장·사망사고를 국가표준격자 칸으로 셈</li>
@@ -1484,7 +1487,7 @@
 </div>
 <div id="m2dLoad">지도 자료를 읽는 중…</div>
 <script src="js/travel-time.js?v=5"></script>
-<script src="js/map2d.js?v=2.455.1"></script>
+<script src="js/map2d.js?v=2.456.0"></script>
 <script src="js/coach.js?v=5" defer></script>
 <script src="js/give.js?v=1" defer></script>
 <script src="js/sim-ui.js?v=32" defer></script>
@@ -1494,7 +1497,7 @@
 <script src="js/nowcast.js?v=1" defer></script>
 <script src="js/decide.js?v=12"></script>
 <script src="js/link.js?v=26"></script>
-<script src="js/icons.js?v=1"></script>
+<script src="js/icons.js?v=2"></script>
 <script src="js/show.js?v=15" defer></script>
 <script src="js/liven.js?v=1" defer></script>
 <script src="js/live.js?v=5" defer></script>

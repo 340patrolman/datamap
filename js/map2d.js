@@ -10717,7 +10717,7 @@
   function yakdoBtn(m) { var q = Math.round(m[0] * 10) / 10 + ',' + Math.round(m[1] * 10) / 10; return '<button data-yakdo="' + q + '">🚓 여기 사고 약도</button><button data-sago="' + q + '">🔎 사고조사</button><button data-yodo="' + q + '">🗺 여기 요도</button>'; }
   /* v2.412.0 🔎 사고조사 도우미(sago.html) — 같은 자리를 주소 뒤에 실어 연다(일시는 그 쪽에서 고른다) */
   /* v2.454.0 🛰 입체 지도(sky.html) — 지금 보는 자리를 주소 뒤에 실어 연다. 부분 켜고 끄기 = data/sky/parts.json */
-  function skyGo(m) { try { hLastSave(); } catch (e) {} location.href = 'sky.html#at=' + (LAT0 - m[1] / KY).toFixed(5) + ',' + (m[0] / KX + LON0).toFixed(5) + ',16,58,20'; }
+  function skyGo(m) { try { hLastSave(); } catch (e) {} location.href = 'sky.html#at=' + (LAT0 - m[1] / KY).toFixed(5) + ',' + (m[0] / KX + LON0).toFixed(5) + ',' + Math.max(15.4, Math.min(17.4, Math.log(62100 * view.s) / Math.LN2)).toFixed(1) + ',58,20'; }
   function sagoGo(m) { try { hLastSave(); } catch (e) {} location.href = 'sago.html#lat=' + (LAT0 - m[1] / KY).toFixed(6) + '&lon=' + (m[0] / KX + LON0).toFixed(6); }
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-sago]'); if (!b) return; var a = b.getAttribute('data-sago').split(','); sagoGo([+a[0], +a[1]]); });
   /* v2.422.0 🗺 요도(yodo.html · 경비·교통·행사·마라톤·VIP·작전 요도) — 같은 자리를 주소 뒤에 실어 연다 */
@@ -11630,6 +11630,7 @@
   function homeFirst() { try { sel = null; show(null); } catch (e) {} var pn = $('m2dPanel'); if (pn) pn.classList.remove('on'); ['m2dDeal', 'm2dLive'].forEach(function (id) { var e = $(id); if (e) e.classList.remove('on'); }); document.body.classList.remove('dealon');
     if (MYST >= 0 && MY[MYST]) { myApply(MYST, true); setHour(null); toast('🏠 처음 보기 「' + MY[MYST].n + '」로 돌아왔다'); return; }
     HF = { p: 0, a: 0, y: 0 }; layersReset(); view.s = 0.16; view.cx = 0; view.cy = 0; setHour(null); draw(); askSet(''); askOpen(); }   /* v2.420.0 처음대로 되돌린 뒤 질문 창 · v2.421.0 질문 막대도 풂 */
+  if ($('m2dSkyB')) $('m2dSkyB').onclick = function () { skyGo([view.cx, view.cy]); };   /* v2.456.0 형님 「3d 지도를 상단 메뉴에 올려서 쓰게 하자」 */
   if ($('m2dHomeB')) $('m2dHomeB').onclick = homeGo; if ($('m2dHomeB2')) $('m2dHomeB2').onclick = homeFirst;
   window.addEventListener('popstate', function (e) { var st = e.state || {};
     if (st.m2ds) { if (!HOME.on) homeOpen(); setPaint(); setEl().classList.add('on'); return; }

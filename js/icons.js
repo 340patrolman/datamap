@@ -10,6 +10,7 @@
   var P = {
     pin: '<path d="M12 21.5s6.5-6.3 6.5-11.5a6.5 6.5 0 0 0-13 0c0 5.2 6.5 11.5 6.5 11.5z"/><circle cx="12" cy="10" r="2.4"/>',
     loc: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.2" class="f"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
+    cube: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
     search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',
     home: '<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5.5h4V20"/>',
     half: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" class="f"/>',
@@ -31,7 +32,7 @@
     tool: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V8M3 13h18M10.5 13v2h3v-2"/>',
     flask: '<path d="M9.5 3h5M10.5 3v6L5 18.5A1.7 1.7 0 0 0 6.5 21h11a1.7 1.7 0 0 0 1.5-2.5L13.5 9V3"/><path d="M7.5 15h9"/>'
   };
-  var E = { '📍': 'pin', '🔍': 'search', '🏠': 'home', '🌓': 'half', '☀': 'sun', '🌙': 'moon', '🗂': 'layers', '📖': 'book', '📅': 'cal', '👥': 'people', '🚦': 'signal', '👮': 'officer', '🛡': 'shield', '🚶': 'walk', '💳': 'card', '🌦': 'wx', '🧾': 'receipt', '⭐': 'star', '🧰': 'tool', '🧪': 'flask' };
+  var E = { '📍': 'pin', '🔍': 'search', '🏠': 'home', '🌓': 'half', '☀': 'sun', '🌙': 'moon', '🗂': 'layers', '📖': 'book', '📅': 'cal', '👥': 'people', '🚦': 'signal', '👮': 'officer', '🛡': 'shield', '🚶': 'walk', '💳': 'card', '🌦': 'wx', '🧾': 'receipt', '⭐': 'star', '🧰': 'tool', '🧪': 'flask', '🛰': 'cube' };
   var CTX = [['#m2dQC', { '🏠': 'apt' }], ['#m2dZoom', { '📍': 'loc' }]];   /* 자리마다 뜻이 다른 그림 문자 */
   var SCOPE = ['#m2dTop .row1', '#m2dChips', '#m2dZoom', '#m2dSimChip', '#m2dSimAChip'];
   var RX = new RegExp('^(\\s*)(' + Object.keys(E).join('|') + ')\\uFE0F?');

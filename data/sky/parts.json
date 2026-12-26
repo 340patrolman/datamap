@@ -6,7 +6,7 @@
   "sky": { "on": true, "name": "입체 지도" },
   "cars": { "on": true, "name": "차 흐름(모의)" },
   "cctv": { "on": true, "name": "교통 CCTV 영상" },
-  "cctvlist": { "on": false, "name": "CCTV 목록을 집 컴퓨터가 한 시간마다 새로 받기(형님이 켜라고 하실 때까지 꺼 둠)" },
+  "cctvlist": { "on": true, "name": "CCTV 목록을 집 컴퓨터가 한 시간마다 새로 받기(2026-12-26 형님 말씀으로 켬)" },
   "sat": { "on": true, "name": "위성 사진" },
   "nvg": { "on": true, "name": "야간투시 화면" },
   "heat": { "on": true, "name": "열화상 화면(사람 수)" },

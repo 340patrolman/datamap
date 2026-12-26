@@ -305,7 +305,7 @@
     return '<h3>🛣 ' + esc(t[6] === 'osm' && t[5] ? t[5] : t[0]) + '</h3>' + (t[5] ? row('다른 이름', esc(t[6] === 'osm' ? t[0] + ' (ITS 노선·구간 이름)' : t[5] + ' (도로명주소)')) : '') + row('도로 등급', esc(RKN[t[4]] || '-')) + (it.g ? row('시군구', esc(it.g)) : '') + '<p class="desc">도로 이름은 표준노드링크 구간(링크)의 도로명이다 — 「…길」은 그 대로에서 갈라진 작은 길.</p>' + src(JCN.src || '국가교통정보센터(ITS) 전국 표준노드링크'); }
   function jidxLoad() { if (JIDX) return Promise.resolve(JIDX); if (JIDXP) return JIDXP;
     JIDXP = fetch('data/r/jcnm-idx.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { JIDX = j; return j; }).catch(function () { JIDXP = null; return null; }); return JIDXP; }
-  var RLOADI = {}, ITSL = [], RLOADC = {}, CCB = [], CCLIVE = null;   // v1.7.0 ITS 도로 선(v2.3.1 RLOADS → RLOADI — 안전 파일 RLOADS 와 이름이 겹쳐 한쪽을 받으면 다른 쪽을 안 받았다) · CCTV 목록(구운 것)
+  var RLOADI = {}, ITSL = [], RLOADC = {}, CCB = [], CCLIVE = null, CCGOT = '';   // v1.7.0 ITS 도로 선(v2.3.1 RLOADS → RLOADI — 안전 파일 RLOADS 와 이름이 겹쳐 한쪽을 받으면 다른 쪽을 안 받았다) · CCTV 목록(구운 것)
   function spdSpan() { var v = viewLL(); return v[2] - v[0] <= 0.16 && v[3] - v[1] <= 0.16; }
   function slLoad(gu) {
     if (RLOADI[gu]) return; RLOADI[gu] = 1;
@@ -998,10 +998,10 @@
   var CCNEW = null, CCAUTO = 0;
   function ccNew() { if (CCNEW) return CCNEW; CCNEW = fetch('data/live-cctv.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (!j.items || Date.now() / 1000 - j.at > (j.life || 5400)) throw 0; return j; }); CCNEW.catch(function () {}).then(function () { setTimeout(function () { CCNEW = null; }, 300000); }); return CCNEW; }
   function ccSame(L, t) { var b = null, bd = 0.0012; (L || []).forEach(function (x) { if (x[0] !== t[0]) return; var d = Math.abs(x[1] - t[1]) + Math.abs(x[2] - t[2]); if (d < bd) { bd = d; b = x; } }); return b; }
-  function ccOpen(t) { ccNew().then(function (j) { var g = ccSame(j.items, t); ccPlay(g ? g[3] : t[3], t); }, function () { ccPlay(t[3], t); }); }
+  function ccOpen(t) { ccNew().then(function (j) { var g = ccSame(j.items, t); CCGOT = j.made || ''; ccPlay(g ? g[3] : t[3], t); }, function () { CCGOT = ''; ccPlay(t[3], t); }); }
   function ccWhy(t) { var m = document.getElementById('ccm'); if (!m) return;
     if ((!CCLIVE || Date.now() - CCLIVE.t > 5400000) && LK.its && Date.now() - CCAUTO > 60000) { CCAUTO = Date.now(); m.textContent = '주소가 오래되어 목록을 새로 받는 중이다(ITS 2건)…'; ccRefresh(function (ok) { var g = ok && ccSame(CCLIVE, t); if (g && document.getElementById('ccv')) ccPlay(g[3], t); else ccWhy(t); }); return; }
-    m.innerHTML = CCLIVE ? '새 목록으로도 열리지 않는다 — 그 카메라가 쉬는 중이거나 도로 관리기관이 끊어 둔 것일 수 있다. <button data-ccref="1">🔄 목록 새로 받기(ITS 2건)</button>' : '영상 주소는 받은 뒤 2시간쯤이면 끝나는데 이 목록은 <b>' + esc(CCB.at || '오래전') + '</b> 것이라 열리지 않는다. ' + (LK.its ? '<button data-ccref="1">🔄 목록 새로 받기(ITS 2건)</button>' : '「🔑 ITS 키」를 이 기기에 넣으면 새 목록을 받아 바로 연다. <button data-cckey="1">🔑 ITS 키 넣기</button>'); }
+    m.innerHTML = CCLIVE || CCGOT ? '새 목록' + (CCLIVE ? '' : '(' + esc(CCGOT) + ')') + '으로도 열리지 않는다 — 그 카메라가 쉬는 중이거나 도로 관리기관이 끊어 둔 것일 수 있다.' + (LK.its ? ' <button data-ccref="1">🔄 목록 새로 받기(ITS 2건)</button>' : '') : '영상 주소는 받은 뒤 2시간쯤이면 끝나는데 이 목록은 <b>' + esc(CCB.at || '오래전') + '</b> 것이라 열리지 않는다. ' + (LK.its ? '<button data-ccref="1">🔄 목록 새로 받기(ITS 2건)</button>' : '「🔑 ITS 키」를 이 기기에 넣으면 새 목록을 받아 바로 연다. <button data-cckey="1">🔑 ITS 키 넣기</button>'); }
   function ccPlay(url, t0) { if (vipOn()) return;
     var v = document.getElementById('ccv'); if (!v) return; if (HLS) { try { HLS.destroy(); } catch (e) {} HLS = null; }
     var done = 0, bad = function () { if (done) return; done = 1; ccWhy(t0); };

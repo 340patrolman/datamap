@@ -625,7 +625,7 @@
   }
   function shareCardApply() {
     var m = /[#&]cd=(b3|sgd|tgp|node|a10|f10|dong):([0-9.,-]+)/.exec(location.hash); if (!m) return;
-    var done = false, tries = 0, kind = m[1], a = m[2].split(',');
+    var done = false, tries = 0, a10W = 0, kind = m[1], a = m[2].split(',');
     var one = function () {
       if (done) return; tries++;
       try {
@@ -633,7 +633,8 @@
         else if (kind === 'tgp') { if (TGS === undefined) { tgisLater(); } else if (TGS) { var tx = tgisOnly().filter(function (x) { return String(x.no) === a[0]; })[0]; if (tx) { var s2 = S(tx.p), it2 = { kind: 'tgp', x: tx }; sel = { x: s2[0], y: s2[1], r: 8, it: it2 }; show(it2); draw(); done = true; } } }
         else {
           var pm = P(+a[1], +a[0]);
-          if (kind === 'a10') { var ha = null, hd = 1e9; A10.forEach(function (x) { var dd = Math.abs(x.p[0] - pm[0]) + Math.abs(x.p[1] - pm[1]); if (dd < hd) { hd = dd; ha = x; } }); if (ha && hd < 20) { var s4 = S(ha.p), it4 = { kind: 'a10', x: ha }; sel = { x: s4[0], y: s4[1], r: 10, it: it4 }; show(it4); draw(); done = true; } }
+          if (kind === 'a10' && a10W < 2 && tries < 6) { if (!a10W && rIdx().length) { a10W = 1; Promise.all(rIdx().filter(function (g) { var x = g.box; return x && (g.bytes || {}).taas10 && +a[1] > x[0] - 0.002 && +a[1] < x[2] + 0.002 && +a[0] > x[1] - 0.002 && +a[0] < x[3] + 0.002; }).map(function (g) { return aLoad(g.gu); })).then(function () { a10W = 2; }); } }   /* 구 경계 칸은 양쪽 구를 다 받은 뒤 연다(v2.456.0 — 한쪽만 세어 233건이 50건으로 보였다) */
+          else if (kind === 'a10') { var ha = null, hd = 1e9; A10.forEach(function (x) { var dd = Math.abs(x.p[0] - pm[0]) + Math.abs(x.p[1] - pm[1]); if (dd < hd) { hd = dd; ha = x; } }); if (ha && hd < 20) { var s4 = S(ha.p), it4 = { kind: 'a10', x: ha }; sel = { x: s4[0], y: s4[1], r: 10, it: it4 }; show(it4); draw(); done = true; } }
           else if (kind === 'f10') { var hf = null; F10.forEach(function (x) { if (!hf && Math.abs(x.p[0] - pm[0]) < 3 && Math.abs(x.p[1] - pm[1]) < 3 && x.f[0] === +a[2] && x.f[1] === +a[3] && x.f[3] === +a[4]) hf = x; }); if (hf) { var s5 = S(hf.p), it5 = { kind: 'f10', x: hf }; sel = { x: s5[0], y: s5[1], r: 8, it: it5 }; show(it5); draw(); done = true; } }
           else if (kind === 'node') { var nn = nearestRealNode(pm); if (nn && dTrue(nn.p, pm) < 30) { var s3 = S(nn.p), it3 = { kind: 'node', n: nn, st: accOf(nn) }; sel = { x: s3[0], y: s3[1], r: 10, it: it3 }; show(it3); draw(); done = true; } }
           else if (kind === 'dong') { var d = dongAtM(pm); if (d) { var s1 = S(pm), it1 = { kind: 'dong', d: d }; sel = { x: s1[0], y: s1[1], r: 12, it: it1 }; show(it1); draw(); done = true; } }
@@ -10717,7 +10718,7 @@
   function yakdoBtn(m) { var q = Math.round(m[0] * 10) / 10 + ',' + Math.round(m[1] * 10) / 10; return '<button data-yakdo="' + q + '">🚓 여기 사고 약도</button><button data-sago="' + q + '">🔎 사고조사</button><button data-yodo="' + q + '">🗺 여기 요도</button>'; }
   /* v2.412.0 🔎 사고조사 도우미(sago.html) — 같은 자리를 주소 뒤에 실어 연다(일시는 그 쪽에서 고른다) */
   /* v2.454.0 🛰 입체 지도(sky.html) — 지금 보는 자리를 주소 뒤에 실어 연다. 부분 켜고 끄기 = data/sky/parts.json */
-  function skyGo(m) { try { hLastSave(); } catch (e) {} location.href = 'sky.html#at=' + (LAT0 - m[1] / KY).toFixed(5) + ',' + (m[0] / KX + LON0).toFixed(5) + ',16,58,20'; }
+  function skyGo(m) { try { hLastSave(); } catch (e) {} location.href = 'sky.html#at=' + (LAT0 - m[1] / KY).toFixed(5) + ',' + (m[0] / KX + LON0).toFixed(5) + ',' + Math.max(15.4, Math.min(17.4, Math.log(62100 * view.s) / Math.LN2)).toFixed(1) + ',58,20'; }
   function sagoGo(m) { try { hLastSave(); } catch (e) {} location.href = 'sago.html#lat=' + (LAT0 - m[1] / KY).toFixed(6) + '&lon=' + (m[0] / KX + LON0).toFixed(6); }
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-sago]'); if (!b) return; var a = b.getAttribute('data-sago').split(','); sagoGo([+a[0], +a[1]]); });
   /* v2.422.0 🗺 요도(yodo.html · 경비·교통·행사·마라톤·VIP·작전 요도) — 같은 자리를 주소 뒤에 실어 연다 */
@@ -11630,6 +11631,7 @@
   function homeFirst() { try { sel = null; show(null); } catch (e) {} var pn = $('m2dPanel'); if (pn) pn.classList.remove('on'); ['m2dDeal', 'm2dLive'].forEach(function (id) { var e = $(id); if (e) e.classList.remove('on'); }); document.body.classList.remove('dealon');
     if (MYST >= 0 && MY[MYST]) { myApply(MYST, true); setHour(null); toast('🏠 처음 보기 「' + MY[MYST].n + '」로 돌아왔다'); return; }
     HF = { p: 0, a: 0, y: 0 }; layersReset(); view.s = 0.16; view.cx = 0; view.cy = 0; setHour(null); draw(); askSet(''); askOpen(); }   /* v2.420.0 처음대로 되돌린 뒤 질문 창 · v2.421.0 질문 막대도 풂 */
+  if ($('m2dSkyB')) $('m2dSkyB').onclick = function () { skyGo([view.cx, view.cy]); };   /* v2.456.0 형님 「3d 지도를 상단 메뉴에 올려서 쓰게 하자」 */
   if ($('m2dHomeB')) $('m2dHomeB').onclick = homeGo; if ($('m2dHomeB2')) $('m2dHomeB2').onclick = homeFirst;
   window.addEventListener('popstate', function (e) { var st = e.state || {};
     if (st.m2ds) { if (!HOME.on) homeOpen(); setPaint(); setEl().classList.add('on'); return; }

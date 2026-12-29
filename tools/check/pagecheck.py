@@ -25,6 +25,7 @@ PAGES = {
     'gargo': {'src': 'gargo/index.html', 'url': '/gargo/__check.html?pk=six#from=37.4919,127.0076&to=37.4844,127.0341&nm=check', 'js': '/tools/check/gargo-check.js', 'wait': 90},
     'meas': {'src': 'gargo/measure.html', 'url': '/gargo/__mcheck.html', 'js': '/tools/check/measure-check.js', 'wait': 40},
     'map': {'src': 'index.html', 'url': '/__check.html#lat=37.4919&lon=127.0076', 'js': '/tools/check/map-check.js', 'wait': 90},
+    'link': {'src': 'index.html', 'url': '/__lcheck.html#lat=37.50200&lon=127.00347&ly=tgis,sig,acc,cam,bus', 'js': '/tools/check/link-check.js', 'wait': 60},   # T-Book 이 여는 주소(v2.456.1)
     'pub': {'src': 'index.html', 'url': '/__pcheck.html#lat=37.4919&lon=127.0076&ly=utc,lutic,sigu,pri,acc', 'js': '/tools/check/pub-check.js', 'wait': 60, 'gate': 'g'},   # 일반용 기기에서 감추기(v2.450.0)
     'shop': {'src': 'index.html', 'url': '/__scheck.html', 'js': '/tools/check/shop-check.js', 'wait': 110, 'gate': 'g'},   # 개업 첫 화면(v2.451.0)
 }

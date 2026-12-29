@@ -28,6 +28,7 @@ PAGES = {
     'link': {'src': 'index.html', 'url': '/__lcheck.html#lat=37.50200&lon=127.00347&ly=tgis,sig,acc,cam,bus', 'js': '/tools/check/link-check.js', 'wait': 60},   # T-Book 이 여는 주소(v2.456.1)
     'pub': {'src': 'index.html', 'url': '/__pcheck.html#lat=37.4919&lon=127.0076&ly=utc,lutic,sigu,pri,acc', 'js': '/tools/check/pub-check.js', 'wait': 60, 'gate': 'g'},   # 일반용 기기에서 감추기(v2.450.0)
     'shop': {'src': 'index.html', 'url': '/__scheck.html', 'js': '/tools/check/shop-check.js', 'wait': 110, 'gate': 'g'},   # 개업 첫 화면(v2.451.0)
+    'sky': {'src': 'sky.html', 'url': '/__skcheck.html#at=37.49182,127.00764,16.2,60,-18', 'js': '/tools/check/sky-check.js', 'wait': 110, 'pre': '<script>window.SKY_TEST={anyAge:1};</script>', 'gl': 1},   # 입체 지도 신호에 서기(v2.457.0)
 }
 PARTS, DONE = {}, {}
 
@@ -62,7 +63,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             if u.path == pg['url'].split('#')[0].split('?')[0]:
                 s = open(os.path.join(ROOT, pg['src']), encoding='utf-8', newline='').read()
                 i = s.index('<head>') + len('<head>')
-                s = s[:i] + (PRE if pg.get('gate') != 'g' else PRE.replace("'tg_map2d_gate','1'", "'tg_map2d_gate','g'").replace("'tg_map2d_fam','1'", "'tg_map2d_guest_until','2099-01-01'")) + s[i:]
+                s = s[:i] + (PRE if pg.get('gate') != 'g' else PRE.replace("'tg_map2d_gate','1'", "'tg_map2d_gate','g'").replace("'tg_map2d_fam','1'", "'tg_map2d_guest_until','2099-01-01'")) + pg.get('pre', '') + s[i:]
                 j = s.rindex('</body>')
                 s = s[:j] + '<script>window.__PAGE=' + json.dumps(name) + ';</script><script src="' + pg['js'] + '"></script>' + s[j:]
                 return self._send(s.encode('utf-8'), 'text/html; charset=utf-8')
@@ -141,7 +142,7 @@ def main():
         pg = PAGES[name]
         prof = tempfile.mkdtemp(prefix='pagecheck_')
         url = 'http://127.0.0.1:%d%s' % (port, pg['url'])
-        p = subprocess.Popen([chrome(), '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--user-data-dir=' + prof,
+        p = subprocess.Popen([chrome(), '--headless=new'] + (['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] if pg.get('gl') else ['--disable-gpu']) + ['--no-first-run', '--no-default-browser-check', '--user-data-dir=' + prof,
                               '--window-size=420,860', url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         t0 = time.time()
         while name not in DONE and time.time() - t0 < pg['wait']:

@@ -1946,7 +1946,7 @@
         label(J.c, nm, view.s > 0.12 ? 14 : 12, c[1], dark ? 'rgba(15,22,36,.8)' : 'rgba(255,255,255,.88)'); var s = S(J.c); hit.push({ x: s[0], y: s[1], r: 16, it: { kind: 'jur', J: J } }); });
       (D.jur.stations || []).forEach(function (st) { var zz = JUR.filter(function (J) { return J.z.name === st.name; })[0]; dot(P(st.lon, st.lat), 7, zz && JUR_C[zz.z.id] ? JUR_C[zz.z.id][1] : '#2563eb', '#fff', { kind: 'jurst', st: st }); });
     }
-    if (on.tgis && !TGSP) tgsGet();
+    if (on.tgis && !TGFACP) tgsGet();
     if (on.tgis && TG.length && view.s > 0.07) { var tgA = M(-30, -30), tgB = M(cv.clientWidth + 30, cv.clientHeight + 30), tgIn = function (q) { return q[0] >= tgA[0] && q[0] <= tgB[0] && q[1] >= tgA[1] && q[1] <= tgB[1]; };
       TG.forEach(function (t) { if (!t.par || t.par === t.c || !TGC[t.par]) return; if (!tgIn(t.p) && !tgIn(TGC[t.par].p)) return; path([t.p, TGC[t.par].p]); ctx.lineWidth = 1.2; ctx.strokeStyle = dark ? 'rgba(251,191,36,.6)' : 'rgba(180,83,9,.55)'; ctx.stroke(); });
       TG.forEach(function (t) { if (!tgIn(t.p)) return; var s = S(t.p), r = t.par ? 2.5 : 4; ctx.beginPath(); ctx.arc(s[0], s[1], r * zk(), 0, Math.PI * 2); ctx.fillStyle = t.pe === 380 ? '#0d9488' : '#1d4ed8'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = t.par ? '#f59e0b' : '#fff'; ctx.stroke(); hit.push({ x: s[0], y: s[1], r: 7, it: { kind: 'tgis', t: t } });
@@ -4837,8 +4837,8 @@
      시설담당(신호기·표지·노면표시를 관리하는 부서)에게 쓸모 있는 시설 관리용 지도 + 시설담당의 신호주기 자료가 들어올 자리(빈 틀).
      자료 = data/fac-signal.json(다른 세션 tools/signal · tg-fac-signal/1 · spots{번호: {nm, ll, gu, in[[들어오는 쪽, 길 이름, 차로 합, 제한속도, 직진 녹색, 좌회전 녹색, 직좌 동시 1, 보행 녹색(-1 = 있으나 초 모름 · null = 받은 값에 없음)]], cyc, cells, plan, yd, cam, tgis[코드, 이름, 연동 부모 코드, 부모 이름], day, at}}) · 시설담당 자료 = data/fac-plan.json(아직 없음 — 있으면 읽는다).
      방향별 초는 받은 시간대의 실제 값(계획표가 아니다) · 차로 수는 링크 전체 값(교차로 앞 포켓·차로별 방향 없음) · 직좌 동시는 받은 값으로 읽은 것 · 차로 표시등·가변차로 자료 없음 */
-  var FACS = null, FACSP = null, FPLN = null, TGSP = null;
-  function tgsGet() { if (TGSP) return TGSP; TGSP = fetch('data/tgis-seoul.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { var T2 = j.items.map(function (o) { return { c: o[0], name: o[1], p: P(o[3], o[2]), par: o[4], pe: o[5], cits: o[6], gu: o[7] }; }), C2 = {}; T2.forEach(function (t) { C2[t.c] = t; }); TG = T2; TGC = C2; D.tgis = j; draw(); }).catch(function () { TGSP = null; }); return TGSP; }
+  var FACS = null, FACSP = null, FPLN = null, TGFACP = null;
+  function tgsGet() { if (TGFACP) return TGFACP; TGFACP = fetch('data/tgis-seoul.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { var T2 = j.items.map(function (o) { return { c: o[0], name: o[1], p: P(o[3], o[2]), par: o[4], pe: o[5], cits: o[6], gu: o[7] }; }), C2 = {}; T2.forEach(function (t) { C2[t.c] = t; }); TG = T2; TGC = C2; D.tgis = j; draw(); }).catch(function () { TGFACP = null; }); return TGFACP; }
   function facsGet() { if (FACSP) return FACSP; FACSP = fetch('data/fac-signal.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { j.L = Object.keys(j.spots || {}).map(function (no) { var q = j.spots[no]; q.no = no; q.p = P(q.ll[0], q.ll[1]); q.sec = (q.in || []).some(function (r) { return r[4] != null || r[5] != null; }); return q; }); j.byT = {}; j.L.forEach(function (q) { if (q.tgis && q.tgis[0]) j.byT[q.tgis[0]] = q; }); FACS = j; draw(); try { legend(); } catch (e) {} }).catch(function () { FACSP = null; });
     fetch('data/fac-plan.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { FPLN = j; }).catch(function () {}); tgsGet(); return FACSP; }
   function facsCol(q) { return q.plan ? '#15803d' : q.sec ? '#84cc16' : '#94a3b8'; }

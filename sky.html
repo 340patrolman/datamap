@@ -23,6 +23,9 @@
   :root.nv #fx { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(0,12,4,.72) 100%), repeating-linear-gradient(0deg, rgba(160,255,190,.045) 0 1px, rgba(0,0,0,0) 1px 3px); }
   :root.ht #fx { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 60%, rgba(20,2,36,.55) 100%); }
   #lb { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+  #sc { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+  #sc i { position: absolute; left: 0; top: 0; font-style: normal; white-space: nowrap; font: 800 13px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; padding: 3px 6px; border-radius: 9px; color: #fff; background: #8a93a6; border: 1.5px solid rgba(255,255,255,.9); box-shadow: 0 1px 5px rgba(0,0,0,.45); will-change: transform; }
+  #sc i.r { background: #e0182a; } #sc i.g { background: #0f9d58; } #sc i.y { background: #f5b400; color: #1a1300; } #sc i.u { background: #6b7385; font-weight: 700; font-size: 11.5px; }
   #lb span { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 12px; font-weight: 700; color: #14213a; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff; will-change: transform; }
   :root.dk #lb span, :root.nv #lb span, :root.ht #lb span { color: var(--ink); text-shadow: 0 0 3px #000, 0 0 5px #000; }
   #lb b { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -40px 0 0 -17px; border-radius: 50% 50% 50% 4px; background: #7c3aed; border: 2.5px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; font-size: 16px; pointer-events: auto; cursor: pointer; }
@@ -44,7 +47,10 @@
   #go { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; padding: 5px; scrollbar-width: none; }
   #go::-webkit-scrollbar { display: none; }
   #go button { min-height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--chip); font-weight: 700; white-space: nowrap; cursor: pointer; }
-  #mode { position: absolute; z-index: 5; right: 10px; top: calc(66px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 4px; padding: 5px; }
+  #rt { position: absolute; z-index: 5; right: 10px; top: calc(66px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; } #rt > * { pointer-events: auto; }
+  #mode { display: flex; flex-direction: column; gap: 4px; padding: 5px; }
+  #pad { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 4px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #pad button { width: 31px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font-size: 17px; font-weight: 800; cursor: pointer; } #pad button:active { background: var(--acc); color: #fff; } #pad button.w { font-size: 11.5px; height: 30px; }
   #mode button { width: 58px; min-height: 50px; border: 0; border-radius: 10px; background: transparent; font-size: 11.5px; font-weight: 700; line-height: 1.25; cursor: pointer; }
   #mode button i { display: block; font-style: normal; font-size: 18px; }
   #mode button.on { background: var(--acc); color: #fff; }
@@ -97,22 +103,22 @@
   #wait a { color: #2563eb; }
   #wait.off { display: none; }
   @media (max-width: 620px) {
-    #mode { right: 8px; } #mode button { width: 50px; min-height: 46px; font-size: 11px; } #mode button i { font-size: 16px; }
+    #rt { right: 8px; } #pad button { width: 27px; } #mode button { width: 50px; min-height: 46px; font-size: 11px; } #mode button i { font-size: 16px; }
     #tools button { min-height: 38px; padding: 0 9px; font-size: 13px; } #wall { left: 10px; right: 66px; width: auto; }
     #card { width: auto; right: 72px; } #card.wide { right: 10px; } a.back { padding: 0 11px; } #say { font-size: 12px; }
   }
 </style>
 </head>
 <body>
-<div id="map"></div><div id="fx"></div><div id="lb"></div>
+<div id="map"></div><div id="fx"></div><div id="lb"></div><div id="sc"></div>
 <div id="top"><a class="g back" href="./">‹ 지도</a><button id="fb" class="g ib" aria-label="찾기">🔎</button><button id="me" class="g ib" aria-label="내 위치로">📍</button><div id="go" class="g"></div></div>
 <div id="find" class="g"><input id="fq" type="search" placeholder="동 · 교차로 · 역 · 지구대" autocomplete="off" enterkeyhint="search" aria-label="찾을 이름"><div id="fl"></div></div>
-<div id="mode" class="g"></div>
+<div id="rt"><div id="mode" class="g"></div><div id="pad" class="g"><button data-r="l" aria-label="왼쪽으로 돌리기">↺</button><button data-r="r" aria-label="오른쪽으로 돌리기">↻</button><button data-r="u" aria-label="더 눕혀 보기">▲</button><button data-r="d" aria-label="덜 눕혀 보기">▼</button><button data-r="t" class="w" aria-label="바로 위에서 보기">위</button><button data-r="h" class="w" aria-label="기본 각도로">기본</button></div></div>
 <div id="card" class="g"></div><div id="wall" class="g"></div>
 <button id="stop">■ 따라가기 멈춤</button>
 <div id="bot"><div id="hr" class="g"><button id="hrd">평일</button><input id="hri" type="range" min="0" max="23" step="1" aria-label="시각"><b id="hrt"></b></div><div id="say" class="g"></div><div id="tools" class="g"></div><div id="cr"></div></div>
 <div id="wait">입체 지도를 여는 중입니다</div>
 <script src="js/vendor/maplibre-gl.js?v=5.24.2"></script>
-<script src="js/sky.js?v=4"></script>
+<script src="js/sky.js?v=5"></script>
 </body>
 </html>

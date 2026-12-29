@@ -9,13 +9,14 @@
     if (m && m.ok && st && st.bars > 0 && m.cars().length > 50) { clearInterval(poll); try { watch(m); } catch (e) { ck('검사 스크립트가 끝까지 돌았다', false, e && e.message); send(); } }
     else if (Date.now() - t0 > 45000) { clearInterval(poll); ck('입체 지도가 열리고 신호가 붙는다', false, JSON.stringify(st) + ' 차 ' + (m && m.cars ? m.cars().length : '-') + ' ' + (m && m.err || '') + ' ' + (window.__ERR || []).join(' | ')); send(); } }, 400);
   function watch(m) {
-    var G = m.sg, S = G.S, prev = new Map(), bad = 0, moved = 0, n = 0, stopMax = 0;
+    var G = m.sg, S = G.S, prev = new Map(), bad = 0, moved = 0, n = 0, stopMax = 0, pop = 0; window.__pop = function () { return pop; };
     var iv = setInterval(function () { var now = Date.now() / 1000, stop = 0; n++;
       m.cars().forEach(function (q) { var A = G.app(q.L), p = prev.get(q), c = A ? G.col(A, q.tn, now) : null;
         if (A && p && p.L === q.L && p.c === 0 && c === 0 && p.s < A.st - 0.5 && q.s > A.st + 1.5) bad++;
         if (p && p.L === q.L && q.s > p.s + 0.5) moved++;
         if (A && c === 0 && q.v === 0 && q.s <= A.st + 0.5 && A.st - q.s < 120) stop++;
-        prev.set(q, { L: q.L, s: q.s, c: c }); });
+        if (p && p.x != null && q.x != null) { var jx = (q.x - p.x) * 88800, jy = (q.y - p.y) * 111000, cx = (q.x - 127.00764) * 88800, cy = (q.y - 37.49182) * 111000; if (jx * jx + jy * jy > 6400 && cx * cx + cy * cy < 300 * 300) pop++; }
+        prev.set(q, { L: q.L, s: q.s, c: c, x: q.x, y: q.y }); });
       stopMax = Math.max(stopMax, stop);
       if (n >= 150) { clearInterval(iv); done(m, bad, moved, stopMax); } }, 200);
   }
@@ -36,6 +37,18 @@
     ck('적색 앞에 선 차가 있다', stopMax >= 1, '한때 가장 많이 ' + stopMax + '대');
     ck('차가 움직인다', moved > 500, moved + '번');
     ck('화면에 「실제 신호등과 다를 수 있습니다」 또는 「어림」 글이 있다', /실제 신호등과 다를 수|어림/.test(document.getElementById('say').textContent), document.getElementById('say').textContent.slice(0, 80));
+    /* v2.458.0 — 남은 초 표 · 실측 없는 길의 어림 차 · 신호 위주 */
+    var SCv = G.sc().filter(function (x) { return x.vis && x.b.A.P.sync; }), now2 = Date.now() / 1000, mis = 0, lt = 0;
+    SCv.forEach(function (x) { var c = G.col(x.b.A, x.b.tn, now2), r = G.rem(x.b.A, x.b.tn, now2); if (!r || r[0] !== c || !(r[1] > 0) || r[1] > x.b.A.P.ci + 1) mis++; if (x.b.tn === 'L') lt++; });
+    ck('남은 초 표가 뜨고 색이 차를 세우는 신호 색과 같다(직진·좌회전 따로)', SCv.length >= 6 && mis === 0 && lt >= 1, '보이는 표 ' + SCv.length + ' · 좌회전 표 ' + lt + ' · 어긋남 ' + mis);
+    var remOk = 0, remN = 0; S.bars.forEach(function (b) { if (!b.A.P.sync) return; var P = b.A.P, t0 = P.a + 3.3, r = G.rem(b.A, b.tn, t0); if (!r) return; remN++; var c1 = G.col(b.A, b.tn, t0 + r[1] - 0.4), c2 = G.col(b.A, b.tn, t0 + r[1] + 0.4); if (c1 === r[0] && c2 !== r[0]) remOk++; });
+    ck('남은 초가 지나면 그때 신호가 바뀐다(띠 ' + remN + '개)', remN > 0 && remOk === remN, remOk + '/' + remN);
+    var U = G.sc().filter(function (x) { return !x.b.A.P.sync; }); ck('켜지는 때를 모르는 곳은 남은 초 대신 「녹」 길이만 적는다', U.every(function (x) { return !x.vis || /녹\d+$/.test(x.tx); }), U.filter(function (x) { return x.vis; }).map(function (x) { return x.tx; }).slice(0, 4).join(' '));
+    var estC = m.cars().filter(function (q) { return !m.vOf(q.L.id) && m.vL(q.L) > 0; }).length; ck('실측 속도가 없는 길에도 어림 속도로 차가 있다', estC > 10, estC + '대');
+    ck('화면에 「어림한 속도」 글이 있다', /어림한 속도|어림 속도/.test(document.getElementById('say').textContent));
+    ck('30초 동안 화면 가운데 300m 안에 불쑥 나타난 차 0대(사라진 차는 가장자리에서 들어온다)', window.__pop() === 0, window.__pop() + '대');
+    ck('돌려 보기 단추 여섯(좌·우·위·아래·바로 위·기본)이 있다', document.querySelectorAll('#pad [data-r]').length === 6 && !!m.pad);
+    ck('단추 「남은 초」「신호 위주」가 있다', !!document.querySelector('#tools [data-t="cnt"]') && !!document.querySelector('#tools [data-t="foc"]'));
     ck('단추 「신호에 서기」가 있다', !!document.querySelector('#tools [data-t="sgs"]'));
     /* 끄면 띠가 사라지고 차가 서지 않는다 */
     var b = document.querySelector('#tools [data-t="sgs"]'); if (b) b.click();

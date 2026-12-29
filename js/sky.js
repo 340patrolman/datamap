@@ -20,7 +20,7 @@
   var bldLL = function (x, z) { return [(x - 2438) / KX + 127.0077, 37.4917 - (z - 1743) / KY]; }, baseLL = function (x, z) { return [x / KX + 127.01, 37.49 - z / KY]; };
   var dist = function (a, b) { return Math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY); };
   var EMPTY = { type: 'FeatureCollection', features: [] };
-  var PARTS = {}, TERMS = [], on = { cars: true, sgs: true, cctv: true, inc: true, name: true, sig: false, acc: false, pol: false };
+  var PARTS = {}, TERMS = [], on = { cars: true, sgs: true, cnt: true, foc: true, cctv: true, inc: true, name: true, sig: false, acc: false, pol: false };
   var PLACES = [['고속터미널', 37.5046, 127.0049, 15.9, 58, 24], ['서초역', 37.49182, 127.00764, 16.2, 60, -18], ['강남역', 37.4979, 127.0276, 16.2, 62, 28], ['예술의전당', 37.4806, 127.0131, 16, 58, 200], ['반포대교', 37.5085, 126.9985, 15.4, 62, 20], ['사당역', 37.4766, 126.9816, 16.1, 60, 0], ['잠실', 37.5133, 127.1001, 15.6, 62, -40], ['여의대방로', 37.5005, 126.928, 15.6, 60, 0]].slice(0, 7);
 
   /* ---------- 화면 갈래 ---------- */
@@ -111,7 +111,7 @@
   function speedLoad() { return J(SITE + 'data/live-spd-six.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then(function (s) { if (SPD && SPD.at === s.at) return; SPD = s; if (RD) { roads(); seed(true); } say(); }).catch(function () {}); }
   function rdPaint() { var M = MODES[MODE], ln = MODE === 'day' ? '#ffffff' : MODE === 'sat' ? '#ffffff' : MODE === 'nvg' ? '#0d5a2c' : MODE === 'heat' ? '#6d3a86' : '#8ea3cf', wz = function (a, b) { return ['interpolate', ['exponential', 2], ['zoom'], 11, ['*', ['get', 'w'], a], 19, ['*', ['get', 'w'], b]]; };
     map.setPaintProperty('rd0', 'line-color', M.casing); map.setPaintProperty('rd1', 'line-color', ['match', ['get', 'c'], 0, M.spd[0], 1, M.spd[1], 2, M.spd[2], M.major]);
-    map.setPaintProperty('rd0', 'line-width', wz(0.13, 33)); map.setPaintProperty('rd1', 'line-width', wz(0.1, 26.2)); map.setPaintProperty('rd1', 'line-opacity', MODE === 'sat' ? 0.72 : MODE === 'day' ? 0.86 : 0.8);
+    map.setPaintProperty('rd0', 'line-width', wz(0.13, 33)); map.setPaintProperty('rd1', 'line-width', wz(0.1, 26.2)); map.setPaintProperty('rd1', 'line-opacity', FOC ? 0.4 : MODE === 'sat' ? 0.72 : MODE === 'day' ? 0.86 : 0.8);
     ['rd0', 'rd1'].forEach(function (k) { map.setPaintProperty(k, 'line-offset', wz2('o', 8.45)); }); map.setPaintProperty('ln', 'line-color', ['case', ['==', ['get', 'y'], 1], MODE === 'nvg' ? '#c9ffd8' : MODE === 'heat' ? '#fbbf5a' : '#ffd21f', ln]); map.setPaintProperty('ln', 'line-offset', wz2('o', 8.45)); map.setPaintProperty('ln', 'line-width', wz2('m', 8.45)); }
   function wz2(k, b) { return ['interpolate', ['exponential', 2], ['zoom'], 11, ['*', ['get', k], b / 256], 19, ['*', ['get', k], b]]; }   // 줌 19 에서 1m = 8.45화소(위도 37.5)
   var lnC = null;
@@ -126,16 +126,25 @@
   function prep() { RD.links.forEach(function (l, j) { var p = pts(l), q = [0], i; for (i = 1; i < p.length; i++) q.push(q[i - 1] + dist(p[i - 1], p[i])); LK[l[0]] = { id: l[0], a: l[1], b: l[2], g: l[3], ln: l[4], lim: l[5], sh: ((RD.shift || [])[j] || 0) / 10, n: RD.names[l[6]], ty: l[7], p: p, q: q, len: q[q.length - 1] }; (OUT[l[1]] = OUT[l[1]] || []).push(l[0]); NP[l[1]] = p[0]; NP[l[2]] = p[p.length - 1]; }); }
   function at(L, s) { var q = L.q, i = 1; while (i < q.length - 1 && q[i] < s) i++; var a = L.p[i - 1], b = L.p[i], d = q[i] - q[i - 1] || 1, f = Math.max(0, Math.min(1, (s - q[i - 1]) / d)); return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, h: Math.atan2((b[0] - a[0]) * KX, (b[1] - a[1]) * KY) }; }
   var vOf = function (id) { return fresh() && SPD.m[id] || 0; };
+  /* 실측 속도가 없는 길(ITS 가 값을 안 주는 길 · 여섯 구 길의 약 70%)에도 차를 놓는다 — 신호 접근로 86곳 가운데 55곳이 비어 「신호대로 안 움직여 보인다」(형님 2026-12-29).
+     속도는 어림이다: 가까이에 같은 이름 길의 실측이 있으면 그 평균(길이 무게), 없으면 제한속도(없으면 30 · 50 넘으면 50)의 절반. 길 색은 실측이 있는 길에만 칠한다 — 화면 글에 밝힌다 */
+  var vL = function (L) { return fresh() ? SPD.m[L.id] || L.ve || 0 : 0; };
+  var seedR = 0, viewR = function () { var z = map.getZoom(); return Math.max(520, Math.min(CR, 800 * Math.pow(2, 17 - z))); };
   var NEAR = [];
   function seed(force) {
-    if (!RD || !PARTS.cars) return; var c = map.getCenter(), C = [c.lng, c.lat]; if (!force && seedC && dist(seedC, C) < CR * 0.35) return; seedC = C; NEAR = []; var W = 0;
-    Object.keys(LK).forEach(function (k) { var L = LK[k], v = vOf(k); if (!v || L.ty === 4 || L.len < 8 || L.g > 6 || dist(L.p[0], C) > CR && dist(L.p[L.p.length - 1], C) > CR) return; var w = L.len * L.ln / (7 + v / 3.6 * 1.6); W += w; NEAR.push([W, L]); });
+    if (!RD || !PARTS.cars) return; var c = map.getCenter(), C = [c.lng, c.lat]; var VR = viewR(); if (!force && seedC && dist(seedC, C) < seedR * 0.35 && VR > seedR * 0.7 && VR < seedR * 1.45) return; seedC = C; seedR = VR; NEAR = []; EDGE = []; var W = 0, WE = 0, NM = {}, LOC = [], XR = VR * 1.5, est = PARTS.est !== false && fresh();
+    /* 차는 보이는 범위(VR · 당길수록 좁게)에만 놓는다 — 넓게 뿌리면 교차로 둘레가 성겨 신호에 서는 줄이 안 보인다 */
+    Object.keys(LK).forEach(function (k) { var L = LK[k]; L.ve = 0; if (L.ty === 4 || L.len < 8 || L.g > 6 || dist(L.p[0], C) > XR && dist(L.p[L.p.length - 1], C) > XR) return; LOC.push(L); var v = vOf(k); if (v && L.n) { var o = NM[L.n] = NM[L.n] || [0, 0]; o[0] += v * L.len; o[1] += L.len; } });
+    LOC.forEach(function (L) { var v = vOf(L.id), f = 1; if (!v) { if (!est) return; var o = L.n && NM[L.n]; if (o) { v = o[0] / o[1]; f = 0.8; } else { v = Math.max(10, Math.min(L.lim || 30, 50) * 0.5); f = 0.45; } L.ve = v; } var d0 = dist(L.p[0], C), d1 = dist(L.p[L.p.length - 1], C); if (d0 > VR && d1 > VR) return; var w = f * L.len * L.ln / (7 + v / 3.6 * 1.6); W += w; NEAR.push([W, L]); if (d0 > VR * 0.85 && d1 < d0) { WE += f * L.ln * v; EDGE.push([WE, L]); } });
     sgEnsure(C);
-    var n = Math.min(CMAX, Math.round(W)), keep = CAR.filter(function (q) { return q === FOL || vOf(q.L.id) && dist([q.x, q.y], C) < CR * 1.25; }).slice(0, n); if (FOL && keep.indexOf(FOL) < 0) keep.unshift(FOL); CAR = keep; while (CAR.length < n) CAR.push(spawn({}));
+    var n = Math.min(CMAX, Math.round(W)), keep = CAR.filter(function (q) { return q === FOL || vL(q.L) && dist([q.x, q.y], C) < XR; }).slice(0, n); if (FOL && keep.indexOf(FOL) < 0) keep.unshift(FOL); CAR = keep; while (CAR.length < n) CAR.push(spawn({}));
   }
   var RND = HOOK.rnd || Math.random;
+  /* 차가 화면 한가운데서 사라졌다 불쑥 나타나지 않게(형님 2026-12-29 「차량들이 계속 보여야」) — 길이 끝나거나 범위를 벗어나 없어진 차는 범위 가장자리에서 안쪽으로 들어오는 길의 들머리에 다시 놓는다. 처음 채울 때와 화면을 옮겨 모자랄 때만 아무 자리에 놓는다 */
+  var EDGE = [];
+  function respawn(q) { if (!EDGE.length) return spawn(q); var r = RND() * EDGE[EDGE.length - 1][0], a = 0, b = EDGE.length - 1; while (a < b) { var m = (a + b) >> 1; if (EDGE[m][0] < r) a = m + 1; else b = m; } spawn(q); q.L = EDGE[a][1]; q.s = RND() * Math.min(q.L.len * 0.3, 25); q.k = Math.floor(RND() * q.L.ln); return q; }
   function spawn(q) { var r = RND() * NEAR[NEAR.length - 1][0], a = 0, b = NEAR.length - 1; while (a < b) { var m = (a + b) >> 1; if (NEAR[m][0] < r) a = m + 1; else b = m; } q.L = NEAR[a][1]; q.s = RND() * q.L.len; q.k = Math.floor(RND() * q.L.ln); q.c = q.c == null ? Math.floor(RND() * 1e6) : q.c; q.f = 0.88 + RND() * 0.24; q.o = null; q.big = q.big == null ? RND() < 0.07 : q.big; q.N = undefined; q.v = null; q.w = 0; q.ld = null; return q; }
-  function next(q) { var L = q.L, h = at(L, L.len).h, C = (OUT[L.b] || []).map(function (i) { return LK[i]; }).filter(function (N) { return vOf(N.id) && N.ty !== 4; }).map(function (N) { var t = Math.abs(((at(N, 0.1).h - h) * 180 / Math.PI + 540) % 360 - 180); return [t, N]; }).filter(function (x) { return x[0] < 125; }).sort(function (a, b) { return a[0] - b[0]; });
+  function next(q) { var L = q.L, h = at(L, L.len).h, C = (OUT[L.b] || []).map(function (i) { return LK[i]; }).filter(function (N) { return vL(N) && N.ty !== 4; }).map(function (N) { var t = Math.abs(((at(N, 0.1).h - h) * 180 / Math.PI + 540) % 360 - 180); return [t, N]; }).sort(function (a, b) { return a[0] - b[0]; }); var C2 = C.filter(function (x) { return x[0] < 125; }); if (C2.length) C = C2; else C = C.slice(0, 1);
     if (!C.length) return null; var i = C.length > 1 && RND() < 0.22 ? 1 + Math.floor(RND() * (C.length - 1)) : 0; return C[i][1]; }
   /* 다음에 갈 길을 길에 들어설 때 미리 고른다 — 좌회전·직진·우회전을 알아야 어느 신호를 볼지 안다. 좌회전은 가운데 쪽 차로, 우회전은 바깥 차로로 */
   function plan(q) { var N = next(q) || null; q.N = N; q.tn = 'S'; if (!N) return; var t = ((at(N, Math.min(N.len, 12)).h - endH(q.L)) * 180 / Math.PI + 540) % 360 - 180; q.tn = t < -40 ? 'L' : t > 40 ? 'R' : 'S'; if (q.tn === 'L') q.k = 0; else if (q.tn === 'R') q.k = q.L.ln - 1; }
@@ -145,16 +154,16 @@
     var dead = [], sg = sgOn(), now = WALL() / 1000, B = {}, TAIL = {}, i;
     CAR.forEach(function (q) { if (q.N === undefined) plan(q); var k = q.L.id + '_' + q.k; (B[k] = B[k] || []).push(q); });
     Object.keys(B).forEach(function (k) { var A = B[k].sort(function (a, b) { return b.s - a.s; }); TAIL[k] = A[A.length - 1]; for (i = 0; i < A.length; i++) A[i].ld = i ? A[i - 1] : null; });
-    CAR.forEach(function (q) { var L = q.L, vm = vOf(L.id) / 3.6; if (!vm) { dead.push(q); return; }
+    CAR.forEach(function (q) { var L = q.L, vm = vL(L) / 3.6; if (!vm) { dead.push(q); return; }
       var A = sg ? sgApp(L) : null, vc = (A ? sgCruise(L, A, vm) : vm) * q.f, lim = 1e9;
       if (q.ld) lim = q.ld.s - (q.ld.big ? 10.5 : 6.6);
       if (A && q.s <= A.st + 1 && A.st - q.s < 90) { var c = sgCol(A, q.tn, now), v0 = q.v || 0; if (c === 0 || (c === 1 && A.st - q.s > v0 * v0 / 7 + 2)) lim = Math.min(lim, A.st - 2.6); }
       if (q.N) { var tk = TAIL[q.N.id + '_' + Math.min(q.k, q.N.ln - 1)]; if (tk && tk !== q && tk.s < 7 && (tk.v || 0) < 1) { if (q.s > L.len - 3) q.w = (q.w || 0) + dt; if ((q.w || 0) < 6) lim = Math.min(lim, L.len - 0.5); } else q.w = 0; }
       var d = lim - q.s, va = d <= 0.2 ? 0 : Math.min(vc, Math.sqrt(6 * d)); q.v = q.v == null || va < q.v ? va : Math.min(va, q.v + 2.4 * dt); q.s += q.v * dt; var v = q.v;
-      var g = 0; while (q.s > q.L.len && g++ < 6) { var N = q.N; if (N && !vOf(N.id)) { plan(q); N = q.N; } if (!N) { dead.push(q); break; } q.s -= q.L.len; q.L = N; if (q.k >= N.ln) q.k = N.ln - 1; q.w = 0; plan(q); }
+      var g = 0; while (q.s > q.L.len && g++ < 6) { var N = q.N; if (N && !vL(N)) { plan(q); N = q.N; } if (!N) { dead.push(q); break; } q.s -= q.L.len; q.L = N; if (q.k >= N.ln) q.k = N.ln - 1; q.w = 0; plan(q); }
       var p = at(q.L, Math.min(q.s, q.L.len)), o = (q.k - (q.L.ln - 1) / 2) * 3.1 + q.L.sh; q.o = q.o == null ? o : q.o + (o - q.o) * Math.min(1, dt * 1.2);
       if (q.h == null) q.h = p.h; var dh = Math.atan2(Math.sin(p.h - q.h), Math.cos(p.h - q.h)); q.h += dh * Math.min(1, dt * Math.max(2.5, v * 0.45)); q.x = p.x + Math.cos(p.h) * q.o / KX; q.y = p.y - Math.sin(p.h) * q.o / KY; });
-    dead.forEach(function (q) { if (q === FOL) follow(null); if (NEAR.length) { spawn(q); q.h = null; } });
+    dead.forEach(function (q) { if (q === FOL) follow(null); if (NEAR.length) { respawn(q); q.h = null; q.o = null; q.x = null; } });
   }
   /* 직접 그리는 층 — 차 한 대가 상자 둘(차체·지붕), 한 번에 그린다(WebGL2 instancing) */
   var carLayer = { id: 'cars', type: 'custom', renderingMode: '3d',
@@ -234,7 +243,7 @@
     SG.node = {}; SG.n = SG.m = 0; SG.ver++; var C = seedC;
     if (sgOn() && SIG && C) { var R = CR * 1.4, used = {}, G = SIG.filter(function (x) { return SG.its[x.no] && dist(x.p, C) < R && sgPlan(x.no); }); Object.keys(KS || {}).forEach(function (no) { var x = KS[no], p = [x.lon, x.lat]; if (dist(p, C) < R && !G.some(function (g) { return g.no === no; }) && sgPlan(no)) G.push({ no: no, p: p }); });
       Object.keys(NP).forEach(function (k) { if (dist(NP[k], C) > R + 60) return; var best = null, bd = 48; G.forEach(function (x) { var q = dist(NP[k], x.p); if (q < bd) { bd = q; best = x.no; } }); if (best == null) return; SG.node[k] = best; if (!used[best]) { used[best] = 1; if (sgPlan(best).sync) SG.n++; else SG.m++; } }); }
-    sgBars(); say();
+    sgBars(); focPaint(); say();
   }
   /* 이 길 끝의 신호 — 달려온 쪽 방위(북에서 왔으면 nt)와 50° 안으로 맞는 기록 방위가 있을 때만. 정지선 = 마디에서 (6m + 만나는 길 차로 수 × 3.1m) 앞 · 어림 */
   function sgApp(L) {
@@ -259,8 +268,23 @@
   /* 0 적색 · 1 황색 · 2 녹색 · null 세우지 않는다. 좌회전 신호가 따로 없으면 직진 신호를 따른다 */
   function sgCol(A, tn, t) { if (tn === 'R') return null; var M = A.P.mv[A.d], S = tn === 'L' ? M.Lt || M.St : M.St || M.Lt, P = A.P, c = 0; if (!S) return null;
     S.forEach(function (m) { var x = (((t - P.a - m[2]) % P.ci) + P.ci) % P.ci; if (x < m[0]) c = 2; else if (x < m[0] + m[1] && c < 1) c = 1; }); return c; }
+  /* 남은 초 — 가르고 내비와 같은 뜻(형님 2026-12-29): 붉은 숫자 = 녹색으로 바뀔 때까지, 초록 숫자 = 녹색이 끝날 때까지(황색이면 적색까지). 차를 세우는 sgCol 과 같은 계획·같은 시각으로 센다.
+     돌려주는 값 [색, 남은 초] · 세우지 않는 이동류는 null */
+  function sgRem(A, tn, t) { if (tn === 'R') return null; var M = A.P.mv[A.d], S = tn === 'L' ? M.Lt || M.St : M.St || M.Lt, P = A.P, c = 0, g = 0, y = 0, r = 1e9; if (!S) return null;
+    S.forEach(function (m) { var x = (((t - P.a - m[2]) % P.ci) + P.ci) % P.ci; if (x < m[0]) { c = 2; g = Math.max(g, m[0] - x); } else if (x < m[0] + m[1]) { if (c < 1) c = 1; y = Math.max(y, m[0] + m[1] - x); } r = Math.min(r, P.ci - x); });
+    /* 녹색이 바로 이어지는 다음 녹색(겹침 현시)이 있으면 그 끝까지 */
+    if (c === 2) { var ch = true, n = 0; while (ch && n++ < 4) { ch = false; S.forEach(function (m) { var x = (((t + g - 0.01 - P.a - m[2]) % P.ci) + P.ci) % P.ci; if (x < m[0] && m[0] - x > 0.5 && g < P.ci) { g += m[0] - x; ch = true; } }); } }
+    return [c, c === 2 ? g : c === 1 ? y : r]; }
+  /* 십자 남은 초 표 — 접근로마다 정지선 바로 앞(들어오는 쪽)에 직진 ↑ 과 좌회전 ← 을 따로 놓는다. 당겨 봤을 때(확대 15.6 이상)만, 화면에 드는 것만.
+     켜지는 때를 모르는 교차로(길이만)는 남은 초를 적지 않고 녹색 길이만 회색으로 적는다 — 거짓 숫자를 만들지 않는다 */
+  var SC = [], scOn = function () { return sgOn() && on.cnt && PARTS.cnt !== false && map.getZoom() >= 15.6 && MODE !== 'heat'; };
+  function scBuild() { var B = $('sc'); if (!B) return; B.innerHTML = ''; SC = []; if (!sgOn()) return;
+    SG.bars.forEach(function (b) { var e = document.createElement('i'); e.style.display = 'none'; B.appendChild(e); var P = b.A.P, M = P.mv[b.A.d], S = b.tn === 'L' ? M.Lt || M.St : M.St || M.Lt, g = 0; S.forEach(function (m) { g = Math.max(g, m[0]); });
+      SC.push({ b: b, e: e, p: b.lp, ar: b.tn === 'L' ? '←' : b.both ? '↑←' : '↑', g: Math.round(g), tx: '', cl: '' }); }); }
+  function scPlace() { if (!SC.length) return; var show = scOn(), W = innerWidth, H = innerHeight; SC.forEach(function (x) { if (!show) { if (x.vis) { x.vis = false; x.e.style.display = 'none'; } return; } var s = map.project(x.p); if (s.x < -30 || s.x > W + 30 || s.y < 50 || s.y > H + 30) { if (x.vis) { x.vis = false; x.e.style.display = 'none'; } return; } if (!x.vis) { x.vis = true; x.e.style.display = ''; } x.e.style.transform = 'translate(' + s.x.toFixed(1) + 'px,' + s.y.toFixed(1) + 'px) translate(-50%,-50%)'; }); }
+  function scTick(t) { if (!SC.length || !scOn()) return; SC.forEach(function (x) { if (!x.vis) return; var tx, cl; if (!x.b.A.P.sync) { tx = x.ar + '녹' + x.g; cl = 'u'; } else { var r = sgRem(x.b.A, x.b.tn, t); if (!r) return; tx = x.ar + Math.max(0, Math.ceil(r[1] - 0.05)); cl = r[0] === 2 ? 'g' : r[0] === 1 ? 'y' : 'r'; } if (tx !== x.tx) { x.tx = tx; x.e.textContent = tx; } if (cl !== x.cl) { x.cl = cl; x.e.className = cl; } }); }
   /* 신호에서 서는 만큼 달릴 때는 빠르게 — 구간 평균이 실측 속도와 비슷해지도록(고르게 도착한다고 본 지체 = 주기 × (1 − 녹색 몫)² ÷ 2 · 어림). 제한속도(없으면 50)를 넘기지 않는다 */
-  function sgCruise(L, A, vm) { var key = (SPD ? SPD.at : 0) + '_' + SG.ver; if (L.vck === key) return L.vc; L.vck = key; var M = A.P.mv[A.d], S = M.St || M.Lt, g = 0; S.forEach(function (m) { g += m[0]; });
+  function sgCruise(L, A, vm) { var key = (SPD ? SPD.at : 0) + '_' + SG.ver + '_' + Math.round(vm * 10); if (L.vck === key) return L.vc; L.vck = key; var M = A.P.mv[A.d], S = M.St || M.Lt, g = 0; S.forEach(function (m) { g += m[0]; });
     var gr = Math.max(0.1, Math.min(1, g / A.P.ci)), dl = A.P.ci * (1 - gr) * (1 - gr) / 2, T = L.len / vm, vx = Math.max(vm, (L.lim || 50) / 3.6); return L.vc = L.len / Math.max(T - dl, L.len / vx); }
   /* 정지선 띠와 신호등 — 띠의 가운데 쪽 한 차로는 좌회전 신호(따로 있을 때), 나머지는 직진 신호 색 */
   function sgBars() {
@@ -269,17 +293,22 @@
       var c = at(L, A.st), h = endH(L), rx = Math.cos(h) / KX, ry = -Math.sin(h) / KY, fx = Math.sin(h) / KX, fy = Math.cos(h) / KY, e0 = L.sh - L.ln * 1.55, e1 = L.sh + L.ln * 1.55, M = A.P.mv[A.d], pt = function (o, f) { return [c.x + rx * o + fx * (f || 0), c.y + ry * o + fy * (f || 0)]; };
       var bar = function (a, b, tn, head) { var id = SG.bars.length, ids = [id * 3]; F.push({ type: 'Feature', id: id * 3, properties: { k: 0 }, geometry: { type: 'LineString', coordinates: [pt(a), pt(b)] } });
         if (head) { var o = e1 + 1.6, sq = function (r) { return [[pt(o - r, -r), pt(o + r, -r), pt(o + r, r), pt(o - r, r), pt(o - r, -r)]]; }; F.push({ type: 'Feature', id: id * 3 + 1, properties: { k: 1 }, geometry: { type: 'Polygon', coordinates: sq(0.75) } }); F.push({ type: 'Feature', id: id * 3 + 2, properties: { k: 2 }, geometry: { type: 'Polygon', coordinates: sq(0.16) } }); ids.push(id * 3 + 1); }
-        SG.bars.push({ A: A, tn: tn, ids: ids, c: -1 }); };
-      if (M.Lt && M.St && L.ln >= 2) { bar(e0, e0 + 2.9, 'L', false); bar(e0 + 3.3, e1, 'S', true); } else bar(e0, e1, M.St ? 'S' : 'L', true); });
-    S.setData({ type: 'FeatureCollection', features: F }); SG.t = 0; SG.shown = F.length > 0;
+        SG.bars.push({ A: A, tn: tn, ids: ids, c: -1, lp: pt((a + b) / 2, tn === 'L' ? -15 : -7.5), both: both }); };
+      var both = false; if (M.Lt && M.St && L.ln >= 2) { bar(e0, e0 + 2.9, 'L', false); bar(e0 + 3.3, e1, 'S', true); } else if (M.Lt && M.St) { bar(e0, e1, 'S', true); SG.bars.push({ A: A, tn: 'L', ids: [], c: -1, lp: pt((e0 + e1) / 2, -13.5), both: false }); } else { both = !!M.St; bar(e0, e1, M.St ? 'S' : 'L', true); } });
+    S.setData({ type: 'FeatureCollection', features: F }); SG.t = 0; SG.shown = F.length > 0; scBuild(); scPlace();
   }
   function sgTick() {
     if (!SG.bars.length) return; var ms = WALL(); if (Math.abs(ms - SG.t) < 240) return; SG.t = ms; var hr = Math.floor((ms + 324e5) / 18e5); if (SG.hr !== hr) { var first = SG.hr < 0; SG.hr = hr; if (!first) { SG.plan = {}; sgBind(); return; } }
-    var t = ms / 1000; SG.bars.forEach(function (b) { var c = sgCol(b.A, b.tn, t); if (c === b.c) return; b.c = c; b.ids.forEach(function (id) { map.setFeatureState({ source: 'sgb', id: id }, { c: c == null ? 9 : c }); }); });
+    var t = ms / 1000; scTick(t); SG.bars.forEach(function (b) { var c = sgCol(b.A, b.tn, t); if (c === b.c) return; b.c = c; b.ids.forEach(function (id) { map.setFeatureState({ source: 'sgb', id: id }, { c: c == null ? 9 : c }); }); });
   }
-  API.sg = { S: SG, plan: sgPlan, app: sgApp, col: sgCol, bind: sgBind, stat: function () { var tg = 0, ap = {}; SG.bars.forEach(function (b) { if (!ap[b.A.P.no + b.A.d + b.A.st]) { ap[b.A.P.no + b.A.d + b.A.st] = 1; if (b.A.tg) tg++; } }); return { n: SG.n, m: SG.m, bars: SG.bars.length, app: Object.keys(ap).length, tgis: tg, cells: Object.keys(SG.got).filter(function (k) { return SG.got[k] === 2; }).length }; } };
+  API.vL = function (L) { return vL(L); }; API.sg = { S: SG, plan: sgPlan, app: sgApp, col: sgCol, rem: sgRem, sc: function () { return SC; }, bind: sgBind, stat: function () { var tg = 0, ap = {}; SG.bars.forEach(function (b) { if (!ap[b.A.P.no + b.A.d + b.A.st]) { ap[b.A.P.no + b.A.d + b.A.st] = 1; if (b.A.tg) tg++; } }); return { n: SG.n, m: SG.m, bars: SG.bars.length, app: Object.keys(ap).length, tgis: tg, cells: Object.keys(SG.got).filter(function (k) { return SG.got[k] === 2; }).length }; } };
   function follow(q) { FOL = q; $('stop').classList.toggle('on', !!q || ORB > 0); if (q) { ORB = 0; card(null); on.cars = true; tools(); say(); } }
   var ORB = 0;
+  /* 돌려 보기 단추(형님 2026-12-29 「열화상 밑에 버튼을 만들어 이리저리 돌려볼 수 있게」) — 누르면 한 걸음, 누르고 있으면 계속(좌우는 360도 끝없이). 좌우 = 방향, 위아래 = 기울기, 「위」 = 바로 위에서 수직으로, 「기본」 = 처음 각도(기울기 58 · 방향 −18)로 */
+  var PAD = { b: 0, p: 0 };
+  function padInit() { var P = $('pad'); if (!P) return; var up = function () { PAD.b = PAD.p = 0; }; P.addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-r]'); if (!b) return; e.preventDefault(); var k = b.getAttribute('data-r'); if (FOL) follow(null); ORB = 0; $('stop').classList.remove('on'); tools(); if (k === 't') { map.easeTo({ pitch: 0, duration: 700 }); return; } if (k === 'h') { map.easeTo({ pitch: 58, bearing: -18, duration: 800 }); return; } PAD.b = k === 'l' ? -1 : k === 'r' ? 1 : 0; PAD.p = k === 'u' ? 1 : k === 'd' ? -1 : 0; map.jumpTo({ bearing: map.getBearing() + 5 * PAD.b, pitch: Math.max(0, Math.min(map.getMaxPitch(), map.getPitch() + 4 * PAD.p)) }); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { P.addEventListener(n, up); }); addEventListener('blur', up); }
+  API.pad = PAD;
   function tick() {
     var t = NOW(), dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
     if (ready && !document.hidden) frame(dt);
@@ -290,6 +319,7 @@
     if (on.cars && RD && NEAR.length && map.getZoom() >= 14) { step(dt * SIM); sgTick(); act = true; }
     if (FOL && FOL.x != null) { var b = FOL.h * 180 / Math.PI, cb = map.getBearing(), db = ((b - cb + 540) % 360) - 180, f = Math.min(1, dt * 1.6), z = map.getZoom(), pi = map.getPitch(); map.jumpTo({ center: [FOL.x + Math.sin(FOL.h) * 22 / KX, FOL.y + Math.cos(FOL.h) * 22 / KY], bearing: cb + db * f, zoom: z + (18.6 - z) * Math.min(1, dt * 1.4), pitch: pi + (72 - pi) * Math.min(1, dt * 1.4) }); }
     else if (ORB) { map.jumpTo({ bearing: map.getBearing() + dt * 5 * ORB }); }
+    if (PAD.b || PAD.p) { map.jumpTo({ bearing: map.getBearing() + dt * 42 * PAD.b, pitch: Math.max(0, Math.min(map.getMaxPitch(), map.getPitch() + dt * 26 * PAD.p)) }); map.triggerRepaint(); }
     if (act || ORB || FOL) map.triggerRepaint();
   }
   API.frame = frame; API.cars = function () { return CAR; }; API.follow = follow; API.links = LK; API.vOf = vOf; API.stat = function () { return { bld: NBLD, tiles: Object.keys(BT).length, cars: CAR.length, near: NEAR.length, cells: Object.keys(CELLS).length, cctv: CC.length, wait: BN + TN }; };
@@ -344,11 +374,16 @@
       for (y = 0; y < N; y += 8) for (x = 0; x < N; x += 6) { var on1 = rn() < share[k], c = on1 ? lit[Math.floor(rn() * 4)] : [wall[k][0] + 14, wall[k][1] + 18, wall[k][2] + 26], b = on1 ? 0.72 + rn() * 0.28 : 1; for (var a = 1; a < 5; a++) for (var e = 2; e < 6; e++) { i = ((y + e) * N + x + a) * 4; d[i] = c[0] * b; d[i + 1] = c[1] * b; d[i + 2] = c[2] * b; } }
       map.addImage('win' + k, { width: N, height: N, data: d }, { pixelRatio: 1.25 }); }); }
   function roofs() { var ngt = MODE === 'night'; Object.keys(BT).forEach(function (k) { if (!map.getLayer('b_' + k)) return; if (ngt && !map.getLayer('r_' + k)) map.addLayer({ id: 'r_' + k, type: 'fill-extrusion', source: 'b_' + k, minzoom: 14.2, paint: { 'fill-extrusion-base': ['get', 'h'], 'fill-extrusion-height': ['+', ['get', 'h'], 0.6], 'fill-extrusion-color': ['case', ['==', ['get', 'lv'], 0], MODES.night.est, MODES.night.bld] } }, 'z_bld'); if (map.getLayer('r_' + k)) map.setLayoutProperty('r_' + k, 'visibility', ngt ? 'visible' : 'none'); }); }
-  function paintBld(id) { var M = MODES[MODE]; if (MODE === 'night') winMake(); map.setPaintProperty(id, 'fill-extrusion-pattern', MODE === 'night' ? ['step', ['get', 'h'], 'win0', 16, 'win1', 48, 'win2'] : undefined); map.setPaintProperty(id, 'fill-extrusion-color', MODE === 'heat' ? (HEX || '#4b5066') : ['case', ['==', ['get', 'lv'], 0], M.est, M.bld]); map.setPaintProperty(id, 'fill-extrusion-opacity', MODE === 'sat' ? 0.92 : 1); }
+  function paintBld(id) { var M = MODES[MODE]; if (MODE === 'night') winMake(); map.setPaintProperty(id, 'fill-extrusion-pattern', MODE === 'night' ? ['step', ['get', 'h'], 'win0', 16, 'win1', 48, 'win2'] : undefined); map.setPaintProperty(id, 'fill-extrusion-color', MODE === 'heat' ? (HEX || '#4b5066') : ['case', ['==', ['get', 'lv'], 0], M.est, M.bld]); map.setPaintProperty(id, 'fill-extrusion-opacity', FOC ? 0.2 : MODE === 'sat' ? 0.92 : 1); }
+  /* 신호 위주로 보기(형님 2026-12-29 「신호 위주로 표현하고 나머지는 옅게」) — 신호에 서기를 켜고 당겨 봤을 때(확대 15 이상) 건물·길 색을 옅게, 정지선 띠를 굵게. 끄면 원래대로 */
+  var FOC = false, focWant = function () { return !!(ready && on.foc && sgOn() && SG.n + SG.m > 0 && map.getZoom() >= 15 && MODE !== 'heat'); };
+  function focPaint(force) { var w = focWant(); if (!force && w === FOC) return; FOC = w; map.getStyle().layers.forEach(function (l) { if (l.id.slice(0, 2) === 'b_') map.setPaintProperty(l.id, 'fill-extrusion-opacity', FOC ? 0.2 : MODE === 'sat' ? 0.92 : 1); else if (l.id.slice(0, 2) === 'r_') map.setPaintProperty(l.id, 'fill-extrusion-opacity', FOC ? 0.2 : 1); });
+    map.setPaintProperty('rd1', 'line-opacity', FOC ? 0.4 : MODE === 'sat' ? 0.72 : MODE === 'day' ? 0.86 : 0.8); if (map.getLayer('sgl')) map.setPaintProperty('sgl', 'line-width', ['interpolate', ['exponential', 2], ['zoom'], 14, 2, 16, FOC ? 5.5 : 3, 19, FOC ? 24 : 15]); }
+
   function paintMode() {
     var M = MODES[MODE]; map.setPaintProperty('bg', 'background-color', M.bg); map.setLight(M.light); try { map.setSky({ 'sky-color': M.sky[0], 'horizon-color': M.sky[1], 'fog-color': M.sky[2], 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.5, 'fog-ground-blend': 0.72, 'atmosphere-blend': 0 }); } catch (e) {}
     map.getStyle().layers.forEach(function (l) { var c = l.id.slice(0, 2); if (c === 'w_') { map.setLayoutProperty(l.id, 'visibility', M.water ? 'visible' : 'none'); if (M.water) map.setPaintProperty(l.id, 'fill-color', M.water); } else if (c === 'g_') { map.setLayoutProperty(l.id, 'visibility', M.green ? 'visible' : 'none'); if (M.green) map.setPaintProperty(l.id, 'fill-color', M.green); } else if (c === 'm_') map.setPaintProperty(l.id, 'line-color', M.minor); else if (c === 'b_') paintBld(l.id); });
-    if (map.getLayer('sat')) map.setLayoutProperty('sat', 'visibility', MODE === 'sat' ? 'visible' : 'none'); map.setLayoutProperty('cells', 'visibility', MODE === 'heat' ? 'visible' : 'none'); rdPaint(); roofs(); map.setPaintProperty('pole', 'fill-extrusion-color', MODE === 'nvg' ? '#f0fff4' : '#7c3aed');
+    if (map.getLayer('sat')) map.setLayoutProperty('sat', 'visibility', MODE === 'sat' ? 'visible' : 'none'); map.setLayoutProperty('cells', 'visibility', MODE === 'heat' ? 'visible' : 'none'); rdPaint(); roofs(); focPaint(true); map.setPaintProperty('pole', 'fill-extrusion-color', MODE === 'nvg' ? '#f0fff4' : '#7c3aed');
   }
   function setMode(m) {
     if (!MODES[m] || (m === 'nvg' && !PARTS.nvg) || (m === 'heat' && !PARTS.heat) || (m === 'sat' && !PARTS.sat)) m = 'day'; var go = function () { MODE = m; API.mode = m; D.className = D.className.replace(/\b(dk|nv|ht)\b/g, '').trim() + (MODES[m].cls ? ' ' + MODES[m].cls : ''); paintMode(); peopleLoad(); if (m === 'heat') heatPaint(); $('hr').classList.toggle('on', m === 'heat'); modes(); say(); marks(true); hash(); map.triggerRepaint(); };
@@ -356,6 +391,7 @@
   }
   API.setMode = setMode;
   function modes() { $('mode').innerHTML = Object.keys(MODES).filter(function (k) { return k === 'day' || k === 'night' || PARTS[k]; }).map(function (k) { return '<button data-m="' + k + '" class="' + (k === MODE ? 'on' : '') + '"><i>' + MODES[k].i + '</i>' + MODES[k].n + '</button>'; }).join(''); }
+  padInit();
   $('mode').onclick = function (e) { var b = e.target.closest('[data-m]'); if (b) setMode(b.getAttribute('data-m')); };
 
   /* ---------- 신호 · 사고 · 관서 핀 (v2.456.0 · 형님 「3d 지도를 상단 메뉴에」) — 켤 때만 받는다. 고른 것은 이 기기에 기억(tg_sky_on) ---------- */
@@ -406,10 +442,10 @@
   /* ---------- 아래 단추·설명 ---------- */
   var NARROW = function () { return innerWidth <= 820 || innerHeight <= 520; }, FOLD = NARROW();
   function fold(f) { FOLD = f && NARROW(); $('bot').classList.toggle('fold', FOLD); tools(); say(); }
-  function tools() { var T = []; if (NARROW()) T.push(['fold', FOLD ? '☰ 보기 고르기' : '접기 ▾', FOLD]); if (PARTS.cars) { T.push(['cars', '🚙 차 흐름', on.cars]); if (PARTS.sgs) T.push(['sgs', '🚥 신호에 서기', on.sgs && on.cars]); T.push(['ride', '🏁 차 따라가기', !!FOL]); } T.push(['orb', '🔄 빙 둘러보기', !!ORB]); if (PARTS.cctv) { T.push(['cctv', '🎥 CCTV 자리', on.cctv]); T.push(['wall', '📺 가까운 4대', $('wall').classList.contains('on')]); } if (PARTS.sig) T.push(['sig', '🚦 신호', on.sig]); if (PARTS.acc) T.push(['acc', '🚗 사고 10년', on.acc]); if (PARTS.pol) T.push(['pol', '👮 관서', on.pol]); T.push(['name', '🏷 이름', on.name]); T.push(['terms', '📄 자료와 조건', false]); $('tools').innerHTML = T.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (t[2] ? 'on' : '') + '">' + t[1] + '</button>'; }).join(''); }
+  function tools() { var T = []; if (NARROW()) T.push(['fold', FOLD ? '☰ 보기 고르기' : '접기 ▾', FOLD]); if (PARTS.cars) { T.push(['cars', '🚙 차 흐름', on.cars]); if (PARTS.sgs) { T.push(['sgs', '🚥 신호에 서기', on.sgs && on.cars]); if (PARTS.cnt !== false) T.push(['cnt', '⏱ 남은 초', on.cnt && on.sgs && on.cars]); T.push(['foc', '🔦 신호 위주', on.foc && on.sgs && on.cars]); } T.push(['ride', '🏁 차 따라가기', !!FOL]); } T.push(['orb', '🔄 빙 둘러보기', !!ORB]); if (PARTS.cctv) { T.push(['cctv', '🎥 CCTV 자리', on.cctv]); T.push(['wall', '📺 가까운 4대', $('wall').classList.contains('on')]); } if (PARTS.sig) T.push(['sig', '🚦 신호', on.sig]); if (PARTS.acc) T.push(['acc', '🚗 사고 10년', on.acc]); if (PARTS.pol) T.push(['pol', '👮 관서', on.pol]); T.push(['name', '🏷 이름', on.name]); T.push(['terms', '📄 자료와 조건', false]); $('tools').innerHTML = T.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (t[2] ? 'on' : '') + '">' + t[1] + '</button>'; }).join(''); }
   $('tools').onclick = function (e) { var b = e.target.closest('[data-t]'), k = b && b.getAttribute('data-t'); if (!k) return; if (k === 'fold') return fold(!FOLD);
     if (PIN.indexOf(k) >= 0) { on[k] = !on[k]; WAIT = {}; pinSave(); pinLoad(); marks(true); if (on[k] && map.getZoom() < 14.2) map.easeTo({ zoom: 15, duration: 900 }); }
-    else if (k === 'cars' || k === 'name') { on[k] = !on[k]; if (k === 'cars' && !on.cars) follow(null); if (k === 'cars') { if (on.cars && seedC) sgEnsure(seedC); sgBind(); } marks(true); map.triggerRepaint(); } else if (k === 'sgs') { on.sgs = !(on.sgs && on.cars); if (on.sgs) on.cars = true; if (on.sgs && seedC) sgEnsure(seedC); sgBind(); map.triggerRepaint(); } else if (k === 'cctv') { on.cctv = !on.cctv; ccList(); poles(); } else if (k === 'wall') return wall(); else if (k === 'orb') { ORB = ORB ? 0 : 1; if (ORB) FOL = null; $('stop').classList.toggle('on', !!ORB); map.triggerRepaint(); }
+    else if (k === 'cars' || k === 'name') { on[k] = !on[k]; if (k === 'cars' && !on.cars) follow(null); if (k === 'cars') { if (on.cars && seedC) sgEnsure(seedC); sgBind(); } marks(true); map.triggerRepaint(); } else if (k === 'foc') { on.foc = !(on.foc && on.sgs && on.cars); if (on.foc && !sgOn()) { on.sgs = on.cars = true; if (seedC) sgEnsure(seedC); sgBind(); } focPaint(); map.triggerRepaint(); } else if (k === 'cnt') { on.cnt = !(on.cnt && on.sgs && on.cars); if (on.cnt && !sgOn()) { on.sgs = on.cars = true; if (seedC) sgEnsure(seedC); sgBind(); } scPlace(); SG.t = 0; say(); map.triggerRepaint(); } else if (k === 'sgs') { on.sgs = !(on.sgs && on.cars); if (on.sgs) on.cars = true; if (on.sgs && seedC) sgEnsure(seedC); sgBind(); map.triggerRepaint(); } else if (k === 'cctv') { on.cctv = !on.cctv; ccList(); poles(); } else if (k === 'wall') return wall(); else if (k === 'orb') { ORB = ORB ? 0 : 1; if (ORB) FOL = null; $('stop').classList.toggle('on', !!ORB); map.triggerRepaint(); }
     else if (k === 'ride') { if (FOL) follow(null); else { var W = innerWidth / 2, H = innerHeight / 2, best = null, bd = 1e9; CAR.forEach(function (q) { if (q.x == null || q.L.g > 4) return; var c = map.getCenter(), d = dist([q.x, q.y], [c.lng, c.lat]) - Math.min(200, vOf(q.L.id) * 4); if (d < bd) { bd = d; best = q; } }); if (best) follow(best); else card('<h2>따라갈 차가 없습니다</h2><p>지금 속도 자료가 있는 큰길로 옮긴 뒤 다시 눌러 주십시오.</p>'); } }
     else if (k === 'terms') terms(); tools(); say(); };
   $('stop').onclick = function () { ORB = 0; follow(null); tools(); map.easeTo({ zoom: Math.min(16.6, map.getZoom()), pitch: 58, duration: 900 }); };
@@ -419,9 +455,9 @@
     else if (MODE === 'nvg') out.push('<b>야간투시 느낌으로 칠한 화면입니다.</b> 실제 카메라 영상이 아닙니다.');
     else if (MODE === 'night') out.push('건물 창문 불빛은 꾸민 것입니다.');
     if (map.getZoom() < 14 && MODE !== 'heat') out.push('가까이 당기면 건물과 차가 나옵니다.');
-    else if (on.cars && PARTS.cars) out.push(fresh() ? '길 색은 ' + t + '에 받은 실측 속도입니다. <i style="background:' + M.spd[2] + '"></i>원활<i style="background:' + M.spd[1] + '"></i>서행<i style="background:' + M.spd[0] + '"></i>정체. <b>차는 그 속도에 맞춘 모의입니다.</b>' : SPD ? '속도 자료가 ' + t + ' 것이라 지금 값으로 쓰지 않습니다. 그래서 길 색과 차가 나오지 않습니다.' : '속도 자료를 받는 중입니다.');
-    if (FOLD && MODE !== 'heat' && z14() && on.cars && PARTS.cars && fresh()) out = ['<b>' + (MODE === 'nvg' ? '야간투시는 색칠이고 차는 모의입니다.' : MODE === 'night' ? '창문 불빛과 차는 꾸민 것입니다.' : '차는 모의입니다.') + '</b> 길 색은 ' + t + ' 실측 속도' + (on.acc && PARTS.acc ? ' · 숫자는 10년 사고' : '') + '<br><i style="margin-left:0;background:' + M.spd[2] + '"></i>원활<i style="background:' + M.spd[1] + '"></i>서행<i style="background:' + M.spd[0] + '"></i>정체'];
-    if (sgOn() && SG.n + SG.m > 0 && z14() && MODE !== 'heat' && fresh()) { if (FOLD) out[0] += '<br><i style="margin-left:0;background:#ff2d3b"></i>정지선 띠 = 신호 기록으로 어림한 색'; else out.push('<b>차는 신호 ' + (SG.n + SG.m) + '곳에서 섭니다.</b> 정지선 띠의 색은 서울시 신호 기록으로 어림한 것이고 실제 신호등과 다를 수 있습니다. 신호 기록이 없는 교차로에서는 서지 않습니다.' + (SG.m ? ' 그 가운데 ' + SG.m + '곳은 켜지는 때를 몰라 길이만 기록·계획대로입니다.' : '')); }
+    else if (on.cars && PARTS.cars) out.push(fresh() ? '길 색은 ' + t + '에 받은 실측 속도입니다. <i style="background:' + M.spd[2] + '"></i>원활<i style="background:' + M.spd[1] + '"></i>서행<i style="background:' + M.spd[0] + '"></i>정체. <b>차는 그 속도에 맞춘 모의입니다.</b>' + (PARTS.est !== false ? ' 색이 없는 길은 실측이 없어 그 길의 차는 어림한 속도로 달립니다.' : '') : SPD ? '속도 자료가 ' + t + ' 것이라 지금 값으로 쓰지 않습니다. 그래서 길 색과 차가 나오지 않습니다.' : '속도 자료를 받는 중입니다.');
+    if (FOLD && MODE !== 'heat' && z14() && on.cars && PARTS.cars && fresh()) out = ['<b>' + (MODE === 'nvg' ? '야간투시는 색칠이고 차는 모의입니다.' : MODE === 'night' ? '창문 불빛과 차는 꾸민 것입니다.' : '차는 모의입니다.') + '</b> 길 색은 ' + t + ' 실측 속도' + (PARTS.est !== false ? ' · 색 없는 길의 차는 어림 속도' : '') + (on.acc && PARTS.acc ? ' · 숫자는 10년 사고' : '') + '<br><i style="margin-left:0;background:' + M.spd[2] + '"></i>원활<i style="background:' + M.spd[1] + '"></i>서행<i style="background:' + M.spd[0] + '"></i>정체'];
+    if (sgOn() && SG.n + SG.m > 0 && z14() && MODE !== 'heat' && fresh()) { if (FOLD) out[0] += '<br><i style="margin-left:0;background:#ff2d3b"></i>정지선 띠 = 신호 기록으로 어림한 색'; else out.push('<b>차는 신호 ' + (SG.n + SG.m) + '곳에서 섭니다.</b> 정지선 띠의 색은 서울시 신호 기록으로 어림한 것이고 실제 신호등과 다를 수 있습니다. 신호 기록이 없는 교차로에서는 서지 않습니다.' + (on.cnt && PARTS.cnt !== false ? (map.getZoom() >= 15.6 ? ' 숫자는 남은 초 어림입니다 — <b style="color:#ff2d3b">붉은 숫자</b>는 녹색까지, <b style="color:#12a85c">초록 숫자</b>는 녹색이 끝날 때까지, ↑ 직진 ← 좌회전.' : ' 더 당기면 방향별 남은 초가 나옵니다.') : '') + (SG.m ? ' 그 가운데 ' + SG.m + '곳은 켜지는 때를 몰라 길이만 기록·계획대로입니다(회색 「녹 42」 = 녹색 길이 42초 · 남은 초 아님).' : '')); }
     Object.keys(WAIT).forEach(function (k) { if (on[k]) out.push('<b>' + WAIT[k] + '.</b>'); }); if (on.acc && PARTS.acc && z14() && !FOLD) out.push('사고 숫자는 100m 칸마다 10년 합입니다. 붉은 것은 사망사고가 있던 칸입니다.');
     $('cr').textContent = '© OpenStreetMap 기여자 · 국가교통정보센터 · 서울시' + (on.acc && PARTS.acc ? ' · 도로교통공단' : '') + (on.pol && PARTS.pol ? ' · 경찰청' : '') + (MODE === 'sat' ? ' · 위성 사진 브이월드(국토교통부)' : '');
     S.innerHTML = '<span>' + out.join('<br>') + '</span>'; S.style.display = out.length ? '' : 'none'; }
@@ -456,7 +492,7 @@
       ready = true; on.cctv = PARTS.cctv; on.inc = PARTS.inc; LS('tg_sky_on').split(',').forEach(function (k) { if (PIN.indexOf(k) >= 0) on[k] = true; }); setMode(MODE); fold(true); say(); pinLoad(); $('wait').className = 'off';
       return Promise.all([J(SITE + 'data/base/index.json').then(function (i) { TB = i; TB.has = {}; i.tiles.forEach(function (t) { TB.has[t[0] + '_' + t[1]] = 1; }); baseLoad(); }), Promise.all([J(SITE + 'data/maps/bld6/index.json'), J(SITE + 'data/sky/over-road.json').catch(function () { return { hide: {} }; })]).then(function (a) { OVER = a[1].hide; BI = a[0].tiles; bldLoad(); }), J(SITE + 'data/sky/roads-six.json').then(function (r) { RD = r; prep(); roads(); lanes(true); seed(true); return speedLoad(); }), J(SITE + 'data/sky/names-six.json').then(function (i) { NAMEA = i.items; NAMES = i.items.filter(function (x) { return !/[(]|\d+$/.test(x[0]); }).map(function (x) { return { n: x[0], p: [x[2], x[1]], r: /(사거리|오거리|IC|JC|대교|고가|터미널|전당|광장|역)$/.test(x[0]) ? 0 : 1 }; }); marks(true); })].map(function (p) { return p.catch(function (e) { API.err = String(e); }); }));   // 하나가 안 와도 나머지는 그린다
     }).then(function () { incLoad(); ccList(); API.ok = true; }).catch(function (e) { if (e !== 'off' && !ready) $('wait').innerHTML = '자료를 받지 못했습니다. 통신을 확인하고 다시 열어 주십시오.<br><br><a href="./">지도로 돌아가기</a>'; API.err = String(e); });
-    map.on('render', place); map.on('moveend', function () { if (FOL || ORB) { if (!marks.t || Date.now() - marks.t > 700) { marks.t = Date.now(); seed(); lanes(); baseLoad(); bldLoad(); marks(); } return; } baseLoad(); bldLoad(); peopleLoad(); seed(); lanes(); ccList(); pinLoad(); marks(); say(); hash(); });
+    map.on('render', place); map.on('render', scPlace); map.on('zoomend', function () { focPaint(); }); map.on('moveend', function () { if (FOL || ORB) { if (!marks.t || Date.now() - marks.t > 700) { marks.t = Date.now(); seed(); lanes(); baseLoad(); bldLoad(); marks(); } return; } baseLoad(); bldLoad(); peopleLoad(); seed(); lanes(); ccList(); pinLoad(); marks(); say(); hash(); });
     if (!HOOK.manual) { setInterval(function () { if (!document.hidden) { speedLoad(); incLoad(); } }, 180000); } lastT = NOW(); tick();
   });
 })();

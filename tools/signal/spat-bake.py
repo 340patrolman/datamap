@@ -103,21 +103,56 @@ def kd_get(label):
     return max(v, kd_pool(label))
 
 
+def put_json(path, obj):
+    """임시 파일에 다 쓰고 디스크까지 내려보낸 뒤 바꿔 끼운다 — PC 가 갑자기 꺼져도 반쯤 쓰인(또는 0 으로 찬) 파일이 남지 않게(2026-12-31 13:17 집 PC keyday.json 이 안 읽혔다)"""
+    t = '%s.%d.tmp' % (path, os.getpid())
+    with open(t, 'w', encoding='utf-8') as f:
+        json.dump(obj, f, ensure_ascii=False); f.flush(); os.fsync(f.fileno())
+    os.replace(t, path)
+
+
+def kd_repair():
+    """(2026-12-31) 장부가 깨져 거듭 안 읽히면 옆으로 치우고 새로 만든다 — 그대로 두면 kd_add 가 하루 종일 한 번도 못 적는다.
+    오늘 센 수는 짝 기록(kd_pool)과 오늘 받은 원자료(fusion/<날짜>.jsonl.gz 의 줄 수) 가운데 큰 쪽에서 다시 시작한다 — 덜 세서 한도를 넘지 않게"""
+    n = {}
+    try:
+        with gzip.open(os.path.join(RAW, 'fusion', kd_today().replace('-', '') + '.jsonl.gz'), 'rt', encoding='utf-8') as f:
+            for ln in f:
+                k = json.loads(ln).get('key')
+                if k: n[k] = n.get(k, 0) + 1
+    except Exception:
+        pass                                                  # 끝이 잘렸으면 읽힌 데까지만 센다
+    d = {'day': kd_today()}
+    for k in ('KEY1', 'KEY2'):
+        d[k] = max(n.get(k, 0), kd_pool(k))
+    try:
+        os.replace(kd_path(), kd_path() + '.bad')
+    except Exception:
+        pass
+    put_json(kd_path(), d); print(datetime.datetime.now().strftime('%Y%m%d_%H%M%S'), '[장부] keyday.json 이 깨져 다시 만들었다 ·', ' · '.join('%s %d' % (k, d[k]) for k in ('KEY1', 'KEY2')), flush=True)
+
+
 def kd_add(label):
     """열쇠의 오늘 호출 수 +1 — 세 수집이 같은 파일을 쓴다(읽고 고쳐 쓰기 사이가 짧아 겹침은 드물다 · 겹쳐도 하나 덜 셀 뿐)"""
-    for _ in range(3):
+    bad = 0
+    for _ in range(6):
         try:
             try:
-                d = json.load(open(kd_path(), encoding='utf-8'))
+                with open(kd_path(), encoding='utf-8') as f: d = json.load(f)
+                if not isinstance(d, dict): raise ValueError('장부 꼴이 아니다')
             except FileNotFoundError:
                 d = {}
+            except ValueError:                                # 내용이 깨졌다(JSON·글자) — 세 번 거듭이면 다시 만든다
+                bad += 1
+                if bad >= 3: kd_repair()
+                else: time.sleep(0.2)
+                continue
             except Exception:
                 time.sleep(0.2); continue                     # 읽다 실패(다른 수집이 바꾸는 중)면 0 부터 세지 말고 다시 읽는다
             if d.get('day') != kd_today():
                 d = {'day': kd_today()}
             d[label] = max(d.get(label, 0), kd_pool(label) - 1) + 1   # 짝 기록보다 작아졌으면 바로잡는다
-            t = kd_path() + '.%d.tmp' % os.getpid()
-            json.dump(d, open(t, 'w', encoding='utf-8')); os.replace(t, kd_path())
+            put_json(kd_path(), d)
             return d[label]
         except Exception:
             time.sleep(0.2)
@@ -193,7 +228,7 @@ class KeyPool:
 
     def save(self):
         try:
-            json.dump({'ep': self.ep, 'at': time.time(), 'st': self.st}, open(self.f, 'w', encoding='utf-8'), ensure_ascii=False)
+            put_json(self.f, {'ep': self.ep, 'at': time.time(), 'st': self.st})
         except Exception:
             pass
 

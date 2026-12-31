@@ -10,6 +10,17 @@ def log(m):
 def git(*a):
     r = subprocess.run(['git'] + list(a), cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace', creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))  # 2026-11-21 pythonw 에서 git 을 부를 때 검은 창이 떠 게임이 끊김 — 창 없이
     return r.returncode, (r.stdout + r.stderr).strip()
+def other_pc_leads():
+    """(2026-12-31) 두 PC 에 같은 예약을 둔다 — 신호 수집을 다른 PC 가 맡고 있으면(tools/signal/sweep-guard.py 가 10분 안에 「맡음」이라 적었으면) 이 PC 는 쉰다. 적힌 것이 없으면 예전처럼 돈다."""
+    import glob, json, socket
+    for p in glob.glob(os.path.join(os.path.dirname(ROOT), '07_API키', 'out', 'tdata', 'hb_*.json')):
+        try:
+            d = json.load(open(p, encoding='utf-8'))
+            if d.get('host') != socket.gethostname() and d.get('role') == 'active' and time.time() - d.get('ts', 0) < 600: return d.get('host')
+        except Exception: pass
+    return None
+_o = other_pc_leads()
+if _o: log('다른 PC(%s)가 맡고 있어 쉰다' % _o); sys.exit(0)
 try:
     spec = importlib.util.spec_from_file_location('fb', os.path.join(ROOT, 'tools', 'flow-bake.py')); fb = importlib.util.module_from_spec(spec); spec.loader.exec_module(fb)
     fb.bake_live(AREA)

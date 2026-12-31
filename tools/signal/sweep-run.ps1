@@ -3,14 +3,27 @@
 #   Claude Code 세션이 꺼져 있어도 돈다(이 PC 가 켜져 있는 동안) · 15분마다 data/sigdir-seoul.json 만 자동 커밋·푸시(열쇠 검사 통과 때만)
 #   ③ (2026-10-14) Fusion 지금 한 줄 → 새 닻(spat-bake.py fusion · 둘째 열쇠 · 07~22시 1분에 한 번 · 하루 900 · 원자료 .._API키\out	datausion\)
 #   켜기 = tools\home\신호수집_켜기.bat · 끄기 = tools\home\신호수집_끄기.bat · 기록 = ..\07_API키\out\tdata\sweep_t.log · sweep_p.log
-param([switch]$Stop)
+#   (2026-12-31) 두 PC(집 PC · 항시컴)가 번갈아 맡는다 — 인자 없이 부르면 「맡은 PC」 지킴이(sweep-guard.py)만 띄우고, 수집기는 지킴이가 이 PC 가 맡았을 때 -Run 으로 띄운다
+#     -Run = 수집기 넷을 띄움(지킴이가 부른다) · -Halt = 수집기만 멈춤(지킴이가 내려놓을 때) · -Stop = 지킴이와 수집기 모두 멈춤 · -Count = 도는 수집기 수
+#     누가 맡았나 = py -3.12 -X utf8 tools\signal\sweep-guard.py status · 지킴이 기록 = ..\07_API키\out\tdata\guard.log
+param([switch]$Stop, [switch]$Run, [switch]$Halt, [switch]$Count)
 $ErrorActionPreference = 'SilentlyContinue'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $log = Join-Path (Split-Path -Parent $root) '07_API키\out\tdata'
 $all = Get-CimInstance Win32_Process | Where-Object { ($_.CommandLine -like '*spat-bake.py*sweep*' -or $_.CommandLine -like '*spat-bake.py*fusion*') -and $_.Name -notlike 'powershell*' -and $_.Name -notlike 'bash*' }
-if ($Stop) {
+$guard = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*sweep-guard.py*' -and $_.CommandLine -notlike '*status*' -and $_.Name -notlike 'powershell*' -and $_.Name -notlike 'bash*' }
+if ($Count) { Write-Output ("수집기 " + @($all).Count); exit 0 }
+if ($Stop -or $Halt) {
+  if ($Stop) { $guard | ForEach-Object { Stop-Process -Id $_.ProcessId -Force } }
   $all | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
   Write-Output ("멈춤 " + @($all).Count + "개")
+  exit 0
+}
+if (-not $Run) {
+  if (-not (Test-Path $log)) { New-Item -ItemType Directory -Force $log | Out-Null }
+  if (@($guard).Count) { Write-Output '지킴이가 돌고 있다'; exit 0 }
+  Start-Process -WindowStyle Hidden -FilePath 'py' -ArgumentList @('-3.12', '-X', 'utf8', '-u', 'tools\signal\sweep-guard.py') -WorkingDirectory $root -RedirectStandardOutput (Join-Path $log 'guard.log') -RedirectStandardError (Join-Path $log 'guard.err')
+  Write-Output '지킴이를 띄웠다(이 PC 가 맡을 차례면 지킴이가 수집기를 띄운다)'
   exit 0
 }
 $hasP = @($all | Where-Object { $_.CommandLine -like '*--api p*' }).Count

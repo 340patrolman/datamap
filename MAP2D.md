@@ -1223,7 +1223,7 @@ shareCard a10·f10 추가 · 복원 a10 = A10 에서 가장 가까운 칸(20m �
 * 단지 카드에 「📐 공시가격 대비 · 📈 기간 변화」 칸(면적마다 최근 실거래 · 공시가격 · 배수 + 이 단지·구 가운데값 + 3·6·12개월 변화) — 층을 안 켜도 붙는다.
 * **셈법은 두 곳에 있다**(gap.js `calc` · homegap-bake.py `calc`) — 고치면 같이. 검사 `pagecheck.py gap`(27줄 · 서초에서 화면 셈 = 구운 값 · 다섯 색 · 예산 · 카드 칸 · 「사고팔기를 권하는 값이 아닙니다」 글 · 「저평가·추천·유망」 낱말 없음). 실거래·공시가격을 다시 구우면 home-gap.json 도 다시(data-check 31일).
 * 화면 글에서 빼지 않는다: 「잰 값일 뿐, 사고팔기를 권하는 값이 아닙니다」 · 「배수가 낮다고 싸다는 뜻이 아닙니다」 · 「지금 나온 매물(호가)은 공공자료에 없어 쓰지 않았습니다」.
-* ⚠ 이 PC 에는 data/r/index.json(집 PC 빌드 출력)이 없어 `ai-guide-bake.py` 를 못 돌렸다 → 집 PC 에서 한 번(home-gap.json 이 목록에 실리게). 로컬 검사는 data/r/manifest-11.json(서울 권역 manifest 사본)과 data/r/11650(권역 저장소 폴더를 이어 붙임 · git 밖)이 있어야 돈다.
+* **v2.460.1(같은 날 · 형님 「전권」)** — ① `ai-guide-bake.py` 가 data/r 빌드 출력이 없는 PC 에서도 돈다: 없으면 권역 저장소(`../datamap-data-*/manifest.json` · 사이트에 올라가 있는 것과 같은 파일)에서 구 목록·층을 시도 코드 차례로 읽는다 → 이 PC 에서 구워 home-gap.json 이 자료 길잡이에 실림(앞 판과 맞대 달라진 것 = home-gap 더해짐 · nav-seoul.json 빠짐(git 밖 파일이라 사이트에 없다 — 404 확인) · itscctv 구 수 · 날짜뿐). ② `home-bake.py build` 가 끝에서 `homegap-bake.py --src data/r` 을 저절로 돌린다 → 실거래 새 달을 구우면 home-gap.json 도 같이 바뀌니 **같이 커밋**. 읽은 구가 지금 파일의 80% 미만이면 덮지 않는다(`--force`). 공시가격(hp-bake)만 다시 구웠을 때는 손으로. 로컬 검사는 data/r/manifest-11.json(서울 권역 manifest 사본)과 data/r/11650(권역 저장소 폴더를 이어 붙임 · git 밖)이 있어야 돈다.
 
 ## v2.460.1 🕰 평소 속도 파일을 받다 끊기면 다시 받기
 

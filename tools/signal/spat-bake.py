@@ -2194,25 +2194,39 @@ class Meter:
         return None
 
 
+def fz_had():
+    """앞 시험(fzlen/check_*.jsonl)에서 이미 잰 교차로 번호"""
+    S = set()
+    for f in glob.glob(os.path.join(ME_DIR, 'check_*.jsonl')):
+        for ln in open(f, encoding='utf-8'):
+            try:
+                S.add(json.loads(ln)['id'])
+            except Exception:
+                continue
+    return S
+
+
 def fzcheck(want=30):
     """(집 PC 시험) 실시간으로 잰 신호 길이를 **같은 요일 갈래·같은 시(時)의 옛 상태 기록**과 견준다 — 통과하면 fzlen_ok.json 을 남겨 그때부터 지도 기록에 넣는다.
     부르는 수 = 교차로마다 대여섯 번(30곳이면 200번 안팎) · 열쇠마다 하루 999 안에서만 · 수집기가 도는 동안 같이 돌려도 된다(장부를 같이 쓴다)"""
     P = KeyPool('fusion', gap=30); M = Meter(); its = json.load(open(os.path.join(ROOT, 'data', 'sigdir-seoul.json'), encoding='utf-8'))['its']; done, tried, ncall = [], set(), 0; t0 = time.time()
     os.makedirs(ME_DIR, exist_ok=True); logf = os.path.join(ME_DIR, 'check_%s.jsonl' % datetime.datetime.now().strftime('%Y%m%d_%H%M'))
+    had = fz_had()                                         # 앞 시험에서 이미 잰 곳 — 뒤로 미룬다(fzeval 이 앞 시험과 합쳐 가리므로 새 곳을 재야 수가 는다)
+    settled = lambda r: r['to'][:2] != r['from'][:2] or int(r['to'][3:5]) >= FZ_SETTLE   # 정각 뒤 FZ_SETTLE 분 안에서만 받은 옛 기록은 계획이 바뀌는 동안의 주기일 수 있다(2026-12-31 4044·3038) — 버리지 않고 뒤로 미룬다
     def refs(now):
         k9 = datetime.datetime.fromtimestamp(now + 9 * 3600, datetime.timezone.utc); cl = cls_of((k9.weekday() + 1) % 7, k9.strftime('%Y-%m-%d')); out = []
         for i, rs in its.items():
             L = [r for r in rs if r.get('src') == 'p' and not r.get('rt') and r.get('ci') and cls_of(r['dow'], r['day']) == cl and int(r['from'][:2]) == k9.hour]
             if L and i not in tried and i not in M.J:
-                out.append((max(L, key=lambda r: r['day'])['day'], i, max(L, key=lambda r: r['day'])))
-        out.sort(key=lambda z: (z[0], z[1]), reverse=True); return out
+                r = max(L, key=lambda r: (settled(r), r['day'])); out.append((i not in had, settled(r), r['day'], i, r))
+        out.sort(key=lambda z: z[:4], reverse=True); return out
     P.refresh()
     while len(done) < want and time.time() - t0 < 4 * 3600 and len(tried) < 4 * want:
         now = time.time(); mm = int(now % 3600 // 60)
         if len(M.J) < 3 and FZ_SETTLE <= mm <= 50:
             R9 = refs(now)
             if R9:
-                _, i, r = R9[0]; tried.add(i); c0, yb, _ = me_prior([r], cls_of(r['dow'], r['day']), int(r['from'][:2])); M.start(i, c0, yb, now); M.J[i]['ref'] = r
+                *_, i, r = R9[0]; tried.add(i); c0, yb, _ = me_prior([r], cls_of(r['dow'], r['day']), int(r['from'][:2])); M.start(i, c0, yb, now); M.J[i]['ref'] = r
         q = M.due(now)
         if not q:
             nx = M.next(); time.sleep(min(20, max(1, (nx or now + 20) - now))); continue

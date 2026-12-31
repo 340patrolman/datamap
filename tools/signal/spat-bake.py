@@ -103,21 +103,64 @@ def kd_get(label):
     return max(v, kd_pool(label))
 
 
+def put_json(path, obj):
+    """임시 파일에 다 쓰고 디스크까지 내려보낸 뒤 바꿔 끼운다 — PC 가 갑자기 꺼져도 반쯤 쓰인(또는 0 으로 찬) 파일이 남지 않게(2026-12-31 13:17 집 PC keyday.json 이 안 읽혔다)"""
+    t = '%s.%d.tmp' % (path, os.getpid())
+    with open(t, 'w', encoding='utf-8') as f:
+        json.dump(obj, f, ensure_ascii=False); f.flush(); os.fsync(f.fileno())
+    for n in range(5):
+        try:
+            os.replace(t, path); return
+        except OSError:                                       # 윈도우에서 Syncthing·다른 수집이 그 파일을 읽는 중이면 바꿔 끼우기가 거부된다 — 잠깐 뒤 다시(2026-12-31 두 PC 가 이 폴더를 같이 본다)
+            if n == 4:
+                try: os.remove(t)
+                except OSError: pass
+                raise
+            time.sleep(0.2)
+
+
+def kd_repair():
+    """(2026-12-31) 장부가 깨져 거듭 안 읽히면 옆으로 치우고 새로 만든다 — 그대로 두면 kd_add 가 하루 종일 한 번도 못 적는다.
+    오늘 센 수는 짝 기록(kd_pool)과 오늘 받은 원자료(fusion/<날짜>.jsonl.gz 의 줄 수) 가운데 큰 쪽에서 다시 시작한다 — 덜 세서 한도를 넘지 않게"""
+    n = {}
+    try:
+        with gzip.open(os.path.join(RAW, 'fusion', kd_today().replace('-', '') + '.jsonl.gz'), 'rt', encoding='utf-8') as f:
+            for ln in f:
+                k = json.loads(ln).get('key')
+                if k: n[k] = n.get(k, 0) + 1
+    except Exception:
+        pass                                                  # 끝이 잘렸으면 읽힌 데까지만 센다
+    d = {'day': kd_today()}
+    for k in ('KEY1', 'KEY2'):
+        d[k] = max(n.get(k, 0), kd_pool(k))
+    try:
+        os.replace(kd_path(), kd_path() + '.bad')
+    except Exception:
+        pass
+    put_json(kd_path(), d); print(datetime.datetime.now().strftime('%Y%m%d_%H%M%S'), '[장부] keyday.json 이 깨져 다시 만들었다 ·', ' · '.join('%s %d' % (k, d[k]) for k in ('KEY1', 'KEY2')), flush=True)
+
+
 def kd_add(label):
     """열쇠의 오늘 호출 수 +1 — 세 수집이 같은 파일을 쓴다(읽고 고쳐 쓰기 사이가 짧아 겹침은 드물다 · 겹쳐도 하나 덜 셀 뿐)"""
-    for _ in range(3):
+    bad = 0
+    for _ in range(6):
         try:
             try:
-                d = json.load(open(kd_path(), encoding='utf-8'))
+                with open(kd_path(), encoding='utf-8') as f: d = json.load(f)
+                if not isinstance(d, dict): raise ValueError('장부 꼴이 아니다')
             except FileNotFoundError:
                 d = {}
+            except ValueError:                                # 내용이 깨졌다(JSON·글자) — 세 번 거듭이면 다시 만든다
+                bad += 1
+                if bad >= 3: kd_repair()
+                else: time.sleep(0.2)
+                continue
             except Exception:
                 time.sleep(0.2); continue                     # 읽다 실패(다른 수집이 바꾸는 중)면 0 부터 세지 말고 다시 읽는다
             if d.get('day') != kd_today():
                 d = {'day': kd_today()}
             d[label] = max(d.get(label, 0), kd_pool(label) - 1) + 1   # 짝 기록보다 작아졌으면 바로잡는다
-            t = kd_path() + '.%d.tmp' % os.getpid()
-            json.dump(d, open(t, 'w', encoding='utf-8')); os.replace(t, kd_path())
+            put_json(kd_path(), d)
             return d[label]
         except Exception:
             time.sleep(0.2)
@@ -193,7 +236,7 @@ class KeyPool:
 
     def save(self):
         try:
-            json.dump({'ep': self.ep, 'at': time.time(), 'st': self.st}, open(self.f, 'w', encoding='utf-8'), ensure_ascii=False)
+            put_json(self.f, {'ep': self.ep, 'at': time.time(), 'st': self.st})
         except Exception:
             pass
 
@@ -2151,25 +2194,39 @@ class Meter:
         return None
 
 
+def fz_had():
+    """앞 시험(fzlen/check_*.jsonl)에서 이미 잰 교차로 번호"""
+    S = set()
+    for f in glob.glob(os.path.join(ME_DIR, 'check_*.jsonl')):
+        for ln in open(f, encoding='utf-8'):
+            try:
+                S.add(json.loads(ln)['id'])
+            except Exception:
+                continue
+    return S
+
+
 def fzcheck(want=30):
     """(집 PC 시험) 실시간으로 잰 신호 길이를 **같은 요일 갈래·같은 시(時)의 옛 상태 기록**과 견준다 — 통과하면 fzlen_ok.json 을 남겨 그때부터 지도 기록에 넣는다.
     부르는 수 = 교차로마다 대여섯 번(30곳이면 200번 안팎) · 열쇠마다 하루 999 안에서만 · 수집기가 도는 동안 같이 돌려도 된다(장부를 같이 쓴다)"""
     P = KeyPool('fusion', gap=30); M = Meter(); its = json.load(open(os.path.join(ROOT, 'data', 'sigdir-seoul.json'), encoding='utf-8'))['its']; done, tried, ncall = [], set(), 0; t0 = time.time()
     os.makedirs(ME_DIR, exist_ok=True); logf = os.path.join(ME_DIR, 'check_%s.jsonl' % datetime.datetime.now().strftime('%Y%m%d_%H%M'))
+    had = fz_had()                                         # 앞 시험에서 이미 잰 곳 — 뒤로 미룬다(fzeval 이 앞 시험과 합쳐 가리므로 새 곳을 재야 수가 는다)
+    settled = lambda r: r['to'][:2] != r['from'][:2] or int(r['to'][3:5]) >= FZ_SETTLE   # 정각 뒤 FZ_SETTLE 분 안에서만 받은 옛 기록은 계획이 바뀌는 동안의 주기일 수 있다(2026-12-31 4044·3038) — 버리지 않고 뒤로 미룬다
     def refs(now):
         k9 = datetime.datetime.fromtimestamp(now + 9 * 3600, datetime.timezone.utc); cl = cls_of((k9.weekday() + 1) % 7, k9.strftime('%Y-%m-%d')); out = []
         for i, rs in its.items():
             L = [r for r in rs if r.get('src') == 'p' and not r.get('rt') and r.get('ci') and cls_of(r['dow'], r['day']) == cl and int(r['from'][:2]) == k9.hour]
             if L and i not in tried and i not in M.J:
-                out.append((max(L, key=lambda r: r['day'])['day'], i, max(L, key=lambda r: r['day'])))
-        out.sort(key=lambda z: (z[0], z[1]), reverse=True); return out
+                r = max(L, key=lambda r: (settled(r), r['day'])); out.append((i not in had, settled(r), r['day'], i, r))
+        out.sort(key=lambda z: z[:4], reverse=True); return out
     P.refresh()
     while len(done) < want and time.time() - t0 < 4 * 3600 and len(tried) < 4 * want:
         now = time.time(); mm = int(now % 3600 // 60)
         if len(M.J) < 3 and FZ_SETTLE <= mm <= 50:
             R9 = refs(now)
             if R9:
-                _, i, r = R9[0]; tried.add(i); c0, yb, _ = me_prior([r], cls_of(r['dow'], r['day']), int(r['from'][:2])); M.start(i, c0, yb, now); M.J[i]['ref'] = r
+                *_, i, r = R9[0]; tried.add(i); c0, yb, _ = me_prior([r], cls_of(r['dow'], r['day']), int(r['from'][:2])); M.start(i, c0, yb, now); M.J[i]['ref'] = r
         q = M.due(now)
         if not q:
             nx = M.next(); time.sleep(min(20, max(1, (nx or now + 20) - now))); continue
@@ -2190,15 +2247,35 @@ def fzcheck(want=30):
             done.append({'id': i, 'ref': ref['day'] + ' ' + ref['from'], 'c_old': ref['ci'], 'c_new': rec['ci'], 'dg': D, 'n': s['n']})
             open(logf, 'a', encoding='utf-8').write(json.dumps(dict(done[-1], rows=rows), ensure_ascii=False) + '\n')
             print(i, '옛', done[-1]['ref'], '주기', ref['ci'], '→', rec['ci'], '녹색 차이', D, '읽은 줄', s['n'], flush=True)
-    same = [d for d in done if abs(d['c_old'] - d['c_new']) <= 1]; D = [abs(v) for d in same for v in d['dg']]
+    return fzjudge(done, len(tried), ncall)
+
+
+def fzjudge(done, tried=None, ncall=None, changed=()):
+    """잰 것들로 통과를 가린다. changed = **T-GIS 현시도로 신호 시간이 바뀐 것을 확인한** 교차로 번호 — 옛 실측이 정답이 아니므로 셈에서 뺀다(확인 없이 넣지 않는다)"""
+    use = [d for d in done if d['id'] not in changed]; same = [d for d in use if abs(d['c_old'] - d['c_new']) <= 1]; D = [abs(v) for d in same for v in d['dg']]
     ok = 100.0 * sum(v <= 2 for v in D) / len(D) if D else 0.0; passed = len(same) >= 20 and len(D) >= 50 and ok >= ME_PASS
-    res = {'at': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'tried': len(tried), 'measured': len(done), 'same_cycle': len(same), 'moves': len(D), 'within2': round(ok, 1), 'median': statistics.median(D) if D else None, 'max': max(D) if D else None, 'calls': ncall, 'pass': passed}
-    print('── 합: 불러 본 교차로 %(tried)d · 잰 것 %(measured)d · 옛 기록과 주기가 같은 것 %(same_cycle)d · 견준 이동류 %(moves)d · 녹색 ±2초 %(within2)s%% · 가운데 차이 %(median)s초 · 가장 큰 차이 %(max)s초 · 부른 횟수 %(calls)d' % res)
+    res = {'at': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'tried': tried, 'measured': len(done), 'tgis_changed': sorted(d['id'] for d in done if d['id'] in changed), 'same_cycle': len(same), 'moves': len(D), 'within2': round(ok, 1), 'median': statistics.median(D) if D else None, 'max': max(D) if D else None, 'calls': ncall, 'pass': passed}
+    odd = [d for d in use if abs(d['c_old'] - d['c_new']) > 1 or any(abs(v) > 2 for v in d['dg'])]
+    if odd: print('옛 실측과 다른 곳(T-GIS 현시도로 바뀐 것인지 볼 곳):', ' · '.join('%s(옛 %s · 주기 %s→%s · 녹색 차이 %s)' % (d['id'], d['ref'], d['c_old'], d['c_new'], d['dg']) for d in odd))
+    print('── 합: 불러 본 교차로 %(tried)s · 잰 것 %(measured)d · T-GIS 로 바뀐 것을 확인해 뺀 곳 ' % res + str(len(res['tgis_changed'])) + ' · 옛 기록과 주기가 같은 것 %(same_cycle)d · 견준 이동류 %(moves)d · 녹색 ±2초 %(within2)s%% · 가운데 차이 %(median)s초 · 가장 큰 차이 %(max)s초 · 부른 횟수 %(calls)s' % res)
     if passed:
         atomic_write(ME_OK, json.dumps(res, ensure_ascii=False)); print('통과 — 이제부터 잰 길이를 지도 기록에 넣는다(fzlen_ok.json · 지우면 다시 멈춘다)')
     else:
         print('통과 못 함(교차로 20 · 이동류 50 · %d%% 이상이어야) — 잰 길이는 따로 두고 지도에는 넣지 않는다' % ME_PASS)
     return res
+
+
+def fzeval(changed=()):
+    """(통신 없음) 지금까지 한 시험 기록(fzlen/check_*.jsonl)을 모아 다시 가린다 — 같은 교차로는 가장 나중 것 하나.
+    시험이 시간 끝에 걸려 모자라면 fzcheck 를 이어 돌린 뒤 이것으로 합친다"""
+    L = {}
+    for f in sorted(glob.glob(os.path.join(ME_DIR, 'check_*.jsonl'))):
+        for ln in open(f, encoding='utf-8'):
+            try:
+                d = json.loads(ln); L[d['id']] = d
+            except Exception:
+                continue
+    return fzjudge(list(L.values()), changed=set(changed))
 
 
 def fz_get(itst, kl):
@@ -2456,6 +2533,8 @@ if __name__ == '__main__':
         fusion('--sample' in a, [x for x in a[1:] if x.isdigit()] or None)
     elif a and a[0] == 'fzcheck':
         fzcheck(int(a[1]) if len(a) > 1 else 30)
+    elif a and a[0] == 'fzeval':
+        fzeval([x for x in a[1:] if x.isdigit()])   # 번호 = T-GIS 현시도로 신호 시간이 바뀐 것을 확인한 교차로
     elif a and a[0] == 'pooltest':
         pooltest()
     elif a and a[0] == 'testp':

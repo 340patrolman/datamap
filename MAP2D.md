@@ -1229,3 +1229,4 @@ shareCard a10·f10 추가 · 복원 a10 = A10 에서 가장 가까운 칸(20m �
 
 * 구 파일 하나라도 못 받으면 20초 뒤 다시 받는다(`nrEnsure` · `NR.bad`). 전에는 그 시각이 지날 때까지 다시 받지 않아, 폰 신호가 약하면 길 색과 차가 빈 채였다(2026-12-30).
 * 같이 넣음 — 자동 올리기 스스로 풀기(tools/signal/spat-bake.py `publish` · tools/live-refresh.py): 올리기가 거부되면 원격을 합쳐서(`git pull --no-rebase`) 한 번 더 올린다. 자료가 겹쳐 못 합치면 그만두고 기록만 남긴다. 12-30 12:24 다른 PC 의 커밋과 갈라져 22시간 못 올린 일 때문(HANDOFF_20261229.md 「2026-12-31」). 고친 수집기는 `sweep-run.ps1 -Stop` → `sweep-run.ps1` 로 다시 띄워야 적용된다.
+* (2026-12-31 11시 덧붙임) 위 `git pull --no-rebase` 는 원격이 바꾼 파일을 이 PC 가 커밋 안 한 채 들고 있으면 또 막힌다(11:04 · 11:15, data/ai.json · ai-catalog.json). 그래서 `tools/push-merge.py` 로 바꿨다 — 커밋끼리만 합쳐(`git merge-tree`) 올리고 작업 폴더는 건드리지 않는다. 같은 자료를 서로 다르게 고친 때만 멈춘다.

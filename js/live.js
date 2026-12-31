@@ -103,6 +103,7 @@
   function card(title, s) {
     var h = '<div class="cd"><h4>' + esc(title) + '</h4>';
     var hd = s.mode === 'buy' ? '집값 최대 <b>' + man(s.house.price) + '원</b>' : s.mode === 'jeonse' ? '보증금 최대 <b>' + man(s.house.deposit) + '원</b>' : '보증금 ' + man(s.house.deposit) + '원 · 월세 최대 <b>' + man(s.house.monthlyMax) + '원</b>';
+    if (s.mode === 'buy' && s.house.price > 0) hd += '<button class="m2d-mapbud" data-mapbud="' + Math.round(s.house.price / 10000) + '">🗺 이 값 아래 단지만 지도에서 보기</button>';
     h += '<div>' + hd + '</div><div class="big"><div><small>처음</small><b>' + man(s.first) + '</b></div><div><small>매달</small><b>' + man(s.monthly) + '</b></div><div><small>해마다</small><b>' + man(s.yearly) + '</b></div></div>';
     if (s.house.loan && s.house.loan.why) h += '<div class="s">대출을 묶은 조건: <b>' + esc(s.house.loan.why) + '</b></div>'; else if (s.house.why) h += '<div class="s">대출을 묶은 조건: <b>' + esc(s.house.why) + '</b></div>';
     h += burdenBox(s) + cmpBox(s);

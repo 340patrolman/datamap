@@ -26,6 +26,7 @@ PAGES = {
     'meas': {'src': 'gargo/measure.html', 'url': '/gargo/__mcheck.html', 'js': '/tools/check/measure-check.js', 'wait': 40},
     'map': {'src': 'index.html', 'url': '/__check.html#lat=37.4919&lon=127.0076', 'js': '/tools/check/map-check.js', 'wait': 90},
     'link': {'src': 'index.html', 'url': '/__lcheck.html#lat=37.50200&lon=127.00347&ly=tgis,sig,acc,cam,bus', 'js': '/tools/check/link-check.js', 'wait': 60},   # T-Book 이 여는 주소(v2.456.1)
+    'gap': {'src': 'index.html', 'url': '/__gcheck.html#lat=37.4919&lon=127.0076&ly=home', 'js': '/tools/check/gap-check.js', 'wait': 110},   # 공시가격 대비·기간 변화·예산 거르기(v2.460.0)
     'pub': {'src': 'index.html', 'url': '/__pcheck.html#lat=37.4919&lon=127.0076&ly=utc,lutic,sigu,pri,acc', 'js': '/tools/check/pub-check.js', 'wait': 60, 'gate': 'g'},   # 일반용 기기에서 감추기(v2.450.0)
     'shop': {'src': 'index.html', 'url': '/__scheck.html', 'js': '/tools/check/shop-check.js', 'wait': 110, 'gate': 'g'},   # 개업 첫 화면(v2.451.0)
     'skyn': {'src': 'sky.html', 'url': '/__skncheck.html#at=37.49182,127.00764,16.2,60,-18', 'js': '/tools/check/sky-normal-check.js', 'wait': 70, 'pre': '<script>window.SKY_TEST={stale:1};</script>', 'gl': 1},   # 입체 지도 — 실측이 묵었을 때 평소 속도로(v2.459.0)

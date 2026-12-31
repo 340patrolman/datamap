@@ -108,11 +108,11 @@
      지금 실측이 아니라는 글을 화면에서 빼지 않는다. 실측이 다시 오면 바로 실측으로 돌아간다 */
   var NR = { m: null, idx: null, idxP: null, gu: {}, key: '', f: null };
   var SM = function () { return fresh() ? SPD.m : NR.m; }, HAVE = function () { return !!SM(); }, NRON = function () { return !fresh() && !!NR.m; };
-  function nrEnsure() { var f = !!fresh(); if (NR.f !== null && NR.f !== f && RD) { NR.f = f; roads(); seed(true); say(); } NR.f = f; if (!SPD || f || PARTS.nrm === false || !map) return;
+  function nrEnsure() { var f = !!fresh(); if (NR.f !== null && NR.f !== f && RD) { NR.f = f; roads(); seed(true); say(); } NR.f = f; if (!SPD || f || PARTS.nrm === false || !map || NR.bad && Date.now() - NR.bad < 15000) return;   /* 받다 끊긴 구가 있으면 20초 뒤 다시 받는다 — 전에는 그 시각이 지날 때까지 다시 안 받아 길 색·차가 빈 채였다(2026-12-30) */
     var c = map.getCenter(), d = new Date(Date.now() + 324e5), w = d.getUTCDay(), key = (w === 0 ? 3 : w === 6 ? 2 : w === 5 ? 1 : 0) + '-' + d.getUTCHours();
     NR.idxP = NR.idxP || J(SITE + 'data/spd-normal-six/index.json').then(function (j) { NR.idx = j; }).catch(function () { NR.idxP = null; });
     NR.idxP.then(function () { if (!NR.idx) return; var P = [], G = [], mg = 0.02; Object.keys(NR.idx.gu || {}).forEach(function (g) { var b = NR.idx.gu[g].bbox; if (c.lng < b[0] - mg || c.lng > b[2] + mg || c.lat < b[1] - mg || c.lat > b[3] + mg) return; if (!NR.gu[g]) NR.gu[g] = J(SITE + 'data/' + NR.idx.gu[g].file).catch(function () { NR.gu[g] = null; return null; }); P.push(NR.gu[g]); G.push(g); });
-      var k2 = key + '|' + G.join(); if (NR.key === k2) return; Promise.all(P).then(function (A) { if (NR.key === k2) return; var m = {}, n = 0; A.forEach(function (j) { if (!j || !j.links) return; Object.keys(j.links).forEach(function (id) { var x = j.links[id][key]; if (x && x[0] > 0) { m[id] = x[0]; n++; } }); }); NR.key = k2; NR.m = n ? m : null; NR.n = n; if (RD && !fresh()) { roads(); seed(true); } say(); }); });
+      var k2 = key + '|' + G.join(); if (NR.key === k2) return; Promise.all(P).then(function (A) { if (NR.key === k2) return; var m = {}, n = 0; A.forEach(function (j) { if (!j || !j.links) return; Object.keys(j.links).forEach(function (id) { var x = j.links[id][key]; if (x && x[0] > 0) { m[id] = x[0]; n++; } }); }); var bad = A.some(function (j) { return !j; }); NR.key = bad ? '' : k2; NR.bad = bad ? Date.now() : 0; if (bad) setTimeout(nrEnsure, 20000); NR.m = n ? m : null; NR.n = n; if (RD && !fresh()) { roads(); seed(true); } say(); }); });
   }
   function grade(v, g) { return g <= 2 ? (v < 40 ? 0 : v < 70 ? 1 : 2) : (v < 15 ? 0 : v < 30 ? 1 : 2); }   // 지도의 소통 색(spdCol)과 같은 선
   function roads() {

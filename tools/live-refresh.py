@@ -23,6 +23,10 @@ try:
     c, o = git('commit', '-m', 'live: 실시간 도시데이터·UTIC 돌발 다시 받음 ' + time.strftime('%m-%d %H:%M') + '\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>', '--', *FILES)
     if c: log('커밋 실패 ' + o[-200:]); sys.exit(1)
     c, o = git('push', '-q', 'origin', 'main')
+    if c:   # (2026-12-31) 다른 PC 가 먼저 올렸으면 합쳐서 한 번 더 — 12-30 12:25 이 커밋이 받지 않고 쌓여 갈라졌고, 그 뒤 신호 수집기까지 22시간 못 올렸다
+        c2, o2 = git('pull', '-q', '--no-rebase', '--no-edit', 'origin', 'main')
+        if c2: git('merge', '--abort')
+        else: c, o = git('push', '-q', 'origin', 'main')
     log('올림' if c == 0 else '올리기 실패(다음 판에 같이 올라간다) ' + o[-200:])
 except Exception as e:
     log('오류 ' + repr(e)[:300]); sys.exit(1)

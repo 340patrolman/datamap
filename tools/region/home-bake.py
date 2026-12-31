@@ -221,6 +221,11 @@ def build():
     IX['layers']['home'] = '주택 실거래(아파트·오피스텔·연립다세대 · 250m 칸·단지 · 평당·전세가율)'
     json.dump(IX, open(os.path.join(ROOT, 'data', 'r', 'index.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, separators=(',', ':'))
     print(dict(tot), '구', len(gb), '바이트', sum(gb.values()))
+    # v2.460.1 구마다 실거래 변화·공시 대비(data/home-gap.json)를 같이 다시 굽는다 — 실패해도 이 굽기는 끝난 것(구가 덜 들어 있으면 그 도구가 덮지 않는다)
+    try:
+        import subprocess; subprocess.run([sys.executable, '-X', 'utf8', os.path.join(ROOT, 'tools', 'region', 'homegap-bake.py'), '--src', os.path.join(ROOT, 'data', 'r')], check=False)
+    except Exception as e:
+        print('homegap-bake 못 돌림:', e)
 
 if __name__ == '__main__':
     fetch(sys.argv[2:]) if sys.argv[1] == 'fetch' else geocode(sys.argv[2:] or None) if sys.argv[1] == 'geo' else build()   # fetch AptRent … = 그 서비스만(서비스마다 한도가 따로라 나눠 동시에)

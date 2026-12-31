@@ -108,7 +108,15 @@ def put_json(path, obj):
     t = '%s.%d.tmp' % (path, os.getpid())
     with open(t, 'w', encoding='utf-8') as f:
         json.dump(obj, f, ensure_ascii=False); f.flush(); os.fsync(f.fileno())
-    os.replace(t, path)
+    for n in range(5):
+        try:
+            os.replace(t, path); return
+        except OSError:                                       # 윈도우에서 Syncthing·다른 수집이 그 파일을 읽는 중이면 바꿔 끼우기가 거부된다 — 잠깐 뒤 다시(2026-12-31 두 PC 가 이 폴더를 같이 본다)
+            if n == 4:
+                try: os.remove(t)
+                except OSError: pass
+                raise
+            time.sleep(0.2)
 
 
 def kd_repair():

@@ -481,6 +481,9 @@ def publish():
         run('git', 'pull', '-q', '--ff-only', 'origin', 'main')
         c = run('git', 'commit', '-q', '-m', 'sigdir: 방향별 신호 자동 갱신\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>', '--', *one9, 'data/sigdir', 'data/sig-audit.json', 'data/live-spd-seocho.json', 'data/live-spd-six.json', 'data/live-acc-seoul.json', 'data/live-ims-seoul.json', 'data/onto-loop-hist.json')
         p2 = run('git', 'push', '-q', 'origin', 'main')
+        if p2.returncode != 0:   # (2026-12-31) 다른 PC 가 먼저 올려 갈라졌으면 합쳐서 한 번 더 — 전에는 갈라지면 ff-only 가 내내 막혀 사람이 풀 때까지 안 올라갔다(12-30 12:25 ~ 12-31 10:16)
+            if run('git', 'pull', '-q', '--no-rebase', '--no-edit', 'origin', 'main').returncode != 0: run('git', 'merge', '--abort')
+            else: p2 = run('git', 'push', '-q', 'origin', 'main')
         print(datetime.datetime.now().strftime('%H:%M:%S'), '올림' if c.returncode == 0 and p2.returncode == 0 else '올리기 실패 ' + (c.stderr or p2.stderr)[:120], flush=True)
     except Exception as e:
         print('올리기 실패', str(e)[:120], flush=True)

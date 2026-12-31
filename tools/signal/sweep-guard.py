@@ -88,9 +88,27 @@ def git_age():
     return time.time() - int(t) if t.isdigit() else GITQUIET + 1
 
 
+def sync_need():
+    """이 PC 의 Syncthing 이 아직 못 받은 양(바이트) — 수집 폴더를 나르는 동기화 폴더의 것. Syncthing 이 없거나 못 물어보면 None."""
+    try:
+        import re, urllib.request, urllib.parse
+        cfg = open(os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Syncthing', 'config.xml'), encoding='utf-8').read()
+        key = re.search(r'<apikey>([^<]+)</apikey>', cfg).group(1)
+        ask = lambda u: json.load(urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8384' + u, headers={'X-API-Key': key}), timeout=10))
+        raw = os.path.normcase(os.path.abspath(RAW))
+        for f in ask('/rest/config/folders'):
+            if raw.startswith(os.path.normcase(os.path.abspath(f['path'])).rstrip('\\/') + os.sep):
+                return ask('/rest/db/status?folder=' + urllib.parse.quote(f['id'])).get('needBytes')
+    except Exception:
+        pass
+    return None
+
+
 def ready():
-    """넘겨받을 재료가 이 PC 에 와 있는가 — 훑을 목록과 하루 한도 장부."""
-    return all(os.path.exists(os.path.join(RAW, f)) for f in ('list_near.txt', 'keyday.json'))
+    """넘겨받을 재료가 이 PC 에 와 있는가 — 훑을 목록·하루 한도 장부가 있고, 동기화가 받을 것이 20MB 넘게 남아 있지 않다(반쯤 받은 기록으로 구워 올리지 않게)."""
+    if not all(os.path.exists(os.path.join(RAW, f)) for f in ('list_near.txt', 'keyday.json')): return False
+    n = sync_need()
+    return n is None or n < 20 * 2**20
 
 
 def status():
@@ -99,7 +117,8 @@ def status():
         d = hb_read(p)
         if d: rows.append('%s%s · %s · 적은 지 %d초%s' % ('▶ ' if d['host'] == ME else '  ', d['host'], '맡음' if d.get('role') == 'active' else '기다림', now - d['ts'], '' if now - d['ts'] < STALE else ' (묵음 — 꺼졌거나 동기화 끊김)'))
     print('\n'.join(rows) if rows else '적힌 것이 없다(지킴이가 아직 한 번도 돌지 않았다)')
-    print('이 PC = %s · 넘겨받을 재료 %s' % (ME, '있음' if ready() else '없음'))
+    n = sync_need()
+    print('이 PC = %s · 넘겨받을 재료 %s · 동기화가 받을 것 %s' % (ME, '있음' if ready() else '없음(또는 받는 중)', '모름' if n is None else '%.1f MB' % (n / 2**20)))
 
 
 def main():

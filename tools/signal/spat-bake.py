@@ -2225,15 +2225,35 @@ def fzcheck(want=30):
             done.append({'id': i, 'ref': ref['day'] + ' ' + ref['from'], 'c_old': ref['ci'], 'c_new': rec['ci'], 'dg': D, 'n': s['n']})
             open(logf, 'a', encoding='utf-8').write(json.dumps(dict(done[-1], rows=rows), ensure_ascii=False) + '\n')
             print(i, '옛', done[-1]['ref'], '주기', ref['ci'], '→', rec['ci'], '녹색 차이', D, '읽은 줄', s['n'], flush=True)
-    same = [d for d in done if abs(d['c_old'] - d['c_new']) <= 1]; D = [abs(v) for d in same for v in d['dg']]
+    return fzjudge(done, len(tried), ncall)
+
+
+def fzjudge(done, tried=None, ncall=None, changed=()):
+    """잰 것들로 통과를 가린다. changed = **T-GIS 현시도로 신호 시간이 바뀐 것을 확인한** 교차로 번호 — 옛 실측이 정답이 아니므로 셈에서 뺀다(확인 없이 넣지 않는다)"""
+    use = [d for d in done if d['id'] not in changed]; same = [d for d in use if abs(d['c_old'] - d['c_new']) <= 1]; D = [abs(v) for d in same for v in d['dg']]
     ok = 100.0 * sum(v <= 2 for v in D) / len(D) if D else 0.0; passed = len(same) >= 20 and len(D) >= 50 and ok >= ME_PASS
-    res = {'at': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'tried': len(tried), 'measured': len(done), 'same_cycle': len(same), 'moves': len(D), 'within2': round(ok, 1), 'median': statistics.median(D) if D else None, 'max': max(D) if D else None, 'calls': ncall, 'pass': passed}
-    print('── 합: 불러 본 교차로 %(tried)d · 잰 것 %(measured)d · 옛 기록과 주기가 같은 것 %(same_cycle)d · 견준 이동류 %(moves)d · 녹색 ±2초 %(within2)s%% · 가운데 차이 %(median)s초 · 가장 큰 차이 %(max)s초 · 부른 횟수 %(calls)d' % res)
+    res = {'at': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'tried': tried, 'measured': len(done), 'tgis_changed': sorted(d['id'] for d in done if d['id'] in changed), 'same_cycle': len(same), 'moves': len(D), 'within2': round(ok, 1), 'median': statistics.median(D) if D else None, 'max': max(D) if D else None, 'calls': ncall, 'pass': passed}
+    odd = [d for d in use if abs(d['c_old'] - d['c_new']) > 1 or any(abs(v) > 2 for v in d['dg'])]
+    if odd: print('옛 실측과 다른 곳(T-GIS 현시도로 바뀐 것인지 볼 곳):', ' · '.join('%s(옛 %s · 주기 %s→%s · 녹색 차이 %s)' % (d['id'], d['ref'], d['c_old'], d['c_new'], d['dg']) for d in odd))
+    print('── 합: 불러 본 교차로 %(tried)s · 잰 것 %(measured)d · T-GIS 로 바뀐 것을 확인해 뺀 곳 ' % res + str(len(res['tgis_changed'])) + ' · 옛 기록과 주기가 같은 것 %(same_cycle)d · 견준 이동류 %(moves)d · 녹색 ±2초 %(within2)s%% · 가운데 차이 %(median)s초 · 가장 큰 차이 %(max)s초 · 부른 횟수 %(calls)s' % res)
     if passed:
         atomic_write(ME_OK, json.dumps(res, ensure_ascii=False)); print('통과 — 이제부터 잰 길이를 지도 기록에 넣는다(fzlen_ok.json · 지우면 다시 멈춘다)')
     else:
         print('통과 못 함(교차로 20 · 이동류 50 · %d%% 이상이어야) — 잰 길이는 따로 두고 지도에는 넣지 않는다' % ME_PASS)
     return res
+
+
+def fzeval(changed=()):
+    """(통신 없음) 지금까지 한 시험 기록(fzlen/check_*.jsonl)을 모아 다시 가린다 — 같은 교차로는 가장 나중 것 하나.
+    시험이 시간 끝에 걸려 모자라면 fzcheck 를 이어 돌린 뒤 이것으로 합친다"""
+    L = {}
+    for f in sorted(glob.glob(os.path.join(ME_DIR, 'check_*.jsonl'))):
+        for ln in open(f, encoding='utf-8'):
+            try:
+                d = json.loads(ln); L[d['id']] = d
+            except Exception:
+                continue
+    return fzjudge(list(L.values()), changed=set(changed))
 
 
 def fz_get(itst, kl):
@@ -2491,6 +2511,8 @@ if __name__ == '__main__':
         fusion('--sample' in a, [x for x in a[1:] if x.isdigit()] or None)
     elif a and a[0] == 'fzcheck':
         fzcheck(int(a[1]) if len(a) > 1 else 30)
+    elif a and a[0] == 'fzeval':
+        fzeval([x for x in a[1:] if x.isdigit()])   # 번호 = T-GIS 현시도로 신호 시간이 바뀐 것을 확인한 교차로
     elif a and a[0] == 'pooltest':
         pooltest()
     elif a and a[0] == 'testp':

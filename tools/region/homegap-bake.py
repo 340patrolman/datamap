@@ -6,7 +6,7 @@
 
 입력(통신 없음): 권역 저장소 r/<구>/deals.json(국토교통부 실거래가 · 매매 24개월) · r/<구>/hp.json(국토교통부 공동주택 공시가격)
     py -3.12 -X utf8 tools/region/homegap-bake.py [--src <r 폴더>…]
-    기본 = data/r(집 PC 권역 빌드 출력) · 없으면 ../datamap-data-*/r 을 찾아 쓴다
+    기본 = data/r(집 PC 권역 빌드 출력)과 ../datamap-data-*/r 중 구가 더 많이 든 쪽 · 구가 지금 파일의 80% 미만이면 덮지 않는다(--force)
 출력: data/home-gap.json (tg-home-gap/1)
 
 셈법
@@ -148,11 +148,11 @@ def calc(deals, hp):
 
 def find_srcs(a):
     if '--src' in a:
-        return a[a.index('--src') + 1:]
-    d = os.path.join(ROOT, 'data', 'r')
-    if glob.glob(os.path.join(d, '*', 'deals.json')):
-        return [d]
-    return sorted(glob.glob(os.path.join(os.path.dirname(ROOT), 'datamap-data-*', 'r')))
+        return [x for x in a[a.index('--src') + 1:] if not x.startswith('--')]
+    d = [os.path.join(ROOT, 'data', 'r')]
+    reg = sorted(glob.glob(os.path.join(os.path.dirname(ROOT), 'datamap-data-*', 'r')))
+    cnt = lambda ss: sum(len(glob.glob(os.path.join(s, '*', 'deals.json'))) for s in ss)
+    return d if cnt(d) >= cnt(reg) else reg   # 구가 더 많이 든 쪽(미리보기용으로 몇 구만 이어 붙인 data/r 에 속지 않게)
 
 
 def main():
@@ -198,6 +198,12 @@ def main():
         'gus': gus,
     }
     dst = os.path.join(ROOT, 'data', 'home-gap.json')
+    try:
+        old = len(json.load(open(dst, encoding='utf-8'))['gus'])
+    except Exception:
+        old = 0
+    if len(gus) < old * 0.8 and '--force' not in sys.argv:
+        raise SystemExit('구 %d < 지금 파일 %d 의 80%% — 읽은 폴더에 구가 덜 들어 있다. 덮지 않는다(일부만 구우려면 --force)' % (len(gus), old))
     with open(dst, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     print('구', len(gus), '·', os.path.getsize(dst), 'B ·', dst)

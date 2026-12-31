@@ -34,7 +34,22 @@ def shape(v):
 
 def main():
     RG = json.load(open(os.path.join(ROOT, 'data', 'regions.json'), encoding='utf-8'))
-    IX = json.load(open(os.path.join(ROOT, 'data', 'r', 'index.json'), encoding='utf-8'))
+    # 2026-12-31 data/r 빌드 출력이 없는 PC 에서도 돌게 — 없으면 권역 저장소(../datamap-data-*/manifest.json · 사이트에 올라가 있는 것과 같은 파일)에서 구 목록·층을 읽는다
+    MFS = sorted(glob.glob(os.path.join(ROOT, 'data', 'r', 'manifest-*.json')))
+    if os.path.exists(os.path.join(ROOT, 'data', 'r', 'index.json')) and len(MFS) >= len(RG['regions']):
+        IX = json.load(open(os.path.join(ROOT, 'data', 'r', 'index.json'), encoding='utf-8'))
+    else:
+        MFS = []   # 시도 코드 차례(서울 먼저) — 층 설명은 먼저 읽은 권역의 것이 남는다(data/r/manifest-<시도>.json 을 읽을 때와 같게)
+        for r in RG['regions']:
+            mf = os.path.join(os.path.dirname(ROOT), r['repo'], 'manifest.json')
+            if os.path.exists(mf) and mf not in MFS: MFS.append(mf)
+        if len(MFS) < len(set(r['repo'] for r in RG['regions'])): raise SystemExit('data/r 빌드 출력도 권역 저장소(../datamap-data-*)도 다 있지 않다 — 굽지 않는다')
+        seen = set(); IX = {'gus': []}
+        for sd in [r['sido'] for r in RG['regions']]:   # index.json 과 같은 차례(시도 코드 → 그 안의 구)
+            for mf in MFS:
+                for g in json.load(open(mf, encoding='utf-8')).get('gus') or []:
+                    if g['gu'][:2] == sd and g['gu'] not in seen: seen.add(g['gu']); IX['gus'].append(g)
+        print('권역 저장소 manifest 로 읽음 · 구', len(IX['gus']))
     rep = {r['sido']: r['repo'] for r in RG['regions']}
     gus = [[g['gu'], g.get('name'), rep.get(g['gu'][:2])] for g in IX['gus'] if rep.get(g['gu'][:2])]
     # ① 지도 저장소의 자료 파일
@@ -71,7 +86,7 @@ def main():
         cat.append(e)
     # ② 권역 저장소의 층(시군구마다 한 파일)
     lay = {}; cnt = collections.Counter()
-    for mf in glob.glob(os.path.join(ROOT, 'data', 'r', 'manifest-*.json')):
+    for mf in MFS:
         m = json.load(open(mf, encoding='utf-8'))
         for k, v in (m.get('layers') or {}).items():
             if k not in lay or (v.get('src') and not lay[k].get('src')): lay[k] = {'d': v.get('d'), 'src': cut(v.get('src'), 300), 'asof': v.get('asof')}

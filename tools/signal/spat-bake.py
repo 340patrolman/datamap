@@ -19,6 +19,8 @@ import sys, os, json, time, gzip, glob, datetime, statistics, math, urllib.reque
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 RAW = os.path.join(os.path.dirname(ROOT), '07_API키', 'out', 'tdata')
+if HERE not in sys.path: sys.path.insert(0, HERE)
+import fzlen as FL   # (2026-12-31) 실시간 한 줄을 여러 번 읽어 신호 길이를 직접 재는 셈(통신 없음)
 BASE = 'https://t-data.seoul.go.kr/apig/apiman-gateway/tapi/v2xSignalPhaseTimingInformation/1.0'
 BASEP = 'https://t-data.seoul.go.kr/apig/apiman-gateway/tapi/v2xSignalPhaseInformation/1.0'   # 신호 상태(지금 무슨 색) — 잔여시간 API 와 5분 제한이 따로라 둘을 번갈아 받으면 두 배
 DIRS = ['nt', 'ne', 'et', 'se', 'st', 'sw', 'wt', 'nw']
@@ -122,10 +124,50 @@ def kd_add(label):
     return None
 
 
+# ── 끝난 API(2026-12-31) — T-Data 공지 boardId=104: 역사 API 셋(잔여·상태·잔여+상태)은 2026-11-15 까지 · 실제로는 12-30 밤까지 받아지다 12-31 HTTP 410 ──
+#   410 이 두 번 이어지면 그 API 를 「끝남」으로 적고(api_ended.json) 부르지 않는다. 하루에 한 번만 다시 봐서 200 이 오면 저절로 되살린다(코드를 고치지 않아도 된다).
+#   끝난 API 가 쓰던 하루 몫은 hist_reserve() 가 저절로 Fusion(실시간 한 줄)으로 넘긴다
+ENDED_F = os.path.join(RAW, 'api_ended.json')
+ENDED_RETRY = 86400
+
+
+def ended_load():
+    try:
+        return json.load(open(ENDED_F, encoding='utf-8'))
+    except Exception:
+        return {}
+
+
+def ended_mark(ep, code):
+    """응답 하나를 적는다 — 410 이면 센다(둘부터 끝남) · 200 이면 지운다. 그 밖의 응답은 그대로 둔다"""
+    if code not in (200, 410):
+        return
+    d = ended_load(); e = d.get(ep)
+    if code == 200:
+        if not e: return
+        d.pop(ep, None)
+    else:
+        e = e or {'first': time.time(), 'n': 0}
+        e.update(n=e['n'] + 1, last=time.time(), next=time.time() + ENDED_RETRY); d[ep] = e
+    try:
+        atomic_write(ENDED_F, json.dumps(d, ensure_ascii=False))
+    except Exception:
+        pass
+
+
+def is_ended(ep, retry=False):
+    """끝난 API 인가 · retry=True 면 하루 한 번 다시 볼 때가 됐을 때 거짓을 준다(부르는 쪽만 쓴다)"""
+    e = ended_load().get(ep)
+    return bool(e and e.get('n', 0) >= 2 and not (retry and time.time() >= e.get('next', 0)))
+
+
 def hist_reserve():
-    """오늘 남은 시간 동안 역사 훑기(잔여·상태 둘)가 열쇠 하나로 더 부를 어림 — 열쇠마다 API 하나에 5분(GAP)에 한 번 꼴"""
+    """오늘 남은 시간 동안 역사 훑기(잔여·상태 둘)가 열쇠 하나로 더 부를 어림 — 열쇠마다 API 하나에 5분(GAP)에 한 번 꼴 · 끝난 API(is_ended)는 세지 않는다"""
+    live = [ep for ep in ('timing', 'phase', 'fhist') if not is_ended(ep)]
+    if not live:
+        return 6                                           # 하루 한 번 다시 보는 호출 몫(셋 × 두 번)
     sod = (time.time() + 9 * 3600) % 86400; h0 = int(sod // 3600)
-    nk = lambda h: 3 if (h - 1) % 6 < 2 else 1             # (2026-10-15) 묶음 셋째~여섯째 시간은 잔여 훑기 하나만 돈다(상태·잔여+상태는 쉼)
+    nk = lambda h: len(live) if (h - 1) % 6 < 2 else (1 if 'timing' in live else 0)             # (2026-10-15) 묶음 셋째~여섯째 시간은 잔여 훑기 하나만 돈다(상태·잔여+상태는 쉼)
     sec = (3600 - sod % 3600) * nk(h0) + sum(3600 * nk(h) for h in range(h0 + 1, 24))
     return int(sec / GAP) + 5                              # 역사 훑기(잔여·상태·잔여+상태)가 오늘 더 부를 어림
 
@@ -202,6 +244,8 @@ class KeyPool:
         return c
 
     def refresh(self):
+        if self.ep != 'fusion' and is_ended(self.ep):
+            return                                            # 끝난 API 는 30분마다 살펴보지 않는다
         nw = time.time()
         for k in self.order:
             S = self.st[k]
@@ -251,7 +295,7 @@ class KeyPool:
 
     def note(self, k, c, body=''):
         """응답을 받은 뒤 — 짝·열쇠 상태를 고친다. 돌려주는 값 = 서버가 말한 기다림(429) 또는 None"""
-        self.tally(k, c)
+        self.tally(k, c); ended_mark(self.ep, c)
         S = self.st[k]; multi = len(self.alive()) > 1
         if c == 200:
             S.update(state='alive', why='')
@@ -654,11 +698,17 @@ def sweep(prefer=None, api='t', cap=None):
     P = KeyPool({'p': 'phase', 'f': 'fhist'}.get(api, 'timing'))
     W0 = 300 if api == 'p' else 285   # (2026-10-10 19:04 실측 — 줄 수 = 정각 뒤 초 − 8쯤 · 240초에는 234줄이라 문턱 240 에 못 미쳤다 → 285초)  # 정각 뒤 창 — 이때는 교차로마다 300줄쯤이라 한 쪽에 100곳 가까이 들고, 서울 뒤쪽(서초 1668~ · 강남 ~2248)도 20쪽 안이다
     os.makedirs(os.path.join(RAW, 'red'), exist_ok=True)
-    spd_at = 0
+    spd_at = 0; idle = False
     while True:
         if api == 't' and time.time() - spd_at >= 600:
             spd_at = time.time()                              # 10분에 한 번 통행속도 한 장 — 신호를 받았든 못 받았든(잔여시간 훑기 쪽에서만)
             if livespd(): publish()
+        if is_ended(P.ep, retry=True):
+            # (2026-12-31) 끝난 API — 신호는 부르지 않는다. 잔여 훑기(t)는 통행속도·CCTV·올리기를 맡고 있어 그 일만 이어서 한다(위 livespd · publish)
+            if not idle:
+                idle = True; print(datetime.datetime.now().strftime('%Y%m%d_%H%M%S'), '[끝난 API] %s 는 HTTP 410 — 신호 훑기를 쉰다 · 하루 한 번만 다시 본다%s' % (P.ep, ' · 통행속도와 올리기는 그대로' if api == 't' else ''), flush=True)
+            time.sleep(20 if api == 't' else 600); continue
+        idle = False
         if time.time() - stage['at'] > 3600:
             restage()
         A = anchors(); AS = anchors(True)
@@ -1308,7 +1358,9 @@ def prune():
             dt = datetime.datetime.strptime(d + hm[:6], '%Y%m%d%H%M%S')
         except Exception:
             continue
-        G.setdefault((i, cls_of(dt.isoweekday() % 7, dt.strftime('%Y-%m-%d')), dt.hour, b.endswith('p')), []).append((dt, f))
+        # (2026-12-31) 받은 길을 넷으로 — p 상태 이력 · m 실시간으로 잰 길이 · f 실시간 닻(길이는 빌림) · 나머지 = 잔여 이력. 종전엔 f 와 잔여 이력이 한 묶음이라
+        #  이력이 끊기면 하루 천 개씩 오는 닻이 옛 실측 길이를 밀어내 지웠다 → 이제 옛 실측(p·잔여)은 닻이나 새 측정에 밀리지 않는다
+        G.setdefault((i, cls_of(dt.isoweekday() % 7, dt.strftime('%Y-%m-%d')), dt.hour, b[-1] if b[-1] in 'pmf' else 't'), []).append((dt, f))
     n = 0
     for L in G.values():
         L.sort()
@@ -1623,6 +1675,8 @@ def build():
                 o['dq'] = 'dir'   # 방위 이름이 실제와 다르다(직각 방향이 함께 녹색) — 지도는 경고를 붙인다
             if r.get('src') == 'p':
                 o['src'] = 'p'   # 신호 상태 API 로 읽은 기록(색이 추정이 아니라 상태 값 그대로)
+                if r.get('rt'):
+                    o['rt'] = r['rt']['n']   # (2026-12-31) 이력이 아니라 실시간 한 줄을 이만큼 읽어 잰 길이(fzlen)
             elif r.get('src') == 'f':
                 o['src'] = 'f'   # (2026-10-14) Fusion 지금 한 줄로 잡은 새 닻 — 녹색 길이·자리는 같은 교차로의 다른 기록(fz.base)에서 빌렸다
                 if (r.get('fz') or {}).get('base'):
@@ -1967,6 +2021,196 @@ def fz_slot_ok(itst, now=None):
     return False
 
 
+# ── 실시간 한 줄로 신호 길이 직접 재기(2026-12-31 · 셈은 fzlen.py) ─────────────────────────────
+#   잰 기록은 늘 ../07_API키/out/tdata/fzlen/ 에 남긴다. 지도에 쓰는 red/ 에는 **집 PC 시험(fzcheck)을 통과한 뒤에만**(fzlen_ok.json) 넣는다 — 틀린 신호값은 사고라, 옛 실측과 95% 넘게 맞는 것을 먼저 본다
+ME_DIR = os.path.join(RAW, 'fzlen')
+ME_OK = os.path.join(RAW, 'fzlen_ok.json')
+ME_MAX = 2          # 한꺼번에 재는 교차로 수
+ME_PASS = 95.0      # 시험 통과선(%) — 녹색 ±2초로 맞은 이동류
+
+
+def me_prior(recs, cl, hh):
+    """재려는 칸의 옛 실측에서 주기와 황색을 — 같은 요일 갈래·가까운 시각의 상태 기록(src p) 먼저. (주기 또는 None, {(방위, 이동류): 황색}, 그 기록)"""
+    best = None
+    for r in recs or []:
+        if not r.get('ci') or r.get('var') or r.get('src') == 'f' or abs(float(r['ci']) - r['cyc']) > 2.5:
+            continue
+        h9 = abs(int(r['from'][:2]) - hh); h9 = min(h9, 24 - h9)
+        k = (cls_of(r['dow'], r['day']) == cl, r.get('src') == 'p', -h9, r['day'])
+        if best is None or k > best[0]:
+            best = (k, r)
+    if not best:
+        return None, {}, None
+    r = best[1]
+    get = lambda m: (m['d'], m['m'], m.get('y')) if isinstance(m, dict) else (m[0], m[1], m[3])
+    return float(r['ci']), {(d, m): y for d, m, y in map(get, r['mv']) if y is not None}, r
+
+
+def me_record(itst, sol, rows):
+    """잰 결과 → 상태 기록(reduce_phase)과 같은 꼴 · src p(색은 상태 값 그대로) · rt = 실시간으로 잰 표시"""
+    T = sorted((x.get('trsmUtcTime') or 0) / 1000.0 for x in rows); C = sol['C']
+    kst = lambda t: datetime.datetime.fromtimestamp(t + 9 * 3600, datetime.timezone.utc)
+    ref = max(sol['mv'], key=lambda k: (sol['mv'][k]['g'], -DIRS.index(k[0]))); S0 = sol['mv'][ref]['S']
+    a = S0 - math.ceil((S0 - T[-1]) / float(C)) * C      # 마지막 줄 바로 앞의 기준 이동류 녹색 시작
+    mv = [{'d': d, 'm': m, 'g': v['g'], 'y': v['y'], 'r': v['r'], 'o': int(round((v['S'] - S0) % C)) % C, 'n': v['n']} for (d, m), v in sol['mv'].items()] + [{'d': d, 'm': m, 'n': 0} for d, m in sol['unread']]
+    mv.sort(key=lambda x: (DIRS.index(x['d']), MVS.index(x['m'])))
+    seen = sorted({d for x in rows for d in DIRS if x.get(d + 'PdsgStatNm')}, key=DIRS.index)
+    return {'id': str(itst), 'day': kst(T[0]).strftime('%Y-%m-%d'), 'dow': (kst(T[0]).weekday() + 1) % 7, 'from': kst(T[0]).strftime('%H:%M'), 'to': kst(T[-1]).strftime('%H:%M'), 'rows': len(rows),
+            'cyc': float(C), 'mv': mv, 'ped': [{'d': d, 'seg': [], 'n': 0} for d in seen], 'pd': [], 'a': round(a, 1), 'ci': C, 'end': round(T[-1], 1), 'ncy': int((T[-1] - T[0]) // C), 'src': 'p',
+            'rt': {'n': sol['n'], 'reps': sol['reps']}}
+
+
+def me_files(itst):
+    """그 교차로를 실시간으로 잰 기록들(fzlen/) — 날짜 차례"""
+    out = []
+    for f in sorted(glob.glob(os.path.join(ME_DIR, '%s_*m.json' % itst))):
+        try:
+            out.append(json.load(open(f, encoding='utf-8')))
+        except Exception:
+            continue
+    return out
+
+
+def me_same(a, b, tol=2.0):
+    """두 기록이 같은 신호 시간인가 — 주기 ±1초 · 둘 다 읽은 이동류의 녹색이 모두 ±tol 초(하나 이상)"""
+    A, B = ({(m['d'], m['m']): m['g'] for m in r['mv'] if m.get('g') is not None} for r in (a, b)); com = set(A) & set(B)
+    return bool(com) and abs(float(a.get('ci') or a['cyc']) - float(b.get('ci') or b['cyc'])) <= 1 and all(abs(A[k] - B[k]) <= tol for k in com)
+
+
+def me_accept(r):
+    """잰 기록을 지도 기록(red)에 넣어도 되나 — (넣나, 까닭). 지금 값보다 나빠지지 않게:
+    ① 시험 통과 전이면 안 넣는다 ② 못 읽은 이동류가 있으면 안 넣는다 ③ 같은 칸(요일 갈래·시)의 실측과 맞거나, 이 교차로에서 전에 실측한 신호 시간과 같으면(이동류 둘 이상) 넣고,
+    ④ 다르면(신호 시간이 바뀌었거나 잘못 쟀거나) 같은 칸을 **따로 한 번 더** 재서 두 번이 서로 맞을 때만 넣는다"""
+    if not os.path.exists(ME_OK): return False, '시험 전'
+    if any(m.get('g') is None for m in r['mv']): return False, '못 읽은 이동류 있음'
+    slot = lambda q: (cls_of(q['dow'], q['day']), int(q['from'][:2])); old, known = [], False; A = {(m['d'], m['m']) for m in r['mv']}
+    for f in glob.glob(os.path.join(RAW, 'red', '%s_*.json' % r['id'])):
+        try:
+            q = json.load(open(f, encoding='utf-8'))
+        except Exception:
+            continue
+        if q.get('src') == 'f' or q.get('var') or not q.get('cyc') or q.get('dq'): continue
+        if slot(q) == slot(r): old.append(q)
+        known = known or (me_same(r, q) and sum(1 for m in q['mv'] if m.get('g') is not None and (m['d'], m['m']) in A) >= 2)
+    if old and me_same(r, max(old, key=lambda q: (q['day'], q['to'])), 3.0): return True, '옛 실측과 맞음'
+    if known: return True, '이 교차로의 다른 시각 실측과 같은 신호 시간'
+    if any(me_same(r, q) for q in me_files(r['id']) if slot(q) == slot(r) and abs(q['end'] - r['end']) > 600 and r['end'] - q['end'] < 21 * 86400): return True, '두 번 재서 맞음'
+    return False, '옛 실측과 달라 한 번 더 재야 함' if old else '견줄 실측이 없어 한 번 더 재야 함'
+
+
+def me_save(itst, sol, rows):
+    """잰 기록을 남긴다. 돌려줌: (지도에 쓰는 기록(red)에도 넣었나, 까닭)"""
+    r = me_record(itst, sol, rows); os.makedirs(ME_DIR, exist_ok=True); yes, why = me_accept(r)
+    nm = '%s_%sm.json' % (itst, datetime.datetime.fromtimestamp(r['end'] + 9 * 3600, datetime.timezone.utc).strftime('%Y%m%d_%H%M%S'))
+    atomic_write(os.path.join(ME_DIR, nm), json.dumps(r, ensure_ascii=False))
+    if yes: atomic_write(os.path.join(RAW, 'red', nm), json.dumps(r, ensure_ascii=False))
+    return yes, why
+
+
+class Meter:
+    """재는 중인 교차로들 — fusion 고리와 fzcheck 가 같이 쓴다. 언제 다시 읽을지(due)만 정하고 부르기는 부르는 쪽이 한다"""
+    def __init__(self):
+        self.J, self.bad = {}, {}
+
+    def start(self, i, c0, yb, now):
+        self.J[i] = {'rows': [], 'n': 0, 'due': now, 'c0': c0, 'yb': yb, 't0': now, 'sol': None}
+
+    def due(self, now):
+        hr = lambda t: int((t + 9 * 3600) // 3600)
+        for i in [i for i, v in self.J.items() if hr(v['t0']) != hr(max(now, v['due'])) or now > v['due'] + 300]:
+            self.fail(i, now)                             # 정시를 넘기면 다른 계획일 수 있다 · 너무 늦어졌다 — 버린다
+        return sorted((i for i, v in self.J.items() if v['due'] <= now), key=lambda i: self.J[i]['due'])
+
+    def next(self):
+        return min((v['due'] for v in self.J.values()), default=None)
+
+    def fail(self, i, now):
+        self.J.pop(i, None); b = self.bad.get(i) or [0, 0]; self.bad[i] = [b[0] + 1, now]
+
+    def rested(self, i, now):
+        b = self.bad.get(i)
+        return not b or now - b[1] > (3600 if b[0] < 3 else 7 * 86400)
+
+    def feed(self, i, row, now):
+        """읽은 한 줄(없으면 None)을 넣는다. 돌려줌: 다 쟀으면 (결과, 줄들) · 아니면 None"""
+        v = self.J.get(i)
+        if not v:
+            return None
+        v['n'] += 1; T = ((row or {}).get('trsmUtcTime') or 0) / 1000.0
+        if T and abs(now - T) < 120:
+            v['rows'].append(row)
+        v['sol'] = FL.solve(v['rows'], v['c0'], v['yb'])
+        if v['sol'] and v['sol']['done']:
+            self.J.pop(i); self.bad.pop(i, None); return v['sol'], v['rows']
+        if v['n'] >= FL.MAXN or (v['n'] >= 3 and not v['rows']):
+            s = v['sol']; self.fail(i, now)
+            if s and s['reps'] >= FL.REPS:
+                return s, v['rows']                       # 몇 이동류는 못 읽었지만 주기는 두 번 넘게 확인됐다 — 읽은 것만 쓴다
+            return None
+        v['due'] = max(FL.next_due(v['rows'], v['c0'], v['sol']) or now + 60, now + FL.MINGAP * 0.6)
+        return None
+
+
+def fzcheck(want=30):
+    """(집 PC 시험) 실시간으로 잰 신호 길이를 **같은 요일 갈래·같은 시(時)의 옛 상태 기록**과 견준다 — 통과하면 fzlen_ok.json 을 남겨 그때부터 지도 기록에 넣는다.
+    부르는 수 = 교차로마다 대여섯 번(30곳이면 200번 안팎) · 열쇠마다 하루 999 안에서만 · 수집기가 도는 동안 같이 돌려도 된다(장부를 같이 쓴다)"""
+    P = KeyPool('fusion', gap=30); M = Meter(); its = json.load(open(os.path.join(ROOT, 'data', 'sigdir-seoul.json'), encoding='utf-8'))['its']; done, tried, ncall = [], set(), 0; t0 = time.time()
+    os.makedirs(ME_DIR, exist_ok=True); logf = os.path.join(ME_DIR, 'check_%s.jsonl' % datetime.datetime.now().strftime('%Y%m%d_%H%M'))
+    def refs(now):
+        k9 = datetime.datetime.fromtimestamp(now + 9 * 3600, datetime.timezone.utc); cl = cls_of((k9.weekday() + 1) % 7, k9.strftime('%Y-%m-%d')); out = []
+        for i, rs in its.items():
+            L = [r for r in rs if r.get('src') == 'p' and not r.get('rt') and r.get('ci') and cls_of(r['dow'], r['day']) == cl and int(r['from'][:2]) == k9.hour]
+            if L and i not in tried and i not in M.J:
+                out.append((max(L, key=lambda r: r['day'])['day'], i, max(L, key=lambda r: r['day'])))
+        out.sort(key=lambda z: (z[0], z[1]), reverse=True); return out
+    P.refresh()
+    while len(done) < want and time.time() - t0 < 4 * 3600 and len(tried) < 4 * want:
+        now = time.time(); mm = int(now % 3600 // 60)
+        if len(M.J) < 3 and FZ_SETTLE <= mm <= 50:
+            R9 = refs(now)
+            if R9:
+                _, i, r = R9[0]; tried.add(i); c0, yb, _ = me_prior([r], cls_of(r['dow'], r['day']), int(r['from'][:2])); M.start(i, c0, yb, now); M.J[i]['ref'] = r
+        q = M.due(now)
+        if not q:
+            nx = M.next(); time.sleep(min(20, max(1, (nx or now + 20) - now))); continue
+        i = q[0]; ref = M.J[i]['ref']; kl, w = P.pick()
+        if P.capped(kl):
+            print('오늘 몫을 다 썼다 — 여기까지'); break
+        if w > 0: time.sleep(w)
+        P.mark(kl); ncall += 1; c, b = fz_get(i, kl); P.note(kl, c, b)
+        try:
+            row = json.loads(b)[0] if c == 200 else None
+        except Exception:
+            row = None
+        x = M.feed(i, row, time.time())
+        if x:
+            s, rows = x; rec = me_record(i, s, rows); me_save(i, s, rows)
+            old = {(m[0], m[1]): m for m in ref['mv'] if m[2] is not None}; new = {(m['d'], m['m']): m for m in rec['mv'] if m.get('g') is not None}
+            D = [round(new[k]['g'] - old[k][2], 1) for k in new if k in old]
+            done.append({'id': i, 'ref': ref['day'] + ' ' + ref['from'], 'c_old': ref['ci'], 'c_new': rec['ci'], 'dg': D, 'n': s['n']})
+            open(logf, 'a', encoding='utf-8').write(json.dumps(dict(done[-1], rows=rows), ensure_ascii=False) + '\n')
+            print(i, '옛', done[-1]['ref'], '주기', ref['ci'], '→', rec['ci'], '녹색 차이', D, '읽은 줄', s['n'], flush=True)
+    same = [d for d in done if abs(d['c_old'] - d['c_new']) <= 1]; D = [abs(v) for d in same for v in d['dg']]
+    ok = 100.0 * sum(v <= 2 for v in D) / len(D) if D else 0.0; passed = len(same) >= 20 and len(D) >= 50 and ok >= ME_PASS
+    res = {'at': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'), 'tried': len(tried), 'measured': len(done), 'same_cycle': len(same), 'moves': len(D), 'within2': round(ok, 1), 'median': statistics.median(D) if D else None, 'max': max(D) if D else None, 'calls': ncall, 'pass': passed}
+    print('── 합: 불러 본 교차로 %(tried)d · 잰 것 %(measured)d · 옛 기록과 주기가 같은 것 %(same_cycle)d · 견준 이동류 %(moves)d · 녹색 ±2초 %(within2)s%% · 가운데 차이 %(median)s초 · 가장 큰 차이 %(max)s초 · 부른 횟수 %(calls)d' % res)
+    if passed:
+        atomic_write(ME_OK, json.dumps(res, ensure_ascii=False)); print('통과 — 이제부터 잰 길이를 지도 기록에 넣는다(fzlen_ok.json · 지우면 다시 멈춘다)')
+    else:
+        print('통과 못 함(교차로 20 · 이동류 50 · %d%% 이상이어야) — 잰 길이는 따로 두고 지도에는 넣지 않는다' % ME_PASS)
+    return res
+
+
+def fz_get(itst, kl):
+    u = BASEF + '?apikey=' + keyval(kl) + '&pageNo=1&numOfRows=10&itstId=%s' % itst
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=60); return r.status, r.read().decode('utf-8', 'ignore')
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode('utf-8', 'ignore')
+    except Exception as e:
+        return 0, str(e)
+
+
 def fusion(sample=False, ids=None):
     """지금 한 줄(FusionCurrentInfo) 수집 — 교차로(itstId)마다 최신 잔여 초 + 방향별 상태 이름. 원자료는 섞지 않고
     ../07_API키/out/tdata/fusion/<날짜>.jsonl.gz 에 교차로 한 번 = 한 줄({at, id, key, rows}) · sigdir 에는 넣지 않는다.
@@ -1978,21 +2222,15 @@ def fusion(sample=False, ids=None):
         # (2026-10-15) 시각대 무게 — T-Data 역사 자료는 6시간 묶음(01·07·13·19시 시작)의 첫 두 시간에만 서버 순서 뒤쪽(서초 1,668번째~)까지 나오고
         #  셋째 시간부터 끝이 짧아진다(넷째 시간 700~1,300번째에서 끊김 · sweep_hist 10-13~15 실측) → 서초의 그 시각대 칸은 Fusion 만 메운다.
         #  그래서 묶음 셋째~여섯째 시간은 무게 2 · 첫 두 시간은 0.5 로 남은 몫을 나눈다(하루 합 한도는 그대로)
-        wt = lambda h: 0.5 if (h - 1) % 6 < 2 else 2.0
+        wt = lambda h: 1.0 if is_ended('timing') and is_ended('phase') else 0.5 if (h - 1) % 6 < 2 else 2.0   # (2026-12-31) 역사 API 가 끝났으면 시각대를 가리지 않고 고르게
         sod = (time.time() + 9 * 3600) % 86400; h0 = int(sod // 3600)
         W = (3600 - sod % 3600) * wt(h0) + sum(3600 * wt(h) for h in range(h0 + 1, 24))
-        room = sum(max(0, KEYCAP - kd_get(k) - hist_reserve()) for k in P.order if P.st[k]['state'] == 'alive')
+        dn9 = lambda k: P.st[k].get('dn', 0) if P.st[k].get('dd') == P.today() else 0
+        room = sum(max(0, min(KEYCAP - kd_get(k) - hist_reserve(), DAYCAP - dn9(k))) for k in P.order if P.st[k]['state'] == 'alive')   # (2026-12-31) 짝마다의 상한(DAYCAP)도 같이 본다
         return max(30.0, W / max(1, room) / wt(h0))
     step = 30.0                                                 # 첫 값 — 풀(P)이 생긴 뒤 부를 때마다 fz_step() 으로 다시 셈
     P = KeyPool('fusion', gap=30); out = os.path.join(RAW, 'fusion'); os.makedirs(out, exist_ok=True)
-    def get(itst, kl):
-        u = BASEF + '?apikey=' + keyval(kl) + '&pageNo=1&numOfRows=10&itstId=%s' % itst
-        try:
-            r = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=60); return r.status, r.read().decode('utf-8', 'ignore')
-        except urllib.error.HTTPError as e:
-            return e.code, e.read().decode('utf-8', 'ignore')
-        except Exception as e:
-            return 0, str(e)
+    get = fz_get
     if sample:
         kl, w = P.pick(); P.mark(kl); c, b = get('4036', kl); P.note(kl, c, b)
         print('itstId 4036 · 열쇠', kl, '· HTTP', c, mask(b[:200]) if c != 200 else '')
@@ -2015,6 +2253,7 @@ def fusion(sample=False, ids=None):
     onaxis = lambda k: any(len(x) > 1 and x[1] in AXIS for x in FS.get(k, {}).get('in', []))
     RE = {}   # (2026-11-12) 주기를 재려고 다시 읽을 교차로 {번호: {due, an, st, n}} — fz_cycle
     PH = {}   # (2026-11-13) 맨 앞 교차로를 그 시(時)에 살폈나 {번호: [날짜시, 따로 읽었나]} — fz_slot_ok
+    M = Meter(); LC, MD = {}, {}; W8 = {'ord': 0.0, 'day': '', 'm': 0, 'o': 0}; FA = {}   # (2026-12-31) 길이 재기 — 재는 중인 곳 · 다음 보통 호출 때와 오늘 나눠 쓴 수 · 닻이 안 잡힌 곳(빌린 길이가 안 맞음 = 신호 시간이 바뀌었을 수 있다)
     PF = {}   # 그 칸을 따로 읽고도 못 믿게 남은 횟수 {(번호, 요일 갈래, 시): [횟수, 마지막 때]} — 세 번이면 이레 쉰다(닻이 안 잡히거나 주기가 20% 넘게 달라 끝내 못 재는 칸을 매시 부르지 않게)
     while True:
         sd = json.load(open(os.path.join(ROOT, 'data', 'sigdir-seoul.json'), encoding='utf-8'))
@@ -2043,21 +2282,57 @@ def fusion(sample=False, ids=None):
                                      max([r.get('a') or 0 for r in its.get(k, [])] or [0])))
         if not ids: L = [k for k in PRIO_IDS if NONE.get(k) != tday] + [k for k in L if k not in PRIO_IDS]   # 소유자가 짚은 교차로 먼저
         nok = nanc = 0
+        def me_new(now):
+            """새로 잴 교차로 하나 — ① 소유자가 짚은 곳 가운데 지금 칸을 못 믿는 곳 ② 닻이 안 잡힌 곳(빌린 길이가 안 맞는다) ③ 지금 칸의 실측이 가장 오래된 곳"""
+            k9 = datetime.datetime.fromtimestamp(now + 9 * 3600, datetime.timezone.utc); cl9 = cls_of((k9.weekday() + 1) % 7, k9.strftime('%Y-%m-%d')); d0 = k9.replace(tzinfo=None)
+            def free(i):
+                if i in M.J or i in RE or NONE.get(i) == tday or not M.rested(i, now) or now - LC.get(i, 0) < 60 or any(r.get('var') for r in its.get(i, [])): return False   # var = 감응(주기마다 길이가 다름) — 잴 수 없다
+                q9 = MD.setdefault(i, [(cls_of(q['dow'], q['day']), int(q['from'][:2]), q['end']) for q in me_files(i)])
+                n9 = [e for c, h, e in q9 if (c, h) == (cl9, k9.hour) and now - e < 21 * 86400]
+                return not n9 or (len(n9) < 3 and now - max(n9) > 20 * 3600)   # 이 칸을 최근에 쟀으면 쉰다 — 두 번째·세 번째는 다른 날에(옛 실측과 다를 때 확인)
+            for i in PRIO_IDS:
+                if free(i) and not fz_slot_ok(i): return i
+            for i in [i for i, v in sorted(FA.items(), key=lambda z: -z[1]) if now - v < 3 * 3600]:
+                if free(i): FA.pop(i, None); return i
+            best = None
+            for n9, i in enumerate(L):
+                if not free(i): continue
+                R9 = [r['day'] for r in its.get(i, []) if r.get('src') == 'p' and cls_of(r['dow'], r['day']) == cl9 and int(r['from'][:2]) == k9.hour]
+                if not R9 and not any(r.get('src') == 'p' for r in its.get(i, [])): continue   # 상태 이력이 한 번도 없던 곳은 뒤로(색이 안 오는 곳일 수 있다)
+                age = (d0 - datetime.datetime.strptime(max(R9), '%Y-%m-%d')).days if R9 else 999
+                if age > 14 and (best is None or age > best[0]): best = (age, i)
+            return best[1] if best else None
+        def hold():
+            """보통 호출의 때(W8.ord)가 될 때까지 — 그 사이 때가 된 길이 재기를 먼저 부른다"""
+            while True:
+                now = time.time(); mm = int(now % 3600 // 60)
+                if W8['day'] != P.today(): W8.update(day=P.today(), m=0, o=0)
+                if not ids and len(M.J) < ME_MAX and FZ_SETTLE <= mm <= 48 and W8['m'] < (0.67 if os.path.exists(ME_OK) else 0.18) * W8['o'] + 6:   # 길이 재기 몫 — 시험 통과 전 하루 몫의 15% · 뒤 40%. 60% 를 쓰면 닻을 새로 잡는 교차로가 절반으로 준다(흉내 8시간 225 → 119곳)
+                    i9 = me_new(now)
+                    if i9:
+                        c0, yb, _ = me_prior(its.get(i9), cls_of(*(lambda z: ((z.weekday() + 1) % 7, z.strftime('%Y-%m-%d')))(datetime.datetime.fromtimestamp(now + 9 * 3600, datetime.timezone.utc))), int((now + 9 * 3600) % 86400 // 3600)); M.start(i9, c0 if not M.bad.get(i9) else None, yb, now)
+                q9 = M.due(now)
+                if q9:
+                    yield q9[0]; continue
+                if now >= W8['ord']: return
+                time.sleep(max(1.0, min(W8['ord'], M.next() or W8['ord']) - now))
         def seq():
             for k9 in L:
                 for d9 in [q for q, v in list(RE.items()) if v['due'] <= time.time()]:
                     v9 = RE.get(d9)
                     if not v9:
                         continue
+                    if d9 in M.J:
+                        RE.pop(d9, None); continue   # 길이를 재는 중 — 따로 다시 읽지 않는다
                     if v9.get('tries', 0) >= 3 or time.time() > v9['due'] + 3 * float(v9['an'].get('ci') or v9['an']['cyc']):
                         RE.pop(d9, None); continue   # (독립 검수) 다시 읽기가 응답 없음·묵은 줄·예외로 끝나도 항목이 남아 그 교차로만 계속 부르던 것 — 세 번 또는 기한 + 3주기에서 지운다
                     v9['tries'] = v9.get('tries', 0) + 1
-                    yield d9
+                    yield from hold(); yield d9
                 nk9 = datetime.datetime.fromtimestamp(time.time() + 9 * 3600, datetime.timezone.utc); hk9 = nk9.strftime('%Y%m%d%H')
                 if not ids and nk9.minute >= FZ_SETTLE:   # 정각 뒤 FZ_SETTLE 분은 계획이 바뀌는 사이일 수 있어 재지 않는다(독립 검수 · 11-13 저녁 10 → 15분)
                     ck9 = cls_of((nk9.weekday() + 1) % 7, nk9.strftime('%Y-%m-%d'))
                     for p9 in PRIO_IDS:   # 시(時)마다 한 번 — 지금 칸을 못 믿는 맨 앞 교차로만 따로 읽는다(믿는 칸이면 부르지 않는다 · 한 시간에 많아야 교차로마다 한 번 + 다시 읽기)
-                        if (PH.get(p9) or [''])[0] == hk9 or NONE.get(p9) == tday:
+                        if (PH.get(p9) or [''])[0] == hk9 or NONE.get(p9) == tday or p9 in M.J or time.time() - LC.get(p9, 0) < 60:
                             continue
                         if p9 in RE:
                             PH[p9] = [hk9, False]; continue   # 한 바퀴 차례에서 이미 읽어 다시 읽기를 걸어 둠 — 이 시(時)는 그것으로 한다(실패해도 같은 시에 또 걸지 않는다)
@@ -2069,11 +2344,12 @@ def fusion(sample=False, ids=None):
                             continue
                         PF[(p9, ck9, nk9.hour)] = [((f9[0] if f9 and f9[0] < 3 else 0) + 1), time.time()]
                         PH[p9][1] = True
-                        yield p9
+                        yield from hold(); yield p9
                         break   # (독립 검수) 한 차례에 한 곳만 — 열 곳을 연달아 읽으면 다시 읽기(1.5주기 뒤)가 서너 주기 뒤로 밀려 주기를 잘못 잰다 · 나머지는 다음 차례에 이어서
                 if k9 in PRIO_IDS and (PH.get(k9) or ['', False]) == [hk9, True]:
                     continue   # 방금 따로 읽었다 — 한 바퀴 차례에서 또 부르지 않는다
-                yield k9
+                yield from hold()
+                if k9 not in M.J and (ids or time.time() - LC.get(k9, 0) > 120): yield k9   # 기다리는 사이 길이 재기에 들어간 곳은 건너뛴다
         for itst in seq():
             P.refresh(); kl, w = P.pick()
             if P.capped(kl):
@@ -2081,7 +2357,8 @@ def fusion(sample=False, ids=None):
                 time.sleep(max(w, 600)); break
             if w > 0:
                 time.sleep(w)
-            P.mark(kl); c, b = get(itst, kl); srv = P.note(kl, c, b); stamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
+            P.mark(kl); c, b = get(itst, kl); srv = P.note(kl, c, b); stamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S'); isme = itst in M.J; LC[itst] = time.time(); W8['m' if isme else 'o'] += 1
+            if isme and c != 200: M.feed(itst, None, time.time())
             if c == 200:
                 try:
                     J = json.loads(b)
@@ -2098,7 +2375,12 @@ def fusion(sample=False, ids=None):
                     with gzip.open(os.path.join(out, stamp[:8] + '.jsonl.gz'), 'at', encoding='utf-8') as g:
                         g.write(json.dumps({'at': stamp, 'id': itst, 'key': kl, 'rows': J}, ensure_ascii=False) + chr(10))
                     nok += 1
+                    if isme:
+                        x9 = M.feed(itst, J[0] if J else None, time.time())
+                        if x9: MD.pop(itst, None)
+                        if x9: print(stamp, '[길이]', itst, '주기', x9[0]['C'], '· 이동류', len(x9[0]['mv']), '· 못 읽음', len(x9[0]['unread']), '· 읽은 줄', x9[0]['n'], '· %s(%s)' % ((lambda q: ('지도 기록에 넣음' if q[0] else '따로 둠', q[1]))(me_save(itst, *x9))), flush=True)
                     an = fz_anchor(itst, J[0]) if J else None
+                    if J and not an and not isme and time.time() - (J[0].get('trsmUtcTime') or 0) / 1000.0 < 120 and any(r.get('src') == 'p' for r in its.get(itst, [])): FA[itst] = time.time()
                     st9 = fz_state(J[0], an) if an else (None, None)
                     if an and itst in RE and RE[itst]['due'] <= time.time():
                         # (2026-11-12) 다시 읽은 줄 — 두 닻으로 주기를 잰다(fz_cycle)
@@ -2110,7 +2392,7 @@ def fusion(sample=False, ids=None):
                             r9.update(due=time.time() + 0.6 * float(an.get('ci') or an['cyc']), n=r9['n'] + 1, an=an, st=st9)
                         else:
                             RE.pop(itst, None)
-                    elif an and itst in PRIO_IDS and itst not in RE and st9[0]:
+                    elif an and not isme and itst in PRIO_IDS and itst not in RE and st9[0]:
                         b9 = (an.get('fz') or {}).get('base') or ''
                         nh9 = datetime.datetime.fromtimestamp(an['end'] + 9 * 3600, datetime.timezone.utc)
                         try:
@@ -2132,16 +2414,18 @@ def fusion(sample=False, ids=None):
                 sp9 = os.path.join(ROOT, 'data', 'sigdir-seoul.json')
                 if not sample and not ids and time.time() - os.path.getmtime(sp9) > 720:
                     build(); publish()
+                    if is_ended('timing') and time.time() - W8.get('prune', 0) > 6 * 3600: W8['prune'] = time.time(); prune()   # 잔여 훑기가 하던 정리 — 그쪽이 쉬므로 여기서
             except Exception as e9:
                 print(datetime.datetime.now().strftime('%Y%m%d_%H%M%S'), '[fusion] 굽기·올리기 실패', str(e9)[:80], flush=True)
-            step = fz_step(); time.sleep(step)
+            if not isme: W8['ord'] = time.time() + fz_step() * min(2.5, 1 + W8['m'] / float(max(1, W8['o'])))   # 길이 재기가 쓴 몫만큼 보통 호출을 띄운다 · 쉬는 것은 hold() 가 한다(그 사이 길이 재기를 끼운다)
         print(datetime.datetime.now().strftime('%Y%m%d_%H%M%S'), '[fusion] 한 바퀴 %d곳(축 %d) · 받음 %d · 새 닻 %d' % (len(L), sum(1 for k in L if onaxis(k)), nok, nanc), flush=True)
 
 
 
 def pooltest():
     """풀 단위 시험(통신 없음) — 응답을 흉내 낸다"""
-    global key2
+    global key2, is_ended, ended_mark
+    is_ended = lambda *a, **k: False; ended_mark = lambda *a, **k: None   # (2026-12-31) 끝난 API 장부는 읽지도 쓰지도 않는다 — 여기서는 열쇠 풀만 본다
     P = KeyPool('timing'); P.st = {k: {'state': 'alive', 'next': 0.0, 'rest': 0.0, 'why': '', 'last': 0.0} for k in P.order}; P.f = os.devnull; ok = True
     if 'KEY2' not in P.order:
         print('둘째 열쇠가 keys.json 에 없어 시험을 건너뛴다'); return
@@ -2170,6 +2454,8 @@ if __name__ == '__main__':
         sweep(pf, a[a.index('--api') + 1] if '--api' in a and a[a.index('--api') + 1] in ('p', 'f') else 't', int(a[a.index('--cap') + 1]) if '--cap' in a else None)
     elif a and a[0] == 'fusion':
         fusion('--sample' in a, [x for x in a[1:] if x.isdigit()] or None)
+    elif a and a[0] == 'fzcheck':
+        fzcheck(int(a[1]) if len(a) > 1 else 30)
     elif a and a[0] == 'pooltest':
         pooltest()
     elif a and a[0] == 'testp':

@@ -2424,7 +2424,8 @@ def fusion(sample=False, ids=None):
 
 def pooltest():
     """풀 단위 시험(통신 없음) — 응답을 흉내 낸다"""
-    global key2
+    global key2, is_ended, ended_mark
+    is_ended = lambda *a, **k: False; ended_mark = lambda *a, **k: None   # (2026-12-31) 끝난 API 장부는 읽지도 쓰지도 않는다 — 여기서는 열쇠 풀만 본다
     P = KeyPool('timing'); P.st = {k: {'state': 'alive', 'next': 0.0, 'rest': 0.0, 'why': '', 'last': 0.0} for k in P.order}; P.f = os.devnull; ok = True
     if 'KEY2' not in P.order:
         print('둘째 열쇠가 keys.json 에 없어 시험을 건너뛴다'); return

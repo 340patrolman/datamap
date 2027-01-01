@@ -1709,7 +1709,7 @@ def build():
                     row.append(1)
         if plan:
             pl[k] = [plan[q] for q in sorted(plan)]
-        L = []
+        L = []; rt9 = {'%s %s' % (r['day'], r['from']): r['rt']['n'] for r in v if r.get('rt')}   # 실시간으로 직접 잰 기록(fzlen)
         for r in vv:
             o = {'day': r['day'], 'dow': r['dow'], 'cl': cls_of(r['dow'], r['day']), 'from': r['from'], 'to': r['to'], 'cyc': r['cyc'],
                  'mv': [mvrow(x, r['cyc']) for x in r['mv']],
@@ -1724,6 +1724,7 @@ def build():
                 o['src'] = 'f'   # (2026-10-14) Fusion 지금 한 줄로 잡은 새 닻 — 녹색 길이·자리는 같은 교차로의 다른 기록(fz.base)에서 빌렸다
                 if (r.get('fz') or {}).get('base'):
                     o['fb'] = r['fz']['base']   # (2026-10-24) 길이를 빌린 기록 「YYYY-MM-DD HH:MM」 — 지도 카드가 「현시 길이는 ○시 기록에서 빌림」으로 적는다(밤엔 주기가 달라 지금 값처럼 보이면 안 된다)
+                    if r['fz']['base'] in rt9: o['rt'] = rt9[r['fz']['base']]   # (2027-01-01) 빌린 길이가 실시간으로 직접 잰 것 — (요일 갈래, 주기)마다 나중 것 한 장만 남아 잰 기록은 몇 분 뒤 닻 기록으로 바뀐다. 표가 사라져 진흥아파트(3054) 첫 값이 15:52 에 들어갔는데도 0건으로 세었다
             if r.get('var'):
                 o['var'] = r['var']   # (2026-11-14) 주기가 주기마다 다르다(감응·가변) [가장 짧은, 가장 긴 주기 초] — 닻 없음
             if r.get('pd'):

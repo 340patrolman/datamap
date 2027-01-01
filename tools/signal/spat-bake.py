@@ -2156,7 +2156,7 @@ class Meter:
         self.J, self.bad, self.why = {}, {}, {}            # why = 못 잰 까닭(부르는 쪽이 적는다)
 
     def start(self, i, c0, yb, now, hard=False):
-        self.J[i] = {'rows': [], 'n': 0, 'due': now, 'c0': c0, 'yb': yb, 't0': now, 'sol': None, 'hard': hard, 'dup': 0, 'old': 0}
+        self.J[i] = {'rows': [], 'n': 0, 'due': now, 'c0': c0, 'yb': yb, 't0': now, 'sol': None, 'hard': hard, 'dup': 0, 'old': 0, 'unk': 0, 'run': 0, 'late': []}
 
     def due(self, now):
         hr = lambda t: int((t + 9 * 3600) // 3600)
@@ -2170,7 +2170,7 @@ class Meter:
     def fail(self, i, now, why=''):
         v = self.J.pop(i, None); b = self.bad.get(i) or [0, 0]; self.bad[i] = [b[0] + 1, now]
         if v:   # (2027-01-01) 못 잰 때 기록이 한 줄도 없어 까닭을 알 수 없었다 — 부른 수·새 줄·같은 줄·묵은 줄·본 것을 남긴다
-            s = v['sol']; self.why[i] = '%s · 부름 %d · 새 줄 %d · 같은 줄 %d · 묵은 줄 %d · %d초 동안 · 옛 주기 %s · %s' % (why, v['n'], len(v['rows']), v['dup'], v['old'], now - v['t0'], v['c0'], '주기 %s · 못 읽은 이동류 %d · 되풀이 %d' % (s['C'], len(s['unread']), s['reps']) if s else '주기를 못 찾음')
+            s = v['sol']; self.why[i] = '%s · 부름 %d · 새 줄 %d · 같은 줄 %d · 묵은 줄 %d · 모름 줄 %d · 늦음 %.1f초 · %d초 동안 · 옛 주기 %s · %s' % (why, v['n'], len(v['rows']), v['dup'], v['old'], v['unk'], statistics.median(v['late'] or [0]), now - v['t0'], v['c0'], '주기 %s · 못 읽은 이동류 %d · 되풀이 %d' % (s['C'], len(s['unread']), s['reps']) if s else '주기를 못 찾음')
 
     def rested(self, i, now):
         b = self.bad.get(i)
@@ -2182,20 +2182,21 @@ class Meter:
         if not v:
             return None
         v['n'] += 1; T = ((row or {}).get('trsmUtcTime') or 0) / 1000.0; new = False
-        if T and abs(now - T) < 120:
-            new = not v['rows'] or T - (v['rows'][-1].get('trsmUtcTime') or 0) / 1000.0 > 1
+        if T and abs(now - T) < 120 and not FL.obs(row): v['unk'] += 1; v['run'] += 1   # 줄은 왔는데 남은 초가 모두 「모름」(3600초) — 사당역 65 가 12:20~12:23 여덟 번 내리 그랬다
+        elif T and abs(now - T) < 120:
+            v['run'] = 0; v['late'].append(now - T); new = not v['rows'] or T - (v['rows'][-1].get('trsmUtcTime') or 0) / 1000.0 > 1
             if new: v['rows'].append(row)
             else: v['dup'] += 1                           # 아까 그 줄이 또 왔다(장비가 아직 새로 안 보냄)
         else: v['old'] += 1
         v['sol'] = FL.solve(v['rows'], v['c0'], v['yb'])
         if v['sol'] and v['sol']['done']:
             self.J.pop(i); self.bad.pop(i, None); return v['sol'], v['rows']
-        if len(v['rows']) >= FL.MAXN or v['n'] >= FL.MAXN + 5 or (v['n'] >= 3 and not v['rows']):   # 같은 줄·묵은 줄은 셈에 넣지 않는다(다섯 번까지) — 2027-01-01 사당역 65 는 30초마다 일곱 번을 연달아 읽다 끝났다
-            s = v['sol']; self.fail(i, now, '줄을 다 읽고도 못 가림' if v['rows'] else '새 줄이 안 옴')
+        if len(v['rows']) >= FL.MAXN or v['n'] >= FL.MAXN + 5 or v['run'] >= 4 or (v['n'] >= 3 and not v['rows']):   # 모름이 네 번 이어지면 그만둔다 · 같은 줄·묵은 줄은 셈에 넣지 않는다(다섯 번까지) — 2027-01-01 사당역 65 는 30초마다 일곱 번을 연달아 읽다 끝났다
+            s = v['sol']; self.fail(i, now, '남은 초가 모름으로 이어짐' if v['run'] >= 4 else '줄을 다 읽고도 못 가림' if v['rows'] else '새 줄이 안 옴')
             if s and s['reps'] >= FL.REPS:
                 self.why.pop(i, None); return s, v['rows']                       # 몇 이동류는 못 읽었지만 주기는 두 번 넘게 확인됐다 — 읽은 것만 쓴다
             return None
-        v['due'] = max(FL.next_due(v['rows'], v['c0'], v['sol']) or now + 60, now + (FL.MINGAP * 0.6 if new else 60))
+        v['due'] = max(FL.next_due(v['rows'], v['c0'], v['sol'], min(20.0, statistics.median(v['late'] or [0]))) or now + 60, now + (FL.MINGAP * 0.6 if new else 60))
         return None
 
 
@@ -2281,6 +2282,29 @@ def fzeval(changed=()):
             except Exception:
                 continue
     return fzjudge(list(L.values()), changed=set(changed))
+
+
+def fzreplay():
+    """(통신 없음) 셈(fzlen.solve)을 고친 뒤 앞 시험의 실제 줄(check_*.jsonl 의 rows)을 새 셈으로 다시 풀어 옛 실측과 견준다 — 통과선은 시험과 같다. fzlen_ok.json 은 건드리지 않는다.
+    못 푼 것이 있거나 통과 못 하면 새 셈으로 수집기를 켜지 않는다"""
+    its = json.load(open(os.path.join(ROOT, 'data', 'sigdir-seoul.json'), encoding='utf-8'))['its']; L = {}; done, no, gone = [], [], []
+    for f in sorted(glob.glob(os.path.join(ME_DIR, 'check_*.jsonl'))):
+        for ln in open(f, encoding='utf-8'):
+            try:
+                d = json.loads(ln); L[d['id']] = d
+            except Exception:
+                continue
+    for i, d in L.items():
+        ref = next((r for r in its.get(i, []) if r.get('src') == 'p' and not r.get('rt') and '%s %s' % (r['day'], r['from']) == d['ref']), None)
+        if not ref: gone.append(i); continue
+        c0, yb, _ = me_prior([ref], cls_of(ref['dow'], ref['day']), int(ref['from'][:2])); s = FL.solve(d['rows'], c0, yb)
+        if not s: no.append(i); continue
+        old = {(m[0], m[1]): m for m in ref['mv'] if m[2] is not None}
+        done.append({'id': i, 'ref': d['ref'], 'c_old': ref['ci'], 'c_new': s['C'], 'dg': [round(v['g'] - old[k][2], 1) for k, v in s['mv'].items() if k in old], 'n': s['n']})
+    use = [d for d in done if abs(d['c_old'] - d['c_new']) <= 1]; D = [abs(v) for d in use for v in d['dg']]; ok = 100.0 * sum(v <= 2 for v in D) / len(D) if D else 0.0
+    for d in done:
+        if abs(d['c_old'] - d['c_new']) > 1 or any(abs(v) > 2 for v in d['dg']): print('다른 곳', d)
+    print('── 다시 풀기: 시험 줄 %d곳 · 푼 것 %d · 못 푼 것 %s · 견줄 기록이 없어진 것 %s · 주기가 같은 것 %d · 이동류 %d · 녹색 ±2초 %.1f%% → %s' % (len(L), len(done), no, gone, len(use), len(D), ok, '통과' if len(use) >= 20 and len(D) >= 50 and ok >= ME_PASS else '통과 못 함'))
 
 
 def fz_get(itst, kl):
@@ -2551,6 +2575,8 @@ if __name__ == '__main__':
         fzcheck(int(a[1]) if len(a) > 1 else 30)
     elif a and a[0] == 'fzeval':
         fzeval([x for x in a[1:] if x.isdigit()])   # 번호 = T-GIS 현시도로 신호 시간이 바뀐 것을 확인한 교차로
+    elif a and a[0] == 'fzreplay':
+        fzreplay()
     elif a and a[0] == 'pooltest':
         pooltest()
     elif a and a[0] == 'testp':

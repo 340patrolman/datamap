@@ -128,22 +128,23 @@ def solve(rows, c0=None, yb=None):
     return {'C': int(C), 'mv': mv, 'n': len(O), 'unread': un, 'span': span, 'reps': best[5], 'done': not un and best[5] >= REPS}
 
 
-def next_due(rows, c0=None, sol=None):
-    """다음에 읽을 때(epoch) — 아직 녹색을 못 본 이동류가 켜진 바로 뒤 · 적색을 못 본 이동류가 꺼진 바로 뒤 · 다 봤으면 한 주기가 되도록. 지금(마지막 줄)에서 MINGAP 뒤부터"""
+def next_due(rows, c0=None, sol=None, late=0.0):
+    """다음에 읽을 때(epoch) — 아직 녹색을 못 본 이동류가 켜진 바로 뒤 · 적색을 못 본 이동류가 꺼진 바로 뒤 · 다 봤으면 한 주기가 되도록. 지금(마지막 줄)에서 MINGAP 뒤부터.
+    late = 줄이 오기까지 늦는 초(받은 때 − 보낸 때). 실제로 3~5초 늦는다 — 2027-01-01 내방역 3992 는 녹색이 켜지고 3초 뒤에 읽었는데 그 줄은 켜지기 0.8초 전 것이어서 아홉 번을 읽고도 녹색을 못 봤다"""
     O = sorted((q for q in (obs(r) for r in rows) if q), key=lambda z: z[0])
     if not O:
         return None
-    C = float((sol or {}).get('C') or c0 or 150); T1 = O[-1][0]; lo = T1 + MINGAP; W = []
+    C = float((sol or {}).get('C') or c0 or 150); T1 = O[-1][0]; lo = T1 + MINGAP; W = []; lag = LAG + late
     ks = {k for _, o in O for k in o}
     for k in ks:
         L = [(T, o[k][0], T + o[k][1]) for T, o in O if k in o]; cs = {c for _, c, _ in L}
         t = None
         if 'g' not in cs and 'r' in cs:
-            t = [e for _, c, e in L if c == 'r'][-1] + LAG
+            t = [e for _, c, e in L if c == 'r'][-1] + lag
         elif 'r' not in cs and 'g' in cs:
-            t = [e for _, c, e in L if c == 'g'][-1] + 6 + LAG
+            t = [e for _, c, e in L if c == 'g'][-1] + 6 + lag
         elif sol and k in sol.get('unread', []):
-            E9 = [e for _, c, e in L if c == 'g']; t = (E9[-1] + 6 + LAG) if E9 else None
+            E9 = [e for _, c, e in L if c == 'g']; t = (E9[-1] + 6 + lag) if E9 else None
         if t is not None:
             while t < lo:
                 t += C

@@ -2284,6 +2284,29 @@ def fzeval(changed=()):
     return fzjudge(list(L.values()), changed=set(changed))
 
 
+def fzreplay():
+    """(통신 없음) 셈(fzlen.solve)을 고친 뒤 앞 시험의 실제 줄(check_*.jsonl 의 rows)을 새 셈으로 다시 풀어 옛 실측과 견준다 — 통과선은 시험과 같다. fzlen_ok.json 은 건드리지 않는다.
+    못 푼 것이 있거나 통과 못 하면 새 셈으로 수집기를 켜지 않는다"""
+    its = json.load(open(os.path.join(ROOT, 'data', 'sigdir-seoul.json'), encoding='utf-8'))['its']; L = {}; done, no, gone = [], [], []
+    for f in sorted(glob.glob(os.path.join(ME_DIR, 'check_*.jsonl'))):
+        for ln in open(f, encoding='utf-8'):
+            try:
+                d = json.loads(ln); L[d['id']] = d
+            except Exception:
+                continue
+    for i, d in L.items():
+        ref = next((r for r in its.get(i, []) if r.get('src') == 'p' and not r.get('rt') and '%s %s' % (r['day'], r['from']) == d['ref']), None)
+        if not ref: gone.append(i); continue
+        c0, yb, _ = me_prior([ref], cls_of(ref['dow'], ref['day']), int(ref['from'][:2])); s = FL.solve(d['rows'], c0, yb)
+        if not s: no.append(i); continue
+        old = {(m[0], m[1]): m for m in ref['mv'] if m[2] is not None}
+        done.append({'id': i, 'ref': d['ref'], 'c_old': ref['ci'], 'c_new': s['C'], 'dg': [round(v['g'] - old[k][2], 1) for k, v in s['mv'].items() if k in old], 'n': s['n']})
+    use = [d for d in done if abs(d['c_old'] - d['c_new']) <= 1]; D = [abs(v) for d in use for v in d['dg']]; ok = 100.0 * sum(v <= 2 for v in D) / len(D) if D else 0.0
+    for d in done:
+        if abs(d['c_old'] - d['c_new']) > 1 or any(abs(v) > 2 for v in d['dg']): print('다른 곳', d)
+    print('── 다시 풀기: 시험 줄 %d곳 · 푼 것 %d · 못 푼 것 %s · 견줄 기록이 없어진 것 %s · 주기가 같은 것 %d · 이동류 %d · 녹색 ±2초 %.1f%% → %s' % (len(L), len(done), no, gone, len(use), len(D), ok, '통과' if len(use) >= 20 and len(D) >= 50 and ok >= ME_PASS else '통과 못 함'))
+
+
 def fz_get(itst, kl):
     u = BASEF + '?apikey=' + keyval(kl) + '&pageNo=1&numOfRows=10&itstId=%s' % itst
     try:
@@ -2552,6 +2575,8 @@ if __name__ == '__main__':
         fzcheck(int(a[1]) if len(a) > 1 else 30)
     elif a and a[0] == 'fzeval':
         fzeval([x for x in a[1:] if x.isdigit()])   # 번호 = T-GIS 현시도로 신호 시간이 바뀐 것을 확인한 교차로
+    elif a and a[0] == 'fzreplay':
+        fzreplay()
     elif a and a[0] == 'pooltest':
         pooltest()
     elif a and a[0] == 'testp':

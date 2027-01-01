@@ -22,6 +22,8 @@ CONF = 15        # 끝·시작을 확인하는 줄이 이 초 안에 있어야 �
 REPS = 2         # 같은 일이 주기를 건너 되풀이된 것을 이만큼 봐야 고정 신호로 믿는다(감응 신호를 고정으로 잘못 재지 않게)
 MAXN = 11        # 한 교차로를 이만큼 읽고도 못 재면 그만둔다
 MINGAP = 45      # 같은 교차로를 다시 부르기까지 적어도(초)
+FLIP = 2.5       # 녹색인데 남은 초가 이보다 짧으면 못 믿는다 — 실제로는 막 켜진 녹색인데 남은 초는 아직 앞 적색의 것이 온다(2027-01-01 1552 · 3992)
+FAR = 45         # 적색의 남은 초가 이보다 길면 「어림」으로 본다 — 앞 현시가 일찍 끝나면 다음 녹색이 21초까지 당겨졌다(같은 날 1552 동서 직진)
 LAG = 3          # 바뀌는 때에서 이만큼 뒤에 읽는다
 
 
@@ -43,6 +45,19 @@ def _cd(a, b, C):
     return min(x, C - x)
 
 
+def _ends(L):
+    """한 이동류의 줄들 [(보낸 시각, 색, 바뀌는 때)] → 적색이 끝나는 때들(믿는 것 · 먼 어림 · 바로 앞이라 헷갈리는 것), 녹색이 끝나는 때들. 뒤에 온 줄이 뒤집은 것은 버린다"""
+    Rs, Rf, Rn, Gs = [], [], [], []
+    for n, (T, c, e) in enumerate(L):
+        if c == 'y': continue
+        nx = L[n + 1] if n + 1 < len(L) else None; told = nx and nx[0] < e - 1
+        if told and (nx[1] != c or abs(nx[2] - e) > TOL): continue        # 그 때가 되기 앞서 다른 말을 했다
+        if c == 'g': Gs.append(e)
+        elif e - T < FLIP: Rn.append(e)                                   # 막 꺼진 황색의 남은 초가 「적색 1초」로 오기도 한다
+        else: (Rs if told or e - T <= FAR else Rf).append(e)
+    return Rs, Rf, Rn, Gs
+
+
 def _clusters(v, C):
     """바뀐 때들을 주기로 접어 ±TOL 로 모은 가운데값들"""
     out = []
@@ -59,10 +74,11 @@ def _fit(O, C, yb):
     """주기 C 로 볼 때 이동류마다의 (S, E, 황색) — 색과 어긋나는 것은 뺀다. 돌려줌: (맞은 이동류, 어긋난 이동류 수, 되풀이 어긋남들)"""
     ks = sorted({k for _, o in O for k in o}); fit, bad, res, laps = {}, 0, [], set()
     for k in ks:
-        L = [(T, o[k][0], T + o[k][1]) for T, o in O if k in o]
+        L = [(T, o[k][0], T + o[k][1]) for T, o in O if k in o and not (o[k][0] == 'g' and o[k][1] < FLIP)]
         if len({c for _, c, _ in L} & {'g', 'r'}) < 2:
             continue
-        Ss, Es, Ys = _clusters([e for _, c, e in L if c == 'r'], C), _clusters([e for _, c, e in L if c == 'g'], C), [e for _, c, e in L if c == 'y']
+        Rs, Rf, Rn, Gs = _ends(L)
+        Ss, Es, Ys = _clusters(Rs or Rf + Rn, C), _clusters(Gs, C), [e for _, c, e in L if c == 'y']
         ok = []
         for S in Ss:
             for E in Es:
@@ -82,7 +98,7 @@ def _fit(O, C, yb):
                     ok.append((S, E, g, y))
         if len(ok) == 1:
             fit[k] = ok[0]
-            for v, z in (([e for _, c, e in L if c == 'r'], ok[0][0]), ([e for _, c, e in L if c == 'g'], ok[0][1])):
+            for v, z in ((Rs + [e for e in Rn if _cd(e, ok[0][0], C) <= TOL] + [e for e in Rf if not TOL < (e - ok[0][0]) % C <= 40], ok[0][0]), (Gs, ok[0][1])):   # 먼 어림은 늦게 부른 것(40초까지)만 봐주고, 일찍 부른 것은 어긋남으로 친다(감응 거르기)
                 if len(v) > 1 and max(v) - min(v) > 0.6 * C:
                     res += [_cd(t, z, C) for t in v]; laps |= {int(round((t - O[0][0]) // C)) for t in v}
         else:
@@ -139,6 +155,7 @@ def next_due(rows, c0=None, sol=None, late=0.0):
     for k in ks:
         L = [(T, o[k][0], T + o[k][1]) for T, o in O if k in o]; cs = {c for _, c, _ in L}
         t = None
+        if sum(1 for r in rows if r.get('%s%ssgStatNm' % k) in G and (r.get('%s%ssgRmdrCs' % k) or 0) >= 36000) >= 2: continue   # 녹색일 때 남은 초를 늘 「모름」으로 보내는 이동류(1552 북 직진) — 더 좇지 않는다
         if 'g' not in cs and 'r' in cs:
             t = [e for _, c, e in L if c == 'r'][-1] + lag
         elif 'r' not in cs and 'g' in cs:
@@ -190,19 +207,21 @@ def _row(M, C, t, rnd, mode, jit):
             q, s = g + y - p, Y[0]
         else:
             q, s = C - p, R[0]
+            if mode == 'real' and n % 2 and q > 90: q += 21                      # 적색 앞쪽에서는 다음 녹색을 21초 늦게 알린다
+            if mode == 'real' and q < 1.9: s = G[0]                              # 색이 남은 초보다 먼저 바뀐다
         q = max(0.0, q + rnd.gauss(0, jit))
         row['%s%ssgStatNm' % (d, m)] = s; row['%s%ssgRmdrCs' % (d, m)] = int(round(q * 10))
     return row
 
 
-def measure(get, now, c0=None, yb=None, lag=lambda: 0):
+def measure(get, now, c0=None, yb=None, lag=lambda: 0, late=0.0):
     """한 교차로를 끝까지 재는 고리(시험용 · 수집기는 같은 next_due·solve 를 제 차례에 맞춰 부른다). 돌려줌: (결과, 부른 횟수, 걸린 초)"""
     rows, t, t0 = [], now, now
     while len(rows) < MAXN:
-        rows.append(get(t)); s = solve(rows, c0, yb)
+        rows.append(get(t - late)); s = solve(rows, c0, yb)
         if s and s['done']:
             return s, len(rows), t - t0
-        t = max(next_due(rows, c0, s), t + MINGAP) + lag()
+        t = max(next_due(rows, c0, s, late), t + MINGAP) + lag()
     s = solve(rows, c0, yb)
     return (s if s and s['reps'] >= REPS else None), len(rows), t - t0
 
@@ -210,7 +229,7 @@ def measure(get, now, c0=None, yb=None, lag=lambda: 0):
 def sim(root, n=1500, seed=7):
     P = _plans(root); rnd = random.Random(seed); print('옛 상태 기록에서 신호 시간이 모두 읽힌 것', len(P), '장 ·', len({p[0] for p in P}), '교차로')
     P = rnd.sample(P, min(n, len(P)))
-    for name, mode, jit, prior, drift in (('그대로', '', 0.3, 'same', 0), ('주기를 모름', '', 0.3, None, 0), ('계획이 바뀜(옛 주기가 12% 다름)', '', 0.3, 'off', 0), ('남은 초가 녹색 도중에 다시 뜀', 'split', 0.3, 'same', 0), ('주기마다 길이가 다름(감응 ±8초)', '', 0.3, 'same', 8)):
+    for name, mode, jit, prior, drift in (('그대로', '', 0.3, 'same', 0), ('주기를 모름', '', 0.3, None, 0), ('계획이 바뀜(옛 주기가 12% 다름)', '', 0.3, 'off', 0), ('남은 초가 녹색 도중에 다시 뜀', 'split', 0.3, 'same', 0), ('실제 버릇(앞쪽 어림 21초 · 색이 먼저)', 'real', 0.3, 'same', 0), ('주기마다 길이가 다름(감응 ±8초)', '', 0.3, 'same', 8)):
         E, ncall, dur, full, none, cbad, nmv, got = [], [], [], 0, 0, 0, 0, 0
         for i, C, M, day, fr in P:
             base = 1.8e9 + rnd.random() * 3600; c0 = C if prior == 'same' else (round(C * rnd.choice((0.88, 1.12))) if prior == 'off' else None)
@@ -222,7 +241,7 @@ def sim(root, n=1500, seed=7):
                     return _row({z: ((v[0], max(5, v[1] + d), v[2]) if z == k0 else ((v[0] + d) % C, v[1], v[2])) for z, v in M.items()}, C, t, rnd, mode, jit)
             else:
                 def get(t, M=M, C=C): return _row(M, C, t, rnd, mode, jit)
-            s, k, d = measure(get, base + 5000, c0, {z: v[2] for z, v in M.items()}, lambda: rnd.uniform(0, 6))
+            s, k, d = measure(get, base + 5000, c0, {z: v[2] for z, v in M.items()}, lambda: rnd.uniform(0, 6), 4.0)
             ncall.append(k); nmv += len(M)
             if not s:
                 none += 1; continue

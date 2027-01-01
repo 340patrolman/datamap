@@ -2153,22 +2153,24 @@ def me_save(itst, sol, rows):
 class Meter:
     """재는 중인 교차로들 — fusion 고리와 fzcheck 가 같이 쓴다. 언제 다시 읽을지(due)만 정하고 부르기는 부르는 쪽이 한다"""
     def __init__(self):
-        self.J, self.bad = {}, {}
+        self.J, self.bad, self.why = {}, {}, {}            # why = 못 잰 까닭(부르는 쪽이 적는다)
 
-    def start(self, i, c0, yb, now):
-        self.J[i] = {'rows': [], 'n': 0, 'due': now, 'c0': c0, 'yb': yb, 't0': now, 'sol': None}
+    def start(self, i, c0, yb, now, hard=False):
+        self.J[i] = {'rows': [], 'n': 0, 'due': now, 'c0': c0, 'yb': yb, 't0': now, 'sol': None, 'hard': hard, 'dup': 0, 'old': 0}
 
     def due(self, now):
         hr = lambda t: int((t + 9 * 3600) // 3600)
         for i in [i for i, v in self.J.items() if hr(v['t0']) != hr(max(now, v['due'])) or now > v['due'] + 300]:
-            self.fail(i, now)                             # 정시를 넘기면 다른 계획일 수 있다 · 너무 늦어졌다 — 버린다
+            self.fail(i, now, '정시를 넘김' if hr(self.J[i]['t0']) != hr(max(now, self.J[i]['due'])) else '차례가 늦음')                             # 정시를 넘기면 다른 계획일 수 있다 · 너무 늦어졌다 — 버린다
         return sorted((i for i, v in self.J.items() if v['due'] <= now), key=lambda i: self.J[i]['due'])
 
     def next(self):
         return min((v['due'] for v in self.J.values()), default=None)
 
-    def fail(self, i, now):
-        self.J.pop(i, None); b = self.bad.get(i) or [0, 0]; self.bad[i] = [b[0] + 1, now]
+    def fail(self, i, now, why=''):
+        v = self.J.pop(i, None); b = self.bad.get(i) or [0, 0]; self.bad[i] = [b[0] + 1, now]
+        if v:   # (2027-01-01) 못 잰 때 기록이 한 줄도 없어 까닭을 알 수 없었다 — 부른 수·새 줄·같은 줄·묵은 줄·본 것을 남긴다
+            s = v['sol']; self.why[i] = '%s · 부름 %d · 새 줄 %d · 같은 줄 %d · 묵은 줄 %d · %d초 동안 · 옛 주기 %s · %s' % (why, v['n'], len(v['rows']), v['dup'], v['old'], now - v['t0'], v['c0'], '주기 %s · 못 읽은 이동류 %d · 되풀이 %d' % (s['C'], len(s['unread']), s['reps']) if s else '주기를 못 찾음')
 
     def rested(self, i, now):
         b = self.bad.get(i)
@@ -2179,18 +2181,21 @@ class Meter:
         v = self.J.get(i)
         if not v:
             return None
-        v['n'] += 1; T = ((row or {}).get('trsmUtcTime') or 0) / 1000.0
+        v['n'] += 1; T = ((row or {}).get('trsmUtcTime') or 0) / 1000.0; new = False
         if T and abs(now - T) < 120:
-            v['rows'].append(row)
+            new = not v['rows'] or T - (v['rows'][-1].get('trsmUtcTime') or 0) / 1000.0 > 1
+            if new: v['rows'].append(row)
+            else: v['dup'] += 1                           # 아까 그 줄이 또 왔다(장비가 아직 새로 안 보냄)
+        else: v['old'] += 1
         v['sol'] = FL.solve(v['rows'], v['c0'], v['yb'])
         if v['sol'] and v['sol']['done']:
             self.J.pop(i); self.bad.pop(i, None); return v['sol'], v['rows']
-        if v['n'] >= FL.MAXN or (v['n'] >= 3 and not v['rows']):
-            s = v['sol']; self.fail(i, now)
+        if len(v['rows']) >= FL.MAXN or v['n'] >= FL.MAXN + 5 or (v['n'] >= 3 and not v['rows']):   # 같은 줄·묵은 줄은 셈에 넣지 않는다(다섯 번까지) — 2027-01-01 사당역 65 는 30초마다 일곱 번을 연달아 읽다 끝났다
+            s = v['sol']; self.fail(i, now, '줄을 다 읽고도 못 가림' if v['rows'] else '새 줄이 안 옴')
             if s and s['reps'] >= FL.REPS:
-                return s, v['rows']                       # 몇 이동류는 못 읽었지만 주기는 두 번 넘게 확인됐다 — 읽은 것만 쓴다
+                self.why.pop(i, None); return s, v['rows']                       # 몇 이동류는 못 읽었지만 주기는 두 번 넘게 확인됐다 — 읽은 것만 쓴다
             return None
-        v['due'] = max(FL.next_due(v['rows'], v['c0'], v['sol']) or now + 60, now + FL.MINGAP * 0.6)
+        v['due'] = max(FL.next_due(v['rows'], v['c0'], v['sol']) or now + 60, now + (FL.MINGAP * 0.6 if new else 60))
         return None
 
 
@@ -2367,28 +2372,39 @@ def fusion(sample=False, ids=None):
                 q9 = MD.setdefault(i, [(cls_of(q['dow'], q['day']), int(q['from'][:2]), q['end']) for q in me_files(i)])
                 n9 = [e for c, h, e in q9 if (c, h) == (cl9, k9.hour) and now - e < 21 * 86400]
                 return not n9 or (len(n9) < 3 and now - max(n9) > 20 * 3600)   # 이 칸을 최근에 쟀으면 쉰다 — 두 번째·세 번째는 다른 날에(옛 실측과 다를 때 확인)
-            for i in PRIO_IDS:
-                if free(i) and not fz_slot_ok(i): return i
-            for i in [i for i, v in sorted(FA.items(), key=lambda z: -z[1]) if now - v < 3 * 3600]:
-                if free(i): FA.pop(i, None); return i
-            best = None
-            for n9, i in enumerate(L):
-                if not free(i): continue
-                R9 = [r['day'] for r in its.get(i, []) if r.get('src') == 'p' and cls_of(r['dow'], r['day']) == cl9 and int(r['from'][:2]) == k9.hour]
-                if not R9 and not any(r.get('src') == 'p' for r in its.get(i, [])): continue   # 상태 이력이 한 번도 없던 곳은 뒤로(색이 안 오는 곳일 수 있다)
-                age = (d0 - datetime.datetime.strptime(max(R9), '%Y-%m-%d')).days if R9 else 999
-                if age > 14 and (best is None or age > best[0]): best = (age, i)
-            return best[1] if best else None
+            def hard9():
+                for i in PRIO_IDS:
+                    if free(i) and not fz_slot_ok(i): return i
+                for i in [i for i, v in sorted(FA.items(), key=lambda z: -z[1]) if now - v < 3 * 3600]:
+                    if free(i): FA.pop(i, None); return i
+            def easy9():
+                best = None
+                for n9, i in enumerate(L):
+                    if i in PRIO_IDS or not free(i): continue   # 짚은 곳은 앞 자리 몫
+                    R9 = [r['day'] for r in its.get(i, []) if r.get('src') == 'p' and cls_of(r['dow'], r['day']) == cl9 and int(r['from'][:2]) == k9.hour]
+                    if not R9 and not any(r.get('src') == 'p' for r in its.get(i, [])): continue   # 상태 이력이 한 번도 없던 곳은 뒤로(색이 안 오는 곳일 수 있다)
+                    age = (d0 - datetime.datetime.strptime(max(R9), '%Y-%m-%d')).days if R9 else 999
+                    w9 = (age, -(M.bad.get(i) or [0])[0], -max([e for _, _, e in MD.get(i) or []] or [0]))   # 묵은 만큼 먼저 · 같으면 덜 실패한 곳, 잰 지 오래된 곳(한 곳만 시마다 되풀이하지 않게)
+                    if age > 14 and (best is None or w9 > best[0]): best = (w9, i)
+                return best[1] if best else None
+            # (2027-01-01) 두 자리를 나눠 쓴다 — 한 자리는 짚은 곳·닻이 안 잡힌 곳(잘 안 재지는 곳이 많다) · 한 자리는 보통 교차로. 앞의 것이 두 자리를 다 차지해 12:15~12:48 에 셋을 재다 모두 못 재고 끝났다
+            hard = not any(v.get('hard') for v in M.J.values())
+            for h9 in (hard, not hard):
+                i = hard9() if h9 else easy9()
+                if i: return i, h9
+            return None, False
+        def mewhy():
+            for i in list(M.why): print(datetime.datetime.now().strftime('%Y%m%d_%H%M%S'), '[길이] 못 잼', i, M.why.pop(i), flush=True)
         def hold():
             """보통 호출의 때(W8.ord)가 될 때까지 — 그 사이 때가 된 길이 재기를 먼저 부른다"""
             while True:
                 now = time.time(); mm = int(now % 3600 // 60)
                 if W8['day'] != P.today(): W8.update(day=P.today(), m=0, o=0)
                 if not ids and len(M.J) < ME_MAX and FZ_SETTLE <= mm <= 48 and W8['m'] < (0.67 if os.path.exists(ME_OK) else 0.18) * W8['o'] + 6:   # 길이 재기 몫 — 시험 통과 전 하루 몫의 15% · 뒤 40%. 60% 를 쓰면 닻을 새로 잡는 교차로가 절반으로 준다(흉내 8시간 225 → 119곳)
-                    i9 = me_new(now)
+                    i9, h9 = me_new(now)
                     if i9:
-                        c0, yb, _ = me_prior(its.get(i9), cls_of(*(lambda z: ((z.weekday() + 1) % 7, z.strftime('%Y-%m-%d')))(datetime.datetime.fromtimestamp(now + 9 * 3600, datetime.timezone.utc))), int((now + 9 * 3600) % 86400 // 3600)); M.start(i9, c0 if not M.bad.get(i9) else None, yb, now)
-                q9 = M.due(now)
+                        c0, yb, _ = me_prior(its.get(i9), cls_of(*(lambda z: ((z.weekday() + 1) % 7, z.strftime('%Y-%m-%d')))(datetime.datetime.fromtimestamp(now + 9 * 3600, datetime.timezone.utc))), int((now + 9 * 3600) % 86400 // 3600)); M.start(i9, c0 if not M.bad.get(i9) else None, yb, now, h9)
+                q9 = M.due(now); mewhy()
                 if q9:
                     yield q9[0]; continue
                 if now >= W8['ord']: return

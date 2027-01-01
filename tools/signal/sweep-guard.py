@@ -8,7 +8,7 @@
 #         ③ 넘겨받기 = 먼저 「맡음」을 적고 90초 기다렸다 다시 본 뒤 수집기를 띄운다 · 둘이 같이 맡게 되면 먼저 맡은 쪽이 남는다(같으면 이름 차례)
 #         ④ 한 번 맡으면 꺼질 때까지 맡는다(다른 PC 가 켜져도 빼앗지 않는다 — 넘기는 횟수를 줄여 한도 장부가 어긋날 틈을 줄인다)
 #   수집기를 띄우고 멈추는 일은 sweep-run.ps1 -Run · -Halt 가 한다(맡은 동안 5분마다 -Run = 죽은 수집기 다시 띄움).
-import sys, os, json, time, glob, socket, subprocess, datetime
+import sys, os, json, time, glob, socket, subprocess, datetime, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RAW = os.path.join(os.path.dirname(ROOT), '07_API키', 'out', 'tdata')
@@ -66,9 +66,12 @@ def log(m):
 
 
 def ps(arg):
-    r = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(ROOT, 'tools', 'signal', 'sweep-run.ps1'), arg],
-                       cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='ignore', creationflags=NOWIN)
-    return (r.stdout or '').strip()
+    """sweep-run.ps1 을 부르고 한 말을 돌려준다. (2027-01-01) 말은 파이프가 아니라 파일로 받는다 — -Run 이 띄운 수집기가 파이프를 물려받아 살아 있는 동안 run() 이 안 돌아와
+    「맡음」을 못 적었다(집 PC 11:54 · hb 11분 묵음). 파일이면 powershell 이 끝나는 대로 돌아온다."""
+    with tempfile.TemporaryFile() as f:
+        subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(ROOT, 'tools', 'signal', 'sweep-run.ps1'), arg],
+                       cwd=ROOT, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.DEVNULL, creationflags=NOWIN)
+        f.seek(0); return f.read().decode('utf-8', 'ignore').strip()
 
 
 def running():

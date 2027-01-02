@@ -17,6 +17,8 @@
 
   /* ① 이 탭만의 설정 — 처음 여는 안내 창은 이미 본 것으로 둔다 */
   var mem = { tg_map2d_onb: '1', tg_map2d_ask1: '1', tg_map2d_shop1: '1', tg_map2d_hint1: '1', tg_map2d_coach1: '1', tg_map2d_crowd1: '1', tg_map2d_lyv: '1', tg_map2d_exb1: '1', tg_map2d_cat: 'people', tg_map2d_mid: 'pop', tg_map2d_wideoff: '1', tg_map2d_cardh2: '0.58' };
+  /* v2.471.0 낮밤 — 길눈 설정에서 고른 것(gn_skin)을 따른다. 읽기만 한다. 고르지 않았으면 길눈처럼 낮 */
+  try { var sk = localStorage.getItem('gn_skin'); mem.tg_map2d_mode = sk === 'night' ? 'dark' : sk === 'auto' ? 'auto' : 'light'; } catch (e) { mem.tg_map2d_mode = 'light'; }
   var d0 = new Date(); mem.tg_map2d_tip_v1 = JSON.stringify({ f: +d0, l: d0.getFullYear() + '-' + (d0.getMonth() + 1) + '-' + d0.getDate() });
   var box = { getItem: function (k) { k = String(k); return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; }, setItem: function (k, v) { mem[String(k)] = String(v); }, removeItem: function (k) { delete mem[String(k)]; },
     clear: function () { mem = {}; }, key: function (i) { return Object.keys(mem)[i] || null; } };

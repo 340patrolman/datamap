@@ -12,18 +12,19 @@ $ErrorActionPreference = 'SilentlyContinue'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $log = Join-Path (Split-Path -Parent $root) '07_API키\out\tdata'
 $all = Get-CimInstance Win32_Process | Where-Object { ($_.CommandLine -like '*spat-bake.py*sweep*' -or $_.CommandLine -like '*spat-bake.py*fusion*') -and $_.Name -notlike 'powershell*' -and $_.Name -notlike 'bash*' }
-$guard = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*sweep-guard.py*' -and $_.CommandLine -notlike '*status*' -and $_.Name -notlike 'powershell*' -and $_.Name -notlike 'bash*' }
+# (2027-01-02) 이름을 $guard 로 두면 안 된다 — PowerShell 은 대소문자를 가리지 않아 위의 -Guard 스위치와 같은 변수가 된다(v2.460.4 에서 지킴이가 없어도 「돌고 있다」로 끝나고, -Guard 는 옛 지킴이를 못 끄고 하나 더 띄웠다)
+$gps = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*sweep-guard.py*' -and $_.CommandLine -notlike '*status*' -and $_.Name -notlike 'powershell*' -and $_.Name -notlike 'bash*' }
 if ($Count) { Write-Output ("수집기 " + @($all).Count); exit 0 }
 if ($Stop -or $Halt) {
-  if ($Stop) { $guard | ForEach-Object { Stop-Process -Id $_.ProcessId -Force } }
+  if ($Stop) { $gps | ForEach-Object { Stop-Process -Id $_.ProcessId -Force } }
   $all | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
   Write-Output ("멈춤 " + @($all).Count + "개")
   exit 0
 }
 if (-not $Run) {
   if (-not (Test-Path $log)) { New-Item -ItemType Directory -Force $log | Out-Null }
-  if (@($guard).Count -and -not $Guard) { Write-Output '지킴이가 돌고 있다'; exit 0 }
-  if ($Guard) { $guard | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }; Start-Sleep -Seconds 2 }
+  if (@($gps).Count -and -not $Guard) { Write-Output '지킴이가 돌고 있다'; exit 0 }
+  if ($Guard) { $gps | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }; Start-Sleep -Seconds 2 }
   Start-Process -WindowStyle Hidden -FilePath 'py' -ArgumentList @('-3.12', '-X', 'utf8', '-u', 'tools\signal\sweep-guard.py') -WorkingDirectory $root -RedirectStandardOutput (Join-Path $log 'guard.log') -RedirectStandardError (Join-Path $log 'guard.err')
   Write-Output '지킴이를 띄웠다(이 PC 가 맡을 차례면 지킴이가 수집기를 띄운다)'
   exit 0

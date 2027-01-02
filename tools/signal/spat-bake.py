@@ -2167,18 +2167,27 @@ def me_same(a, b, tol=2.0):
 
 def me_accept(r):
     """잰 기록을 지도 기록(red)에 넣어도 되나 — (넣나, 까닭). 지금 값보다 나빠지지 않게:
-    ① 시험 통과 전이면 안 넣는다 ② 못 읽은 이동류가 있으면 안 넣는다(녹색일 때 남은 초를 안 보내는 이동류는 me_fill 이 옛 실측에서 채운다) ③ 같은 칸(요일 갈래·시)의 실측과 맞거나, 이 교차로에서 전에 실측한 신호 시간과 같으면(이동류 둘 이상) 넣고,
+    ① 시험 통과 전이면 안 넣는다 ② 못 읽은 이동류가 있으면 안 넣는다(녹색일 때 남은 초를 안 보내는 이동류는 me_fill 이 옛 실측에서 채운다) ③ 같은 칸(요일 갈래·시)의 실측과 맞거나, 이 교차로에서 전에 실측한 신호 시간과 같으면(이동류 둘 이상) 넣고 — 잰 이동류가 모두 그런 옛 기록 어딘가에서 맞아야 한다,
     ④ 다르면(신호 시간이 바뀌었거나 잘못 쟀거나) 같은 칸을 **따로 한 번 더** 재서 두 번이 서로 맞을 때만 넣는다"""
     if not os.path.exists(ME_OK): return False, '시험 전'
     if any(m.get('g') is None for m in r['mv']): return False, '못 읽은 이동류 있음'
-    slot = lambda q: (cls_of(q['dow'], q['day']), int(q['from'][:2])); old, known = [], False; A = {(m['d'], m['m']) for m in r['mv'] if not m.get('fl')}
+    slot = lambda q: (cls_of(q['dow'], q['day']), int(q['from'][:2])); old, sup = [], set(); A = {(m['d'], m['m']) for m in r['mv'] if not m.get('fl')}
+    rd = lambda q: {(m['d'], m['m']) for m in q['mv'] if m.get('g') is not None and not m.get('fl')}
+    # (2027-01-02) 맞춰 본 이동류가 **잰 것을 모두** 덮어야 한다 — 이수교차로(1625) 05:20 은 직진 둘이 옛 값과 5초씩 달랐는데, 그 둘을 못 읽은 옛 기록(북동·남만 있음)과 맞는다고 한 번 재고 들어갔다
     for q in me_reds(r['id']):
         if slot(q) == slot(r): old.append(q)
-        known = known or (me_same(r, q) and sum(1 for m in q['mv'] if m.get('g') is not None and not m.get('fl') and (m['d'], m['m']) in A) >= 2)
-    if old and me_same(r, max(old, key=lambda q: (q['day'], q['to'])), 3.0): return True, '옛 실측과 맞음'
-    if known: return True, '이 교차로의 다른 시각 실측과 같은 신호 시간'
+        if me_same(r, q) and len(rd(q) & A) >= 2: sup |= rd(q)
+    last = max(old, key=lambda q: (q['day'], q['to'])) if old else None
+    if last and me_same(r, last, 3.0) and A <= rd(last) | sup: return True, '옛 실측과 맞음'
+    if sup and A <= sup: return True, '이 교차로의 다른 시각 실측과 같은 신호 시간'
     if any(me_same(r, q) for q in me_files(r['id']) if slot(q) == slot(r) and abs(q['end'] - r['end']) > 600 and r['end'] - q['end'] < 21 * 86400): return True, '두 번 재서 맞음'
     return False, '옛 실측과 달라 한 번 더 재야 함' if old else '견줄 실측이 없어 한 번 더 재야 함'
+
+
+def me_age(recs, cl, hh, d0):
+    """이 칸(요일 갈래·시)의 길이를 실제로 잰 기록(src p — 상태 이력이나 실시간으로 잰 것)이 며칠 묵었나 · 없으면 999. 주기만 잰 기록(src f — 길이는 옛 것을 빌림)은 치지 않는다"""
+    D = [r['day'] for r in recs or [] if r.get('src') == 'p' and cls_of(r['dow'], r['day']) == cl and int(r['from'][:2]) == hh]
+    return (d0 - datetime.datetime.strptime(max(D), '%Y-%m-%d')).days if D else 999
 
 
 def me_save(itst, sol, rows):
@@ -2431,7 +2440,7 @@ def fusion(sample=False, ids=None):
         if not ids: L = [k for k in PRIO_IDS if NONE.get(k) != tday] + [k for k in L if k not in PRIO_IDS]   # 소유자가 짚은 교차로 먼저
         nok = nanc = 0
         def me_new(now):
-            """새로 잴 교차로 하나 — ① 소유자가 짚은 곳 가운데 지금 칸을 못 믿는 곳 ② 닻이 안 잡힌 곳(빌린 길이가 안 맞는다) ③ 지금 칸의 실측이 가장 오래된 곳"""
+            """새로 잴 교차로 하나 — ① 소유자가 짚은 곳 가운데 지금 칸을 못 믿거나 길이를 잰 지 14일이 넘은 곳 ② 닻이 안 잡힌 곳(빌린 길이가 안 맞는다) ③ 지금 칸의 실측이 가장 오래된 곳"""
             k9 = datetime.datetime.fromtimestamp(now + 9 * 3600, datetime.timezone.utc); cl9 = cls_of((k9.weekday() + 1) % 7, k9.strftime('%Y-%m-%d')); d0 = k9.replace(tzinfo=None)
             def free(i):
                 if i in M.J or i in RE or NONE.get(i) == tday or not M.rested(i, now) or now - LC.get(i, 0) < 60 or any(r.get('var') for r in its.get(i, [])): return False   # var = 감응(주기마다 길이가 다름) — 잴 수 없다
@@ -2441,15 +2450,17 @@ def fusion(sample=False, ids=None):
             def hard9():
                 for i in PRIO_IDS:
                     if free(i) and not fz_slot_ok(i): return i
+                # (2027-01-02) 짚은 곳은 **주기만** 잰 칸도 잰다 — fz_slot_ok 는 주기를 14일 안에 쟀으면 믿는데 길이는 10월 것을 빌린 그대로라, 이수역 1552 는 다시 켠 뒤 40분 동안 차례가 안 왔다(easy9 는 짚은 곳을 건너뛴다)
+                for i in PRIO_IDS:
+                    if free(i) and me_age(its.get(i), cl9, k9.hour, d0) > 14: return i
                 for i in [i for i, v in sorted(FA.items(), key=lambda z: -z[1]) if now - v < 3 * 3600]:
                     if free(i): FA.pop(i, None); return i
             def easy9():
                 best = None
                 for n9, i in enumerate(L):
                     if i in PRIO_IDS or not free(i): continue   # 짚은 곳은 앞 자리 몫
-                    R9 = [r['day'] for r in its.get(i, []) if r.get('src') == 'p' and cls_of(r['dow'], r['day']) == cl9 and int(r['from'][:2]) == k9.hour]
-                    if not R9 and not any(r.get('src') == 'p' for r in its.get(i, [])): continue   # 상태 이력이 한 번도 없던 곳은 뒤로(색이 안 오는 곳일 수 있다)
-                    age = (d0 - datetime.datetime.strptime(max(R9), '%Y-%m-%d')).days if R9 else 999
+                    age = me_age(its.get(i), cl9, k9.hour, d0)
+                    if age == 999 and not any(r.get('src') == 'p' for r in its.get(i, [])): continue   # 상태 이력이 한 번도 없던 곳은 뒤로(색이 안 오는 곳일 수 있다)
                     w9 = (age, -(M.bad.get(i) or [0])[0], -max([e for _, _, e in MD.get(i) or []] or [0]))   # 묵은 만큼 먼저 · 같으면 덜 실패한 곳, 잰 지 오래된 곳(한 곳만 시마다 되풀이하지 않게)
                     if age > 14 and (best is None or w9 > best[0]): best = (w9, i)
                 return best[1] if best else None

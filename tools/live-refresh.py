@@ -15,12 +15,12 @@ def other_pc_leads():
     import glob, json, socket
     try:   # (같은 날 고침) 이 PC 지킴이가 「기다림」이면 쉰다 — 다른 PC 가 적은 것이 동기화로 늦게 와도 겹쳐 돌지 않게(17:50 에 두 PC 가 같이 돌아 항시컴에 못 올린 커밋이 남았다)
         m = json.load(open(os.path.join(os.path.dirname(ROOT), '07_API키', 'out', 'tdata', 'hb_%s.json' % socket.gethostname()), encoding='utf-8'))
-        if m.get('role') == 'standby' and time.time() - m.get('ts', 0) < 600: return '다른 PC'
+        if m.get('role') == 'standby' and time.time() - m.get('ts', 0) < 1200: return '다른 PC'
     except Exception: pass
     for p in glob.glob(os.path.join(os.path.dirname(ROOT), '07_API키', 'out', 'tdata', 'hb_*.json')):
         try:
             d = json.load(open(p, encoding='utf-8'))
-            if d.get('host') != socket.gethostname() and d.get('role') == 'active' and time.time() - d.get('ts', 0) < 600: return d.get('host')
+            if d.get('host') != socket.gethostname() and d.get('role') == 'active' and time.time() - d.get('ts', 0) < 1200: return d.get('host')
         except Exception: pass
     return None
 _o = other_pc_leads()

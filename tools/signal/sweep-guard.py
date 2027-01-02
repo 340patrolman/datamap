@@ -2,8 +2,8 @@
 # 데이터 압축지도 — 신호 수집 「맡은 PC」 지킴이(2026-12-31 · 소유자 「항시컴과 같이 · 한쪽이 꺼져도 언제나 잘 작동되게」)
 #   두 PC(집 PC · 항시컴)에 같은 수집 예약을 두되 **한 번에 한 곳만** 수집한다 — 열쇠 하루 한도(999)와 자동 올리기가 겹치지 않게.
 #   쓰기: sweep-run.ps1 이 이 지킴이를 띄운다(손으로 부를 일은 없다) · 보기 = py -3.12 -X utf8 tools/signal/sweep-guard.py status
-#   규칙: ① 1분마다 ..\07_API키\out\tdata\hb_<PC 이름>.json 에 「나 · 맡음/기다림 · 맡은 때」를 적는다(이 폴더는 Syncthing 이 두 PC 에 나른다)
-#         ② 기다리는 PC 는 맡은 PC 의 적은 때가 10분 넘게 묵고 **그리고** GitHub 의 「sigdir 자동 갱신」 커밋도 20분 넘게 없을 때만 넘겨받는다
+#   규칙: ① 5분마다(2027-01-02 — 1분마다 적으니 Syncthing 이 받다가 놓쳐 27분씩 늦었다) ..\07_API키\out\tdata\hb_<PC 이름>.json 에 「나 · 맡음/기다림 · 맡은 때」를 적는다(이 폴더는 Syncthing 이 두 PC 에 나른다)
+#         ② 기다리는 PC 는 맡은 PC 의 적은 때가 20분 넘게 묵고 **그리고** GitHub 의 「sigdir 자동 갱신」 커밋도 20분 넘게 없을 때만 넘겨받는다
 #            (동기화가 끊겨 적은 때만 묵은 경우에 둘이 같이 도는 일을 막는다 · 옛 코드로 도는 PC 는 커밋으로 살아 있음을 안다)
 #         ③ 넘겨받기 = 먼저 「맡음」을 적고 90초 기다렸다 다시 본 뒤 수집기를 띄운다 · 둘이 같이 맡게 되면 먼저 맡은 쪽이 남는다(같으면 이름 차례)
 #         ④ 한 번 맡으면 꺼질 때까지 맡는다(다른 PC 가 켜져도 빼앗지 않는다 — 넘기는 횟수를 줄여 한도 장부가 어긋날 틈을 줄인다)
@@ -13,7 +13,7 @@ import sys, os, json, time, glob, socket, subprocess, datetime, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RAW = os.path.join(os.path.dirname(ROOT), '07_API키', 'out', 'tdata')
 ME = socket.gethostname()
-TICK, STALE, GITQUIET, CONFIRM, ENSURE = 60, 600, 1200, 90, 300
+TICK, STALE, GITQUIET, CONFIRM, ENSURE, HBEVERY = 60, 1200, 1200, 90, 300, 300
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
 
@@ -42,7 +42,7 @@ def hb_write(role, since):
 
 
 def peers(now=None):
-    """다른 PC 가 적은 것 가운데 10분 안의 것."""
+    """다른 PC 가 적은 것 가운데 20분(STALE) 안의 것."""
     now = now or time.time(); out = []
     for p in glob.glob(os.path.join(RAW, 'hb_*.json')):
         d = hb_read(p)
@@ -133,7 +133,7 @@ def main():
     elif running() and not [p for p in peers() if p.get('role') == 'active']:
         role, since = 'active', int(time.time())                           # 지킴이 없이 돌던 수집기(옛 코드)를 이어받는다
     log('지킴이 시작 · %s · %s' % (ME, '맡음' if role == 'active' else '기다림'))
-    last_git, age, last_run = 0, 0, 0
+    last_git, age, last_run, last_hb, prev = 0, 0, 0, 0, None
     while True:
         now = time.time(); P = peers(now)
         if role == 'standby' and not [p for p in P if p.get('role') == 'active'] and now - last_git >= 300:
@@ -151,7 +151,8 @@ def main():
         elif d == 'keep' and now - last_run >= ENSURE:
             o = ps('-Run'); last_run = now
             if '띄웠다' in o: log(o.replace('\n', ' · '))
-        hb_write(role, since)
+        if role != prev or time.time() - last_hb >= HBEVERY:
+            hb_write(role, since); last_hb, prev = time.time(), role
         time.sleep(TICK)
 
 

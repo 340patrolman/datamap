@@ -120,5 +120,11 @@ put(rec({k: v for k, v in full.items() if k != 'stLt'}, src='p'), rec(part, day=
 import datetime
 D0 = datetime.datetime(2027, 1, 2, 11, 40); cl = SB.cls_of(6, '2027-01-02'); f9 = {'day': '2027-01-02', 'dow': 6, 'from': '11:32', 'src': 'f'}
 a = [SB.me_age(L, cl, 11, D0) for L in ([], [f9], [f9, dict(f9, src='p')], [dict(f9, src='p', day='2026-12-12')], [dict(f9, src='p', **{'from': '12:02'})])]; say(a == [999, 999, 0, 21, 999], '짚은 곳: 주기만 잰 칸은 길이를 안 잰 것으로 봄', a)
+P9 = ['65', '1552', '21552', '1625', '3992', '3993', '23992', '4916', '23251', '3251']; md9, bad9, a = {'65': [(2, 20, 50)], '1625': [(2, 5, 10)]}, {}, []
+for t in range(100, 120):   # 스무 차례 — 셋에 하나는 못 잰 것으로
+    i = SB.me_first(P9, md9, bad9); a.append(i)
+    if t % 3: md9.setdefault(i, []).append((2, t, t))
+    else: bad9[i] = [1, t]
+say(sorted(a[:10]) == sorted(P9) and a[:10] == a[10:] and a[8:10] == ['1625', '65'], '짚은 곳: 열 차례에 열 곳이 한 번씩(못 재도 다음 곳으로)', a[:10])
 shutil.rmtree(TMP, ignore_errors=True)
 sys.exit(1 if bad else 0)

@@ -11,7 +11,8 @@ window.tgSkyElv = function (K) {
   function zAt(lo, la) { if (!cur) return 0; var f = cur.fine, e = Math.min((lo - f.b[0]) * KX, (f.b[2] - lo) * KX, (la - f.b[1]) * KY, (f.b[3] - la) * KY) / 600; if (e >= 1) return bil(f, lo, la); var w = bil(cur.wide, lo, la); return e <= 0 ? w : w * (1 - e) + bil(f, lo, la) * e; }
   function inside(c) { return IX && IX.gu.filter(function (g) { return c.lng > g.box[0] && c.lng < g.box[2] && c.lat > g.box[1] && c.lat < g.box[3]; })[0]; }
   /* ---------- 땅: 조각 그림(Terrarium)을 이 기기에서 만든다 ---------- */
-  function px(z, x, y) { var o = new Uint8ClampedArray(N * N * 4), n = Math.pow(2, z), i, j, k = 0, la, h; for (j = 0; j < N; j++) { la = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + (j + 0.5) / N) / n))) * 180 / Math.PI; for (i = 0; i < N; i++, k += 4) { h = zAt((x + (i + 0.5) / N) / n * 360 - 180, la) + 32768; o[k] = h >> 8; o[k + 1] = h & 255; o[k + 2] = (h * 256) & 255; o[k + 3] = 255; } } return o; }
+  function low(lo, la, d) { var e = d * 0.79; return Math.min(zAt(lo, la), zAt(lo - d, la), zAt(lo + d, la), zAt(lo, la - e), zAt(lo, la + e)); }   /* 먼 땅은 칸이 굵으니 둘레에서 낮은 값을 쓴다: 건물과 차를 덮지 않게 */
+  function px(z, x, y) { var o = new Uint8ClampedArray(N * N * 4), n = Math.pow(2, z), i, j, k = 0, la, h, lowz = z < 13 ? 360 / n / N * 0.75 : 0; for (j = 0; j < N; j++) { la = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + j / N) / n))) * 180 / Math.PI; for (i = 0; i < N; i++, k += 4) { h = (lowz ? low((x + i / N) / n * 360 - 180, la, lowz) : zAt((x + i / N) / n * 360 - 180, la)) + 32768; o[k] = h >> 8; o[k + 1] = h & 255; o[k + 2] = (h * 256) & 255; o[k + 3] = 255; } } return o; }   /* 라이브러리는 조각의 첫 화소를 가장자리 값으로 읽는다(가운데가 아님) */
   function bake(z, x, y, dark) {   // 땅 색(낮음 파랑 → 높음 갈색)과 그늘을 한 장에. 화면의 색 층 대신 이것 하나만 얹는다
     var S = N * 2, o = new Uint8ClampedArray(S * S * 4), n = Math.pow(2, z), i, j, k = 0, la = [], lo = [], px1 = 40075016.7 / n / S * 0.7933, P = Math.max(1, Math.min(24, Math.round(60 / px1))), Q = S + 2 * P, H = new Float32Array(Q * Q), m = px1 * 2 * P;   /* 기울기는 앞뒤 60m 를 재서 100m 칸의 각진 자국을 죽인다 */
     for (i = -P; i < S + P; i++) { lo.push((x + (i + 0.5) / S) / n * 360 - 180); la.push(Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + (i + 0.5) / S) / n))) * 180 / Math.PI); }
@@ -29,7 +30,7 @@ window.tgSkyElv = function (K) {
   function tun(f) { ['rd0', 'rd1'].forEach(function (l) { map.setFilter(l, f ? ['!=', ['get', 't'], 4] : null); }); }   /* 터널은 땅속이라 산 위에 그리지 않는다 */
   function show(f) { if (f === shown) return; shown = f; tun(f);
     if (f) { map.addSource('elv', { type: 'raster-dem', tiles: ['tgelv://z/' + cur.k + '/{z}/{x}/{y}'], tileSize: 256, encoding: 'terrarium', minzoom: 9, maxzoom: 13, bounds: cur.wide.b }); map.setTerrain({ source: 'elv', exaggeration: 1 });
-      var T = map.terrain && map.terrain.tileManager; if (T && T.deltaZoom === 1) { T.deltaZoom = 2; T.tileSize *= 2; }   /* 땅에 입히는 그림 조각을 크게 잡아 수를 넷에 하나로 — 서른 장을 넘으면 라이브러리가 매번 모두 다시 그린다 */
+      var T = map.terrain && map.terrain.tileManager; if (T && T.deltaZoom === 1) { T.deltaZoom = 0; T.tileSize *= 2; }   /* 땅에 입히는 그림 조각을 크게 잡아 수를 줄인다(서른 장을 넘으면 라이브러리가 매번 모두 다시 그린다). deltaZoom 을 0 으로 함께 내려야 땅이 제 배율의 높이를 쓴다 — 2 로 올리면 땅만 네 배 거칠어져 낮은 집과 차가 묻힌다(2027-01-02 남태령에서 583동이 327동으로 줄었던 까닭) */
       paint(); }
     else { map.setTerrain(null); coat = ''; if (map.getLayer('elv_co')) map.removeLayer('elv_co'); ['elvc', 'elv'].forEach(function (s) { if (map.getSource(s)) map.removeSource(s); }); }
     API.live = f; K.changed(); map.triggerRepaint(); }

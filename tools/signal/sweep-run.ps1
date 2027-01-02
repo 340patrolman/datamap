@@ -6,7 +6,8 @@
 #   (2026-12-31) 두 PC(집 PC · 항시컴)가 번갈아 맡는다 — 인자 없이 부르면 「맡은 PC」 지킴이(sweep-guard.py)만 띄우고, 수집기는 지킴이가 이 PC 가 맡았을 때 -Run 으로 띄운다
 #     -Run = 수집기 넷을 띄움(지킴이가 부른다) · -Halt = 수집기만 멈춤(지킴이가 내려놓을 때) · -Stop = 지킴이와 수집기 모두 멈춤 · -Count = 도는 수집기 수
 #     누가 맡았나 = py -3.12 -X utf8 tools\signal\sweep-guard.py status · 지킴이 기록 = ..\07_API키\out\tdata\guard.log
-param([switch]$Stop, [switch]$Run, [switch]$Halt, [switch]$Count)
+#     -Guard = 지킴이만 껐다 켠다(수집기는 그대로 — 지킴이 코드를 고친 뒤)
+param([switch]$Stop, [switch]$Run, [switch]$Halt, [switch]$Count, [switch]$Guard)
 $ErrorActionPreference = 'SilentlyContinue'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $log = Join-Path (Split-Path -Parent $root) '07_API키\out\tdata'
@@ -21,7 +22,8 @@ if ($Stop -or $Halt) {
 }
 if (-not $Run) {
   if (-not (Test-Path $log)) { New-Item -ItemType Directory -Force $log | Out-Null }
-  if (@($guard).Count) { Write-Output '지킴이가 돌고 있다'; exit 0 }
+  if (@($guard).Count -and -not $Guard) { Write-Output '지킴이가 돌고 있다'; exit 0 }
+  if ($Guard) { $guard | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }; Start-Sleep -Seconds 2 }
   Start-Process -WindowStyle Hidden -FilePath 'py' -ArgumentList @('-3.12', '-X', 'utf8', '-u', 'tools\signal\sweep-guard.py') -WorkingDirectory $root -RedirectStandardOutput (Join-Path $log 'guard.log') -RedirectStandardError (Join-Path $log 'guard.err')
   Write-Output '지킴이를 띄웠다(이 PC 가 맡을 차례면 지킴이가 수집기를 띄운다)'
   exit 0

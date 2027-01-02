@@ -100,5 +100,21 @@ refuse('옛 실측이 없음', lambda: (shutil.rmtree(RED, ignore_errors=True), 
 refuse('옛 실측의 다른 이동류 길이가 다름(신호 시간이 바뀜)', lambda: old(C, dict(M, stSt=(0, 66, 5), etSt=(80, 54, 4))))
 refuse('옛 실측에도 북 직진이 없음', lambda: old(C, {k: v for k, v in M.items() if k != 'ntSt'}))
 refuse('옛 북 직진이 지금 보이는 색과 어긋남(켜지는 때가 20초 뒤)', lambda: old(C, dict(M, ntSt=(20, 74, 5))))
+# 이수교차로(1625) 2027-01-02 05:20 실제로 잰 값 ↔ 옛 기록(실제 값) — 직진 둘이 5초 다르다. 그 둘을 못 읽은 옛 기록만 맞는다고 넣으면 안 되고, 다른 날 한 번 더 재서 같으면 넣는다
+def rec(mv, C=140, day='2026-10-21', fr='02:00', end=1e9, src=None, rt=None):
+    r = {'id': '1625', 'day': day, 'dow': 6, 'from': fr, 'to': fr[:3] + '24', 'cyc': float(C), 'ci': C, 'a': end, 'end': end, 'ped': [], 'pd': [], 'mv': [dict({'d': k[:2], 'm': k[2:], 'n': 3}, **({'g': v[0], 'y': 4.0, 'r': C - v[0] - 4.0, 'o': v[1]} if v else {})) for k, v in mv.items()]}
+    if src: r['src'] = src
+    if rt: r['rt'] = rt
+    return r
+full = {'neSt': (21, 51), 'neLt': (21, 51), 'seSt': (35, 76), 'seLt': (16, 117), 'stSt': (46, 0), 'stLt': (46, 0), 'nwSt': (35, 76), 'nwLt': (16, 117)}; part = {k: (v if k[:2] in ('ne', 'st') else None) for k, v in full.items()}
+now9 = {'neSt': (22.6, 51), 'neLt': (22.6, 51), 'seSt': (29.9, 79), 'seLt': (21.0, 115), 'stSt': (47.0, 0), 'stLt': (47.0, 0), 'nwSt': (29.9, 79), 'nwLt': (21.0, 115)}
+def put(*L):
+    shutil.rmtree(RED, ignore_errors=True); shutil.rmtree(SB.ME_DIR, ignore_errors=True); os.makedirs(RED); os.makedirs(SB.ME_DIR)
+    for n, r in enumerate(L): json.dump(r, open(os.path.join(RED, '1625_%d.json' % n), 'w'))
+M9 = rec(now9, day='2027-01-02', fr='05:20', end=2e9, src='p', rt={'n': 6}); put(rec(full), rec(part, day='2026-10-23')); a = SB.me_accept(M9); say(not a[0], '이수교차로: 다른 이동류만 맞는 옛 기록으로는 안 넣음', a)
+json.dump(rec(now9, day='2026-12-26', fr='05:25', end=2e9 - 7 * 86400, src='p', rt={'n': 6}), open(os.path.join(SB.ME_DIR, '1625_1m.json'), 'w')); a = SB.me_accept(M9); say(a[0], '이수교차로: 다른 날 한 번 더 재서 같으면 넣음', a)
+put(rec(full), rec(part, day='2026-10-23')); a = SB.me_accept(rec({k: (v[0] + 0.4, v[1]) for k, v in full.items()}, day='2027-01-02', fr='05:20', end=2e9, src='p', rt={'n': 6})); say(a[0], '이수교차로: 모든 이동류가 옛 값과 같으면 바로 넣음', a)
+# 옛 기록 둘이 나눠 읽은 것(상태 기록에는 남 좌회전이 없다)도 합쳐서 모두 맞으면 넣는다
+put(rec({k: v for k, v in full.items() if k != 'stLt'}, src='p'), rec(part, day='2026-10-23')); a = SB.me_accept(rec(full, day='2027-01-02', fr='05:20', end=2e9, src='p', rt={'n': 6})); say(a[0], '이수교차로: 두 옛 기록이 나눠 읽은 것이 모두 맞으면 넣음', a)
 shutil.rmtree(TMP, ignore_errors=True)
 sys.exit(1 if bad else 0)

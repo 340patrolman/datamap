@@ -2167,16 +2167,19 @@ def me_same(a, b, tol=2.0):
 
 def me_accept(r):
     """잰 기록을 지도 기록(red)에 넣어도 되나 — (넣나, 까닭). 지금 값보다 나빠지지 않게:
-    ① 시험 통과 전이면 안 넣는다 ② 못 읽은 이동류가 있으면 안 넣는다(녹색일 때 남은 초를 안 보내는 이동류는 me_fill 이 옛 실측에서 채운다) ③ 같은 칸(요일 갈래·시)의 실측과 맞거나, 이 교차로에서 전에 실측한 신호 시간과 같으면(이동류 둘 이상) 넣고,
+    ① 시험 통과 전이면 안 넣는다 ② 못 읽은 이동류가 있으면 안 넣는다(녹색일 때 남은 초를 안 보내는 이동류는 me_fill 이 옛 실측에서 채운다) ③ 같은 칸(요일 갈래·시)의 실측과 맞거나, 이 교차로에서 전에 실측한 신호 시간과 같으면(이동류 둘 이상) 넣고 — 잰 이동류가 모두 그런 옛 기록 어딘가에서 맞아야 한다,
     ④ 다르면(신호 시간이 바뀌었거나 잘못 쟀거나) 같은 칸을 **따로 한 번 더** 재서 두 번이 서로 맞을 때만 넣는다"""
     if not os.path.exists(ME_OK): return False, '시험 전'
     if any(m.get('g') is None for m in r['mv']): return False, '못 읽은 이동류 있음'
-    slot = lambda q: (cls_of(q['dow'], q['day']), int(q['from'][:2])); old, known = [], False; A = {(m['d'], m['m']) for m in r['mv'] if not m.get('fl')}
+    slot = lambda q: (cls_of(q['dow'], q['day']), int(q['from'][:2])); old, sup = [], set(); A = {(m['d'], m['m']) for m in r['mv'] if not m.get('fl')}
+    rd = lambda q: {(m['d'], m['m']) for m in q['mv'] if m.get('g') is not None and not m.get('fl')}
+    # (2027-01-02) 맞춰 본 이동류가 **잰 것을 모두** 덮어야 한다 — 이수교차로(1625) 05:20 은 직진 둘이 옛 값과 5초씩 달랐는데, 그 둘을 못 읽은 옛 기록(북동·남만 있음)과 맞는다고 한 번 재고 들어갔다
     for q in me_reds(r['id']):
         if slot(q) == slot(r): old.append(q)
-        known = known or (me_same(r, q) and sum(1 for m in q['mv'] if m.get('g') is not None and not m.get('fl') and (m['d'], m['m']) in A) >= 2)
-    if old and me_same(r, max(old, key=lambda q: (q['day'], q['to'])), 3.0): return True, '옛 실측과 맞음'
-    if known: return True, '이 교차로의 다른 시각 실측과 같은 신호 시간'
+        if me_same(r, q) and len(rd(q) & A) >= 2: sup |= rd(q)
+    last = max(old, key=lambda q: (q['day'], q['to'])) if old else None
+    if last and me_same(r, last, 3.0) and A <= rd(last) | sup: return True, '옛 실측과 맞음'
+    if sup and A <= sup: return True, '이 교차로의 다른 시각 실측과 같은 신호 시간'
     if any(me_same(r, q) for q in me_files(r['id']) if slot(q) == slot(r) and abs(q['end'] - r['end']) > 600 and r['end'] - q['end'] < 21 * 86400): return True, '두 번 재서 맞음'
     return False, '옛 실측과 달라 한 번 더 재야 함' if old else '견줄 실측이 없어 한 번 더 재야 함'
 

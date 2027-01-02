@@ -40,6 +40,23 @@ def obs(row):
     return (T, o) if T and o else None
 
 
+def color(row, k):
+    """그 줄에서 그 이동류의 색만 — 남은 초가 「모름」(3600초)이어도 색은 온다"""
+    s = row.get('%s%ssgStatNm' % k)
+    return 'g' if s in G else 'y' if s in Y else 'r' if s in R else None
+
+
+def mute(rows):
+    """녹색일 때 남은 초를 늘 「모름」으로 보내는 이동류 — 녹색을 두 번 넘게 봤는데 남은 초가 온 적이 한 번도 없다(이수역 1552 북 직진). 적색일 때는 남은 초가 오므로 켜지는 때는 알지만 꺼지는 때는 끝내 못 잰다"""
+    out = set()
+    for d in DIRS:
+        for m in MVS:
+            q = [r.get('%s%ssgRmdrCs' % (d, m)) for r in rows if color(r, (d, m)) == 'g']
+            q = [v for v in q if v is None or v >= 10 * FLIP]          # 막 켜진 녹색에 앞 적색의 남은 초(2초 안쪽)가 오는 것은 세지 않는다
+            if len(q) >= 2 and all(v is not None and v >= 36000 for v in q): out.add((d, m))
+    return out
+
+
 def _cd(a, b, C):
     x = (a - b) % C
     return min(x, C - x)
@@ -54,7 +71,7 @@ def _ends(L):
         if told and (nx[1] != c or abs(nx[2] - e) > TOL): continue        # 그 때가 되기 앞서 다른 말을 했다
         if c == 'g': Gs.append(e)
         elif e - T < FLIP: Rn.append(e)                                   # 막 꺼진 황색의 남은 초가 「적색 1초」로 오기도 한다
-        else: (Rs if told or e - T <= FAR else Rf).append(e)
+        else: (Rs if e - T <= FAR or told and nx[2] - nx[0] <= FAR else Rf).append(e)      # 먼 어림 둘이 서로 같은 것은 확인이 아니다 — 둘 다 21초 늦게 부를 수 있다(이수역 주기 220초 동쪽 직진)
     return Rs, Rf, Rn, Gs
 
 
@@ -126,22 +143,23 @@ def solve(rows, c0=None, yb=None):
     best = max(near, key=lambda c: (c[0], c[1]))
     if max(c[2] for c in near) - min(c[2] for c in near) > 4:
         return None                                   # 멀리 떨어진 주기 후보가 비슷하게 맞는다 — 더 읽어야 가린다
-    C, fit = float(best[2]), best[3]; ks = sorted({k for _, o in O for k in o}); mv, un = {}, [k for k in ks if k not in fit]
+    C, fit = float(best[2]), best[3]; ks = sorted({k for _, o in O for k in o}); mv, un, need = {}, [k for k in ks if k not in fit], {}
     ends = lambda k: fit[k][1] + (fit[k][3] if fit[k][3] is not None else 4.0)
     for k, (S, E, g, y) in fit.items():
         L = [(T, o[k][0]) for T, o in O if k in o]
-        okE = any(c != 'g' and (T - E) % C <= CONF for T, c in L) or any(z != k and _cd(fit[z][0], ends(k), C) <= 3 for z in fit)
-        okS = any(c == 'g' and (T - S) % C <= CONF for T, c in L) or any(z != k and _cd(ends(z), S, C) <= 3 for z in fit)
+        okE = any(c != 'g' and (T - E + TOL) % C <= CONF + TOL for T, c in L) or any(z != k and _cd(fit[z][0], ends(k), C) <= 3 for z in fit)
+        okS = any(c == 'g' and (T - S + TOL) % C <= CONF + TOL for T, c in L) or any(z != k and _cd(ends(z), S, C) <= 3 for z in fit)
         # 녹색이 S 앞에 이미 켜져 있었거나 E 뒤에 이어졌을 틈 — 틈이 다 가려져야 쓴다
         if not (okE and okS):
-            un.append(k); continue
+            un.append(k); need[k] = S if okE else None; continue      # 켜진 바로 뒤를 못 본 것 — next_due 가 그때로 맞춰 읽는다
         if y is None:
             t9 = [(fit[z][0] - E) % C for z in fit if z != k and 2 <= (fit[z][0] - E) % C <= 7]
             y = min(t9) if t9 else 4.0
         mv[k] = {'S': S, 'E': E, 'g': round(g, 1), 'y': round(y, 1), 'r': round(C - g - y, 1), 'n': len(L)}
     if len(mv) < 2:
         return None
-    return {'C': int(C), 'mv': mv, 'n': len(O), 'unread': un, 'span': span, 'reps': best[5], 'done': not un and best[5] >= REPS}
+    mu = mute(rows) & set(un)                         # 더 읽어도 못 재는 이동류 — 이것만 남았으면 다 잰 것으로 친다(값은 비워 두고, 채울지는 부르는 쪽이 정한다)
+    return {'C': int(C), 'mv': mv, 'n': len(O), 'unread': un, 'need': {k: t for k, t in need.items() if t is not None}, 'mute': sorted(mu), 'span': span, 'reps': best[5], 'done': not set(un) - mu and best[5] >= REPS}
 
 
 def next_due(rows, c0=None, sol=None, late=0.0):
@@ -152,14 +170,17 @@ def next_due(rows, c0=None, sol=None, late=0.0):
         return None
     C = float((sol or {}).get('C') or c0 or 150); T1 = O[-1][0]; lo = T1 + MINGAP; W = []; lag = LAG + late
     ks = {k for _, o in O for k in o}
+    mu = mute(rows)
     for k in ks:
         L = [(T, o[k][0], T + o[k][1]) for T, o in O if k in o]; cs = {c for _, c, _ in L}
         t = None
-        if sum(1 for r in rows if r.get('%s%ssgStatNm' % k) in G and (r.get('%s%ssgRmdrCs' % k) or 0) >= 36000) >= 2: continue   # 녹색일 때 남은 초를 늘 「모름」으로 보내는 이동류(1552 북 직진) — 더 좇지 않는다
+        if k in mu: continue                          # 녹색일 때 남은 초를 늘 「모름」으로 보내는 이동류(1552 북 직진) — 더 좇지 않는다
         if 'g' not in cs and 'r' in cs:
             t = [e for _, c, e in L if c == 'r'][-1] + lag
         elif 'r' not in cs and 'g' in cs:
             t = [e for _, c, e in L if c == 'g'][-1] + 6 + lag
+        elif sol and k in sol.get('need', {}):
+            t = sol['need'][k] + lag
         elif sol and k in sol.get('unread', []):
             E9 = [e for _, c, e in L if c == 'g']; t = (E9[-1] + 6 + lag) if E9 else None
         if t is not None:

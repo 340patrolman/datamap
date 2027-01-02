@@ -1477,7 +1477,7 @@ def build():
             if r.get('a'):
                 hh = datetime.datetime.fromtimestamp(r['a']).hour
                 sod = (r['a'] + 9 * 3600) % 86400               # 한국 시각 하루 초
-                okm = [x for x in r['mv'] if x.get('g') is not None]
+                okm = [x for x in r['mv'] if x.get('g') is not None and not x.get('fl')]     # 채운 칸(me_fill)은 닻의 기준이 아니다
                 rf = max(okm, key=lambda x: (x['g'], -DIRS.index(x['d']))) if okm else None      # 닻(a)의 기준 이동류 = 녹색이 가장 긴 이동류(reduce_one·reduce_phase 와 같은 규칙)
                 pinfo[(cls_of(r['dow'], r['day']), hh)] = (r['day'], int(r['from'][:2]) * 60 + int(r['from'][3:5]), int(r['to'][:2]) * 60 + int(r['to'][3:5]))
                 plan[(cls_of(r['dow'], r['day']), hh)] = [cls_of(r['dow'], r['day']), hh, ci0, int(round(sod % ci0)) % int(round(ci0)) if ci0 == int(ci0) else round(sod % ci0, 1), r['day'][5:], (rf['d'] + ':' + rf['m']) if rf else '']
@@ -2104,6 +2104,50 @@ def me_record(itst, sol, rows):
             'rt': {'n': sol['n'], 'reps': sol['reps']}}
 
 
+def me_reds(itst):
+    """그 교차로의 실측 기록(red/) — 닻(src f)·감응·방위 이름이 틀린 것은 뺀다"""
+    out = []
+    for f in glob.glob(os.path.join(RAW, 'red', '%s_*.json' % itst)):
+        try:
+            q = json.load(open(f, encoding='utf-8'))
+        except Exception:
+            continue
+        if q.get('src') != 'f' and not q.get('var') and q.get('cyc') and not q.get('dq'): out.append(q)
+    return out
+
+
+def me_fill(r, sol, rows):
+    """(2027-01-02 소유자 「고친 판 만들기」) 녹색일 때 남은 초를 안 보내는 이동류(sol['mute'] · 이수역 1552 북 직진)를 **옛 실측**에서 채운다 — 채운 칸은 fl 1(지도는 「채움」이라 적는다) · 잰 것이 아니므로 맞는지 보는 셈에는 넣지 않는다.
+    못 잰 것이 이것 말고도 있으면 채우지 않는다. 빌릴 기록의 조건 — 하나라도 어긋나면 비워 둔다(그러면 me_accept 가 지도에 안 넣는다):
+      ① 주기 ±1초 ② 둘 다 읽은 이동류가 셋 이상이고 녹색이 모두 ±2초 · 자리(녹색 시작)가 모두 ±3초 ③ 이번에 읽은 줄의 그 이동류 색(녹·황·적)과 모두 맞고, 적색일 때 온 「다음 녹색까지」도 ±3초로 맞는 것이 있다"""
+    un = {(m['d'], m['m']) for m in r['mv'] if m.get('g') is None}; mu = {tuple(k) for k in sol.get('mute') or []}
+    if not un or un - mu: return r
+    C = float(r['cyc']); S0 = r['a']; A = {(m['d'], m['m']): m for m in r['mv'] if m.get('g') is not None}; cl, hh = cls_of(r['dow'], r['day']), int(r['from'][:2])
+    cd = lambda a, b: min((a - b) % C, (b - a) % C); hd = lambda q: min(abs(int(q['from'][:2]) - hh), 24 - abs(int(q['from'][:2]) - hh)); new = {}
+    okm = lambda x, c: x.get('g') is not None and x.get('o') is not None and not x.get('fl') and abs(x['g'] + x['y'] + x['r'] - c) <= 3.5
+    def colors_ok(k, o, g, y):
+        near = False
+        for x in rows:
+            c = FL.color(x, k); T = (x.get('trsmUtcTime') or 0) / 1000.0; p = (T - S0 - o) % C
+            if not c or not T: continue
+            if min(cd(p, 0), cd(p, g), cd(p, g + y)) > 3 and c != ('g' if p < g else 'y' if p < g + y else 'r'): return False
+            q = x.get('%s%ssgRmdrCs' % k)
+            if c == 'r' and q is not None and FL.FLIP <= q / 10.0 <= FL.FAR: near = near or cd(p + q / 10.0, 0) <= 3
+        return near
+    for q in sorted(me_reds(r['id']), key=lambda q: (cls_of(q['dow'], q['day']) == cl, -hd(q), q['day'], q['to']), reverse=True):
+        if abs(float(q.get('ci') or q['cyc']) - C) > 1: continue
+        Q = {(x['d'], x['m']): x for x in q['mv'] if okm(x, q['cyc'])}; com = [k for k in A if k in Q]
+        if len(com) < 3 or any(abs(A[k]['g'] - Q[k]['g']) > 2 for k in com): continue
+        b = max(com, key=lambda k: A[k]['g']); sh = A[b]['o'] - Q[b]['o']
+        if any(cd(Q[k]['o'] + sh, A[k]['o']) > 3 for k in com): continue
+        for k in un - set(new):
+            x = Q.get(k)
+            if x and colors_ok(k, (x['o'] + sh) % C, x['g'], x['y']):
+                new[k] = {'d': k[0], 'm': k[1], 'g': x['g'], 'y': x['y'], 'r': round(C - x['g'] - x['y'], 1), 'o': int(round((x['o'] + sh) % C)) % int(C), 'n': x.get('n', 0), 'fl': 1, 'fb': '%s %s' % (q['day'], q['from'])}
+        if not un - set(new): break
+    return dict(r, mv=[new.get((m['d'], m['m']), m) for m in r['mv']]) if new else r
+
+
 def me_files(itst):
     """그 교차로를 실시간으로 잰 기록들(fzlen/) — 날짜 차례"""
     out = []
@@ -2116,26 +2160,21 @@ def me_files(itst):
 
 
 def me_same(a, b, tol=2.0):
-    """두 기록이 같은 신호 시간인가 — 주기 ±1초 · 둘 다 읽은 이동류의 녹색이 모두 ±tol 초(하나 이상)"""
-    A, B = ({(m['d'], m['m']): m['g'] for m in r['mv'] if m.get('g') is not None} for r in (a, b)); com = set(A) & set(B)
+    """두 기록이 같은 신호 시간인가 — 주기 ±1초 · 둘 다 읽은 이동류의 녹색이 모두 ±tol 초(하나 이상) · 옛 기록에서 채운 칸(fl)은 세지 않는다"""
+    A, B = ({(m['d'], m['m']): m['g'] for m in r['mv'] if m.get('g') is not None and not m.get('fl')} for r in (a, b)); com = set(A) & set(B)
     return bool(com) and abs(float(a.get('ci') or a['cyc']) - float(b.get('ci') or b['cyc'])) <= 1 and all(abs(A[k] - B[k]) <= tol for k in com)
 
 
 def me_accept(r):
     """잰 기록을 지도 기록(red)에 넣어도 되나 — (넣나, 까닭). 지금 값보다 나빠지지 않게:
-    ① 시험 통과 전이면 안 넣는다 ② 못 읽은 이동류가 있으면 안 넣는다 ③ 같은 칸(요일 갈래·시)의 실측과 맞거나, 이 교차로에서 전에 실측한 신호 시간과 같으면(이동류 둘 이상) 넣고,
+    ① 시험 통과 전이면 안 넣는다 ② 못 읽은 이동류가 있으면 안 넣는다(녹색일 때 남은 초를 안 보내는 이동류는 me_fill 이 옛 실측에서 채운다) ③ 같은 칸(요일 갈래·시)의 실측과 맞거나, 이 교차로에서 전에 실측한 신호 시간과 같으면(이동류 둘 이상) 넣고,
     ④ 다르면(신호 시간이 바뀌었거나 잘못 쟀거나) 같은 칸을 **따로 한 번 더** 재서 두 번이 서로 맞을 때만 넣는다"""
     if not os.path.exists(ME_OK): return False, '시험 전'
     if any(m.get('g') is None for m in r['mv']): return False, '못 읽은 이동류 있음'
-    slot = lambda q: (cls_of(q['dow'], q['day']), int(q['from'][:2])); old, known = [], False; A = {(m['d'], m['m']) for m in r['mv']}
-    for f in glob.glob(os.path.join(RAW, 'red', '%s_*.json' % r['id'])):
-        try:
-            q = json.load(open(f, encoding='utf-8'))
-        except Exception:
-            continue
-        if q.get('src') == 'f' or q.get('var') or not q.get('cyc') or q.get('dq'): continue
+    slot = lambda q: (cls_of(q['dow'], q['day']), int(q['from'][:2])); old, known = [], False; A = {(m['d'], m['m']) for m in r['mv'] if not m.get('fl')}
+    for q in me_reds(r['id']):
         if slot(q) == slot(r): old.append(q)
-        known = known or (me_same(r, q) and sum(1 for m in q['mv'] if m.get('g') is not None and (m['d'], m['m']) in A) >= 2)
+        known = known or (me_same(r, q) and sum(1 for m in q['mv'] if m.get('g') is not None and not m.get('fl') and (m['d'], m['m']) in A) >= 2)
     if old and me_same(r, max(old, key=lambda q: (q['day'], q['to'])), 3.0): return True, '옛 실측과 맞음'
     if known: return True, '이 교차로의 다른 시각 실측과 같은 신호 시간'
     if any(me_same(r, q) for q in me_files(r['id']) if slot(q) == slot(r) and abs(q['end'] - r['end']) > 600 and r['end'] - q['end'] < 21 * 86400): return True, '두 번 재서 맞음'
@@ -2144,11 +2183,12 @@ def me_accept(r):
 
 def me_save(itst, sol, rows):
     """잰 기록을 남긴다. 돌려줌: (지도에 쓰는 기록(red)에도 넣었나, 까닭)"""
-    r = me_record(itst, sol, rows); os.makedirs(ME_DIR, exist_ok=True); yes, why = me_accept(r)
+    r = me_fill(me_record(itst, sol, rows), sol, rows); os.makedirs(ME_DIR, exist_ok=True); yes, why = me_accept(r)
     nm = '%s_%sm.json' % (itst, datetime.datetime.fromtimestamp(r['end'] + 9 * 3600, datetime.timezone.utc).strftime('%Y%m%d_%H%M%S'))
     atomic_write(os.path.join(ME_DIR, nm), json.dumps(r, ensure_ascii=False))
     if yes: atomic_write(os.path.join(RAW, 'red', nm), json.dumps(r, ensure_ascii=False))
-    return yes, why
+    fl = [m['d'] + m['m'] for m in r['mv'] if m.get('fl')]
+    return yes, why + (' · 옛 실측에서 채움 ' + ' '.join(fl) if fl else '')
 
 
 class Meter:
@@ -2285,10 +2325,11 @@ def fzeval(changed=()):
     return fzjudge(list(L.values()), changed=set(changed))
 
 
-def fzreplay():
+def fzreplay(old=None):
     """(통신 없음) 셈(fzlen.solve)을 고친 뒤 앞 시험의 실제 줄(check_*.jsonl 의 rows)을 새 셈으로 다시 풀어 옛 실측과 견준다 — 통과선은 시험과 같다. fzlen_ok.json 은 건드리지 않는다.
-    못 푼 것이 있거나 통과 못 하면 새 셈으로 수집기를 켜지 않는다"""
-    its = json.load(open(os.path.join(ROOT, 'data', 'sigdir-seoul.json'), encoding='utf-8'))['its']; L = {}; done, no, gone = [], [], []
+    못 푼 것이 있거나 통과 못 하면 새 셈으로 수집기를 켜지 않는다.
+    old = 견줄 판(sigdir-seoul.json) — 지도에는 (요일 갈래, 주기)마다 나중 것 한 장만 남아 시험 때의 옛 기록이 곧 바뀐다. 2026-12-31 시험은 커밋 7df514558 의 것"""
+    its = json.load(open(old or os.path.join(ROOT, 'data', 'sigdir-seoul.json'), encoding='utf-8'))['its']; L = {}; done, no, gone = [], [], []
     for f in sorted(glob.glob(os.path.join(ME_DIR, 'check_*.jsonl'))):
         for ln in open(f, encoding='utf-8'):
             try:
@@ -2577,7 +2618,7 @@ if __name__ == '__main__':
     elif a and a[0] == 'fzeval':
         fzeval([x for x in a[1:] if x.isdigit()])   # 번호 = T-GIS 현시도로 신호 시간이 바뀐 것을 확인한 교차로
     elif a and a[0] == 'fzreplay':
-        fzreplay()
+        fzreplay(a[1] if len(a) > 1 else None)
     elif a and a[0] == 'pooltest':
         pooltest()
     elif a and a[0] == 'testp':

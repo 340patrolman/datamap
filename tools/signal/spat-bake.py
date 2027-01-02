@@ -2190,6 +2190,11 @@ def me_age(recs, cl, hh, d0):
     return (d0 - datetime.datetime.strptime(max(D), '%Y-%m-%d')).days if D else 999
 
 
+def me_first(ids, md, bad):
+    """짚은 곳 가운데 먼저 잴 곳 — 마지막으로 재 본 때(잰 것·못 잰 것 모두)가 가장 오래된 곳 · 같으면 적힌 순서. md = {번호: [(요일 갈래, 시, 잰 때)…]} · bad = {번호: [못 잰 수, 못 잰 때]}"""
+    return min(ids, key=lambda i: max([e for _, _, e in md.get(i) or []] + [(bad.get(i) or [0, 0])[1]]))
+
+
 def me_save(itst, sol, rows):
     """잰 기록을 남긴다. 돌려줌: (지도에 쓰는 기록(red)에도 넣었나, 까닭)"""
     r = me_fill(me_record(itst, sol, rows), sol, rows); os.makedirs(ME_DIR, exist_ok=True); yes, why = me_accept(r)
@@ -2442,17 +2447,16 @@ def fusion(sample=False, ids=None):
         def me_new(now):
             """새로 잴 교차로 하나 — ① 소유자가 짚은 곳 가운데 지금 칸을 못 믿거나 길이를 잰 지 14일이 넘은 곳 ② 닻이 안 잡힌 곳(빌린 길이가 안 맞는다) ③ 지금 칸의 실측이 가장 오래된 곳"""
             k9 = datetime.datetime.fromtimestamp(now + 9 * 3600, datetime.timezone.utc); cl9 = cls_of((k9.weekday() + 1) % 7, k9.strftime('%Y-%m-%d')); d0 = k9.replace(tzinfo=None)
-            def free(i):
-                if i in M.J or i in RE or NONE.get(i) == tday or not M.rested(i, now) or now - LC.get(i, 0) < 60 or any(r.get('var') for r in its.get(i, [])): return False   # var = 감응(주기마다 길이가 다름) — 잴 수 없다
+            def free(i, re9=False):   # re9 = 주기를 재려고 다시 읽을 참이어도 길이를 잰다(길이 재기가 주기도 잰다 · seq 가 그 다시 읽기를 지운다)
+                if i in M.J or (i in RE and not re9) or NONE.get(i) == tday or not M.rested(i, now) or now - LC.get(i, 0) < 60 or any(r.get('var') for r in its.get(i, [])): return False   # var = 감응(주기마다 길이가 다름) — 잴 수 없다
                 q9 = MD.setdefault(i, [(cls_of(q['dow'], q['day']), int(q['from'][:2]), q['end']) for q in me_files(i)])
                 n9 = [e for c, h, e in q9 if (c, h) == (cl9, k9.hour) and now - e < 21 * 86400]
                 return not n9 or (len(n9) < 3 and now - max(n9) > 20 * 3600)   # 이 칸을 최근에 쟀으면 쉰다 — 두 번째·세 번째는 다른 날에(옛 실측과 다를 때 확인)
             def hard9():
-                for i in PRIO_IDS:
-                    if free(i) and not fz_slot_ok(i): return i
-                # (2027-01-02) 짚은 곳은 **주기만** 잰 칸도 잰다 — fz_slot_ok 는 주기를 14일 안에 쟀으면 믿는데 길이는 10월 것을 빌린 그대로라, 이수역 1552 는 다시 켠 뒤 40분 동안 차례가 안 왔다(easy9 는 짚은 곳을 건너뛴다)
-                for i in PRIO_IDS:
-                    if free(i) and me_age(its.get(i), cl9, k9.hour, d0) > 14: return i
+                # (2027-01-02) 짚은 곳은 **주기만** 잰 칸도 잰다 — fz_slot_ok 는 주기를 14일 안에 쟀으면 믿는데 길이는 10월 것을 빌린 그대로라 이수역 1552 의 차례가 안 왔다(easy9 는 짚은 곳을 건너뛴다)
+                #  순서는 **잰 지(못 잰 것도 친다) 가장 오래된 곳부터** — 적힌 순서대로면 시마다 사당역 65 가 먼저 걸려 12:16~22:42 에 여덟 번을 쓰고 이수교차로 1625 는 한 번도 못 쟀다
+                F9 = [i for i in PRIO_IDS if free(i, True) and (me_age(its.get(i), cl9, k9.hour, d0) > 14 or not fz_slot_ok(i))]
+                if F9: return me_first(F9, MD, M.bad)
                 for i in [i for i, v in sorted(FA.items(), key=lambda z: -z[1]) if now - v < 3 * 3600]:
                     if free(i): FA.pop(i, None); return i
             def easy9():

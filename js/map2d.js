@@ -1324,7 +1324,7 @@
         var lv = on.live ? liveNow(d) : null;
         if (lv) { var t = Math.min(1, lv.n / (lv.max || 1)); ctx.fillStyle = 'rgba(' + Math.round(255 - 40 * t) + ',' + Math.round(230 - 170 * t) + ',' + Math.round(150 - 110 * t) + ',' + (dark ? .55 : .75) + ')'; ctx.fill('evenodd'); }
         else if (on.sales && salesNow(d)) { var sn = salesNow(d); ctx.fillStyle = 'rgba(' + Math.round(237 - 120 * sn.t) + ',' + Math.round(233 - 180 * sn.t) + ',' + Math.round(254 - 40 * sn.t) + ',' + (dark ? .5 : .8) + ')'; ctx.fill('evenodd'); }
-        else if (on.dong) { var hl3 = sel && sel.it.kind === 'dong' && sel.it.d === d; ctx.fillStyle = dark ? 'rgba(90,120,170,' + (hl3 ? '.45' : BASE ? '.08' : '.18') + ')' : (hl3 ? '#fde68a' : PAL[k % PAL.length]); if (VW && !hl3) ctx.globalAlpha = 0.14; else if (BASE && !hl3 && !dark) ctx.globalAlpha = 0.3; ctx.fill('evenodd'); ctx.globalAlpha = 1; }
+        else if (on.dong) { var hl3 = sel && sel.it.kind === 'dong' && sel.it.d === d; ctx.fillStyle = dark ? 'rgba(90,120,170,' + (hl3 ? '.45' : BASE ? '.08' : '.18') + ')' : (hl3 ? (GN ? '#fdf1c4' : '#fde68a') : PAL[k % PAL.length]); if (VW && !hl3) ctx.globalAlpha = 0.14; else if (BASE && !hl3 && !dark) ctx.globalAlpha = 0.3; ctx.fill('evenodd'); ctx.globalAlpha = 1; }
         if (!BASE) { ctx.lineWidth = (on.dong ? 1.6 : 0.8) * (d.rg ? 0.7 : 1); ctx.strokeStyle = dark ? 'rgba(160,190,230,.6)' : 'rgba(40,60,90,.45)'; ctx.stroke(); } });
     });
     if (BASE) { if (!VW) drawBaseAreas(dark); DONG.concat(RVIS).forEach(function (d) { if (d.box && (d.box[1] < vA[0] || d.box[0] > vB[0] || d.box[3] < vA[1] || d.box[2] > vB[1])) return; d.polys.forEach(function (Pg) { ringsPath(Pg);
@@ -1459,6 +1459,9 @@
     if (!best && on.juris && JRS) { var mj = M(x, y); if (jrsAt('edu', mj) != null || jrsAt('court', mj) != null) best = { x: x, y: y, r: 6, it: { kind: 'jrs', m: mj } }; }
     if (!best && on.ri) { var r0 = riAtM(M(x, y)); if (r0) { var sr = S(r0.p); best = { x: sr[0], y: sr[1], r: 6, it: { kind: 'ri', r: r0 } }; } }
     if (!best && on.jur) { var j0 = jurAtM(M(x, y)); if (j0) { var sj = S(j0.c); best = { x: sj[0], y: sj[1], r: 6, it: { kind: 'jur', J: j0 } }; } }
+    if (!best && GN) { var mg = M(x, y), ig = sggAt(mg), og = function (i) { return { kind: 'unit', u: { t: 'sgg', id: i } }; };   /* v2.467.0 길눈 입구 — 넓게 볼 때 누르면 그 시·군·구, 가까이면 읍·면·동(아직 안 받은 곳은 받아서) */
+      if (ig >= 0 && view.s < 0.012) best = { x: x, y: y, r: 6, it: og(ig) };
+      else if (ig >= 0 && !dongAtM(mg)) { TAPM = mg; Promise.all(unitGus({ t: 'sgg', id: ig }).map(rLoadGu)).then(function () { if (TAPM !== mg) return; var dg = dongAtM(mg), q = S(mg); sel = { x: q[0], y: q[1], r: 6, it: dg ? { kind: 'dong', d: dg } : og(ig) }; show(sel.it); draw(); }); sel = null; show(null); draw(); return; } }
     if (!best) { var d0 = dongAtM(M(x, y)); if (d0) { var s = S(d0.c); best = { x: s[0], y: s[1], r: 6, it: { kind: 'dong', d: d0 } }; } }
     if (!best) { var d1 = nearAtM(M(x, y)); if (d1) { var s1 = S(d1.c); best = { x: s1[0], y: s1[1], r: 6, it: { kind: 'near', d: d1 } }; } }
     sel = best; show(best ? best.it : null); draw();
@@ -1506,7 +1509,8 @@
      파일 하나가 오면 걸린 수만큼 다시 그리고, 그때마다 남은 파일에 또 걸려 두 배씩 는다(실측: 향남에서 파일 10여 개가 걸린 채 양감면 카드를 열자 3초에 696번 다시 그리고 멈췄다 · 종전부터 있던 문제).
      → 사람이 누른 것이 아닌 요청(window.event 없음 = 자료가 온 뒤의 요청)이 **같은 카드를 방금(30ms 안) 그린 뒤**에 또 오면 모아서 40ms 뒤 한 번만 그린다. 누른 것·다른 카드는 바로 */
   var SHOWIT = null, SHOWAT = 0, SHOWTM = 0;
-  function show(it) { if (GN && it) { if (it.kind === 'report') { var dg = REP && dongAtM(REP.p); it = dg ? { kind: 'dong', d: dg } : null; if (sel) sel.it = it; } else if (!GNC[it.kind]) { sel = null; it = null; } }
+  function show(it) { if (GN && it && it.kind === 'taxl' && SGG[it.i]) { it = { kind: 'unit', u: { t: 'sgg', id: it.i } }; if (sel) sel.it = it; }   /* v2.467.0 길눈 입구 — 색을 누르면 그 시·군·구 설명이 먼저, 색의 값은 그 아래 */
+    if (GN && it) { if (it.kind === 'report') { var dg = REP && dongAtM(REP.p); it = dg ? { kind: 'dong', d: dg } : null; if (sel) sel.it = it; } else if (!GNC[it.kind] && !(it.kind === 'unit' && it.u && it.u.t === 'sgg')) { sel = null; it = null; } }
     if (PUBV && it && (HIDL[it.kind] || it.kind === 'prd' || (it.kind === 'rec' && it.r === 'pri'))) { sel = null; it = null; } if (PUBV && it && it.kind === 'orc' && it.r === 'chase') it = { kind: 'orch' };   /* v2.450.0 일반용 — 감춘 카드는 열지 않는다 */
     if (it && it.kind === 'ltd') { if (window.tgDeal) window.tgDeal.open(it.o); return; }   /* v2.343.0 땅 거래 표지 → 최근 거래 찾기 */
     if (!window.event && it === SHOWIT && performance.now() - SHOWAT < 30) { BOOTT.nskip = (BOOTT.nskip || 0) + 1;
@@ -1553,7 +1557,7 @@
       G.ppl += facRows('11650', d.name, null); G.jur += ncBlock(d, '11650'); G.ppl += cctRows(d);
       G.jur += polRows(d.k, d.c) + jrsRows(d.k) + agRows(d) + acRows(d) + mdRows(d); G.ppl += fdRows(d.k); G.biz += econRows(d.k); G.home += houseRows(d); G.ppl += popProjRows(d); G.biz += indShiftRows(d) + bzsRows(d); G.home += dealRows(d) + hpRows(d) + ptRows(d) + roneRows(d) + unsoldRows(d); G.etc += petRows(d) + pbzRows(d);
       var X = dgDong(d, '11650', jz ? String(jz).replace(/<[^>]*>/g, '').split(/[(·—]/)[0].trim() : '', G);
-      h = dgHead('🏘', '서울 서초구', d.name, X.tag) + dgBody({ say: X.say, tiles: X.tiles, often: X.often, pre: X.pre, slots: X.slots, end: X.end, G: G }).replace('<!--dgx-->', '<!--dgx-->' + orcDongBtns(d));   /* v2.298.1 엮어서 답 찾기 단추는 한눈에 아래 */
+      h = dgHead('🏘', '서울 서초구', d.name, X.tag) + dgBody({ lead: X.lead, say: X.say, tiles: X.tiles, often: X.often, pre: X.pre, slots: X.slots, end: X.end, G: G }).replace('<!--dgx-->', '<!--dgx-->' + orcDongBtns(d));   /* v2.298.1 엮어서 답 찾기 단추는 한눈에 아래 */
       if (d.k) h += '<div class="lg-btns"><button data-ai="11650|' + esc(d.k || '') + '">🤖 AI용 복사 — 이 동 기본 자료</button></div>';
       if (FRN && FRN.gu['11650']) h += row('외국인 주민(구)', (FRN.gu['11650']['2024'].tot || 0).toLocaleString() + '명 <em>(서초구 · 2024)</em>') + '<div class="lg-btns"><button data-frn="11650">🌏 외국인 자세히(국적·영주·나이·성별)</button></div>';
       h += dgHint() + src('경계: 통계청 SGIS 행정동(2026.7 · 공공누리 1유형) · 인구: 행정안전부 주민등록(2026.8)' + (lv ? ' · 생활인구: 서울시(2026.7 · KT 통신 자료 추정)' : ''));
@@ -2832,9 +2836,18 @@
     L.forEach(function (o) { (o.r[8] || []).forEach(function (q) { V[q[0]] = (V[q[0]] || 0) + q[1]; }); });
     return { L: L, v: Object.keys(V).map(function (k) { return [k, V[k]]; }).sort(function (a, b) { return b[1] - a[1]; }) }; }
   function dgHead(icon, trail, name, tag) { if (GN) return '<h3>' + (trail ? '<small class="dgbc">' + icon + ' ' + esc(trail) + '</small>' : '') + esc(name) + (tag ? ' <span class="dgtag">' + esc(tag) + '</span>' : '') + '</h3>'; return '<h3>' + icon + ' ' + (trail ? '<small class="dgbc">' + esc(trail) + ' › </small>' : '') + esc(name) + (tag ? ' <span class="dgtag">' + esc(tag) + '</span>' : '') + '</h3>'; }
+  /* v2.467.0 길눈 입구 — 카드 맨 위 쉬운 설명(js/gn-say.js)에 넘길 값. 모두 아래 표와 같은 자료다(동 프로필 · 상권분석 · 생활인구) */
+  function gnTopic() { var b = document.querySelector('#gnTp [aria-pressed=true]'); return b ? b.getAttribute('data-gt') : GN.topic; }
+  function gnDong(d, gu, wk, st, lv) { if (!GN || !GN.say) return ''; gu = String(gu); var J = AIP[gu]; if (!J) { profP(gu).then(dgRe(d)); return GN.say({ wait: 1 }); }
+    var D9 = J.dong || {}, v = d.k && D9[d.k] || null; if (!v) Object.keys(D9).some(function (k) { if (D9[k]['이름'] === d.name) { v = D9[k]; return true; } }); v = v || {};
+    var p = d.pop, g = v['가게(상가업소)'] || {}, h = v['가구·주택·사업체(SGIS)'] || {}, tot = p && p.tot; return GN.say({ lv: 'dong', age: p && p.age, shop: g['계'], stb: g['대분류'], st: st, job: wk ? wk.r : h['종사자'] != null && tot ? h['종사자'] / tot : null, km: v['넓이_km2'], wd: d.live && d.live.wd, hours: lv && lv.arr, we: lv && lv.we, topic: gnTopic() }); }
+  function gnTax(i) { var k = on.b100g ? 'b100g' : on.wagep ? 'wagep' : '', G = SGG[i]; if (!GN || !k || !G) return ''; var h = taxCard({ t: k, i: i, nm: G.g.name, sd: G.g.sido }).replace(/^<h3>.*?<\/h3>/, ''); return h ? '<details class="sdx sdxm dgrp" data-k="dg_tax" open><summary>' + (k === 'b100g' ? '🏪 생활 가게가 늘었나' : '💳 급여와 소득') + '</summary><div class="dgi">' + h + '</div></details>' : ''; }
+  function gnSgg(A, i) { var G = SGG[i], w = null, b = null; if (!GN || !GN.say) return ''; try { var L = GTAX && G && sggGus(G).map(function (gc) { return GTAX.gu[gc]; }).filter(Boolean)[0]; w = L && L.wage ? { v: L.wage[0], y: (GTAX.years || {}).wage } : null; b = ECG && G && on.b100g ? taxVal('b100g', i, G) : null; } catch (e) {}
+    return GN.say({ wage: w, grow: b && b.v != null && TXB === 'all' ? b.v : null, lv: 'sgg', age: A.pop ? A.age : [], shop: A.st, stb: A.stb, job: A.hp && A.emp ? A.emp / A.hp : null, km: A.km2, topic: gnTopic() }); }
   function dgBody(o) { if (GN) { o.pre = ''; o.end = ''; o.slots = null; o.often = ''; o.G.safe = ''; o.tiles = o.tiles.filter(function (t) { return !/사고/.test(t[1]) && t[2] !== '—'; }); o.say = (o.say || []).filter(function (x) { return !/사고/.test(x); }); }
-    var h = (o.pre || '') + '<div class="dgg"><div class="dgh">📌 한눈에</div>' + (o.say && o.say.length ? '<ul class="dgs">' + o.say.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') + (o.note ? '<p class="sdnt dgn">' + o.note + '</p>' : '') +
-      '<div class="dgt">' + o.tiles.map(function (t) { return '<div class="dgc"><span>' + t[0] + ' ' + esc(t[1]) + '</span><b>' + t[2] + '</b><small>' + (t[3] || '') + '</small></div>'; }).join('') + '</div>' +
+    var ul = o.say && o.say.length ? '<ul class="dgs">' + o.say.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '';
+    var h = (o.lead || '') + (o.pre || '') + '<div class="dgg"><div class="dgh">📌 한눈에</div>' + (o.lead ? '' : ul) + (o.note ? '<p class="sdnt dgn">' + o.note + '</p>' : '') +
+      '<div class="dgt">' + o.tiles.map(function (t) { return '<div class="dgc"><span>' + t[0] + ' ' + esc(t[1]) + '</span><b>' + t[2] + '</b><small>' + (t[3] || '') + '</small></div>'; }).join('') + '</div>' + (o.lead ? ul : '') +
       (o.often ? '<p class="dgo">🔁 <b>둘레에서 잦은 일</b> — ' + o.often + '</p>' : '') + dgSlots(o.slots) + '</div><!--dgx-->';
     DGK.forEach(function (g) { var x = o.G[g[0]]; if (!x) return; h += '<details class="sdx sdxm dgrp" data-k="dg_' + g[0] + '"' + (SDXO['dg_' + g[0]] !== 0 ? ' open' : '') + '><summary>' + g[1] + '</summary><div class="dgi">' + (g[0] === 'jur' ? '<!--dgjur-->' : '') + x + '</div></details>'; });
     return h + (o.end || ''); }
@@ -2868,7 +2881,7 @@
       ['음주 적발', 'n', '동 단위 자료가 없다 — 경찰서 전체 값만(「이 자리의 하루」 관할서 줄)']];
     var pre = d.c ? '<button data-dday="1" class="dday">🕐 <b>이 자리의 하루</b><small>동 가운데 반경 ' + RAD.r + 'm · 지하철·버스·생활인구·매출·사고 … 를 같은 0~24시 축에 · 줄마다 기준 따로 ›</small></button>' : '';
     var six = { '11650': 1, '11680': 1, '11710': 1, '11590': 1, '11620': 1, '11170': 1 }, end = six[String(gu)] && !PUBV ? '<div class="btns" style="margin:8px 0 2px"><button class="orcb" data-decgu="' + esc(String(gu)) + '" title="오늘의 결정에서 이 구 교차로 순위를 보고, 근무한 일을 기록하고, 나중에 결과와 유지/되돌림을 적는다(이 기기에만 저장)">🧭 이 구 근무 위치 정하기 · 기록</button></div>' : '';   /* v2.423.0 ④ 카드 끝 = 결정 */
-    return { tag: wk ? dgTag(wk.r) : '', say: say, tiles: tiles, often: often, pre: pre, slots: sl, end: end }; }
+    return { lead: gnDong(d, gu, wk, st, lv), tag: wk && !(GN && /[읍면]$/.test(d.name)) ? dgTag(wk.r) : '', say: say, tiles: tiles, often: often, pre: pre, slots: sl, end: end }; }
   /* v2.298.3 「🔁 둘레에서 잦은 일」 = 이 동 경계 안의 집회·공연·돌발 건수(data/onto-events.json — 온톨로지 코어 사건 객체와 같은 파일 · 범위 = 서초·강남·송파·동작·관악·용산 상자 · 기간이 갈래마다 다르다) · 범위 밖이면 null(사고 원인으로 물러섬) */
   var DGEV = 'data/onto-events.json';
   function dgEvt(d) { if (PUBV) return null;   /* v2.450.0 일반용 — 이 파일에 UTIC 돌발이 섞여 있어 받지 않는다(범위 밖과 같게 사고 원인으로 물러섬) */ var J = JPD[DGEV]; if (!J) { if (!JPDP[DGEV]) jpGet(DGEV).then(dgRe(d)); return null; } if (!J.items || !J.box || !d.c) return null;
@@ -2914,7 +2927,8 @@
     var tA = null; ds.forEach(function (q) { var t = q['교통사고(TAAS 2016~2025)'], n = t ? t['계'] || 0 : 0; if (n && (!tA || n > tA[1])) tA = [q['이름'], n]; });
     if (tA) say.push('사고가 가장 많은 동은 <b>' + esc(tA[0]) + '</b>(10년 ' + tA[1].toLocaleString() + '건) <small>(TAAS 2016~2025 · 100m 칸 가운데가 든 동)</small>');
     else if (A.acc) say.push('교통사고 10년 <b>' + A.acc.toLocaleString() + '건</b> · 사망자 ' + A.dead + ' <small>(TAAS 2016~2025)</small>');
-    return { tag: dgTag(r), html: dgBody({ say: say, G: G, tiles: [['👥', '사람', A.pop ? A.pop.toLocaleString() + '명' : '—', r != null ? '종사자 ÷ 주민 ' + dgF1(r) + '배' : ''], ['🏪', '가게', A.st ? A.st.toLocaleString() + '곳' : '—', ''],
+    if (GN) say = say.map(function (x) { return x.replace(/ — <b>[^<]*(동네)<\/b>/, ''); });   /* 「주거 동네」는 동을 가르는 기준이라 시·군·구에는 쓰지 않는다(거의 다 주거로 나온다) */
+    return { tag: GN ? '' : dgTag(r), html: dgBody({ lead: gnSgg(A, u.id), say: say, G: G, tiles: [['👥', '사람', A.pop ? A.pop.toLocaleString() + '명' : '—', r != null ? '종사자 ÷ 주민 ' + dgF1(r) + '배' : ''], ['🏪', '가게', A.st ? A.st.toLocaleString() + '곳' : '—', ''],
       tA ? ['🚦', '사고 많은 동', esc(tA[0]), '10년 ' + tA[1].toLocaleString() + '건 · 구 전체 ' + A.acc.toLocaleString() + '건'] : ['🚦', '교통사고 10년', A.acc ? A.acc.toLocaleString() + '건' : '—', A.acc ? '사망자 ' + A.dead : ''], ['👮', '관할 경찰서', sn.length ? sn.length + '곳' : '—', sn.slice(0, 3).map(function (x) { return esc(x); }).join(' · ')]] }) }; }
   function rDongCard(d) {   // 서울 다른 구의 동 — 지역 자료 하나로(서초 동 카드와 같은 줄 차례) · v2.298.0 한눈에 + 묶음
     rExt(d); var p = d.pop, R = d.rg, J = jurAtM(d.c), G = { ppl: '', biz: '', safe: '', jur: '', home: '', etc: '' }, note = '';
@@ -2936,7 +2950,7 @@
     var sz2 = D.sz ? D.sz.zones.filter(function (z) { return inPoly(d, P(z.lon, z.lat)); }).length : 0; if (sz2) G.safe += row('어린이보호구역', sz2 + '곳');
     G.ppl += facRows(d.gcd, d.name, d.k); G.jur += ncBlock(d, d.gcd); G.ppl += cctRows(d);
     G.jur += polRows(d.k, d.c) + jrsRows(d.k) + agRows(d) + acRows(d) + mdRows(d); G.ppl += fdRows(d.k); G.biz += econRows(d.k); G.home += houseRows(d); G.ppl += popProjRows(d); G.biz += indShiftRows(d) + bzsRows(d); G.home += dealRows(d) + hpRows(d) + ptRows(d) + roneRows(d) + unsoldRows(d); G.etc += petRows(d) + pbzRows(d);
-    var X = dgDong(d, d.gcd, J ? J.z.name : '', G), h = dgHead('🏘', d.gu, d.name, X.tag) + dgBody({ say: X.say, tiles: X.tiles, often: X.often, note: note, pre: X.pre, slots: X.slots, end: X.end, G: G });
+    var X = dgDong(d, d.gcd, J ? J.z.name : '', G), h = dgHead('🏘', d.gu, d.name, X.tag) + dgBody({ lead: X.lead, say: X.say, tiles: X.tiles, often: X.often, note: note, pre: X.pre, slots: X.slots, end: X.end, G: G });
     if (d.k) h += '<div class="lg-btns">' + '<button data-ai="' + esc(d.gcd) + '|' + esc(d.k) + '">🤖 AI용 복사 — 이 동 기본 자료</button></div>';
     var F3 = FRN && FRN.gu[d.gcd]; if (F3 && F3['2024']) h += row('외국인 주민(구)', (F3['2024'].tot || 0).toLocaleString() + '명 <em>(' + esc(F3.src) + ' · 2024)</em>') + '<div class="lg-btns"><button data-frn="' + esc(d.gcd) + '">🌏 외국인 자세히(국적·영주·나이·성별)</button></div>';
     return h + dgHint() + src('경계: ' + R.source['경계'] + ' · 주민: ' + R.source['주민'] + (gg ? '' : ' · 생활인구: ' + R.source['생활인구']));
@@ -6776,7 +6790,7 @@
     var gus = unitGus(u), need = gus.filter(function (g) { return !AIP[g]; });
     if (need.length) { Promise.all(need.map(profP)).then(function () { var c = $('m2dCard'); if (UCUR === it && c && c.classList.contains('on') && c.querySelector('[data-uwait]')) show(it); });
       return '<h3>' + esc(unitTitle(u)) + '</h3><p class="desc" data-uwait="1">자료를 받는 중… (시군구 ' + gus.length + '곳의 동 프로필)</p>'; }
-    var ds = unitDongs(u), A = unitAgg(ds), h = '<h3>' + esc(unitTitle(u)) + '</h3>', f1 = function (v) { return (Math.round(v * 10) / 10).toLocaleString(); };
+    var ds = unitDongs(u), A = unitAgg(ds), h = GN ? dgHead('🗺', SGG[u.id].g.sido, SGG[u.id].g.name, '') : '<h3>' + esc(unitTitle(u)) + '</h3>', f1 = function (v) { return (Math.round(v * 10) / 10).toLocaleString(); };
     if (!ds.length) return h + '<p class="desc">이 단위에 든 행정동 자료가 없다(자료 밖이거나 새로 생긴 동).</p>';
     var DGB = { ppl: '', biz: '', safe: '', jur: '', home: '', etc: '' }, ad = function (k, x) { if (u.t === 'sgg') DGB[k] += x || ''; else h += x || ''; };   /* v2.298.0 시군구는 한눈에 + 묶음 */
     if (u.t === 'ps') h += psHead(POL2.byI[u.id]);
@@ -6804,7 +6818,7 @@
     ad('etc', row('든 동(주민 많은 순)', nm.slice(0, 30).map(function (q) { return esc(q[0]); }).join(' · ') + (nm.length > 30 ? ' … 외 ' + (nm.length - 30) + '곳' : '')));
     if (u.t === 'sgg') ad('biz', econGuHtml(econSggKeys(u.id), SGG[u.id].g.name));
     if (u.t === 'sgg') { ad('etc', olkSgg(it, u, gus, A)); ad('jur', gus.length >= 1 && gus.length <= 6 ? schlGu(gus) : ''); }
-    if (u.t === 'sgg') { var XG = dgSgg(u, A, ds, DGB); if (XG.tag) h = h.replace('</h3>', ' <span class="dgtag">' + esc(XG.tag) + '</span></h3>'); h += XG.html + dgHint(); }
+    if (u.t === 'sgg') { var XG = dgSgg(u, A, ds, DGB); if (XG.tag) h = h.replace('</h3>', ' <span class="dgtag">' + esc(XG.tag) + '</span></h3>'); h += GN ? XG.html.replace('<!--dgx-->', gnTax(u.id)) + dgHint() : XG.html + dgHint(); }
     h += '<div class="lg-btns"><button data-aiu="' + u.t + '|' + u.id + '">🤖 AI용 복사 — 이 단위 기본 자료</button></div>';
     return h + '<p class="desc">이 지도에 구운 행정동 프로필(profile.json)을 더한 값이다. ' + (u.t === 'pb' ? '<b>지구대·파출소 구역은 공식 관할이 아니라 근사</b>(관할 경계 비공개 — 그 동의 관할 경찰서 지구대·파출소 가운데 가장 가까운 곳). ' : u.t === 'ps' ? '경찰서 관할은 별표2 × 행정동 근사 — 번지로 나뉜 동은 두 서 모두에 든다. ' : '') + '생활인구·카드(서울)는 서울만, 카드 상세는 경기 일부 시만 있다.</p>' + src('행정동 프로필(주민 행안부 · 가구 SGIS · 가게 소진공 · 사고 TAAS · 교통카드 · 카드) · 관할 = 직제 시행규칙 별표2 · 지구대 자리 = 경찰청 주소 현황');
   }
@@ -7146,8 +7160,8 @@
   function taxVal(kind, i, G) {
     if (kind === 'b100g') { if (!ECG) return null; var M = econMerge(econSggKeys(i)).b100, a = 0, b = 0; Object.keys(M).forEach(function (q) { if (TXB === 'all' || q === TXB) { a += M[q][0]; b += M[q][1]; } }); return b >= 10 ? { v: (a / b - 1) * 100, a: a, b: b } : (a || b ? { v: null, a: a, b: b } : null); }
     if (!GTAX) return null; var n = 0, w = 0; sggGus(G).forEach(function (gc) { var g = GTAX.gu[gc], q = g && g[TXW]; if (q && q[0] > 0) { w += q[0] * (q[1] || 1); n += (q[1] || 1); } }); return n ? { v: w / n, n: n } : null; }   /* 일반구가 있는 시는 구마다 같은 값(사람 수로 무게) */
-  function taxCol(kind, v) { if (v == null) return null; if (kind === 'b100g') { var t = Math.max(-1, Math.min(1, v / 10)); if (GN) return t >= 0 ? 'rgba(217,58,37,' + (0.16 + 0.66 * t).toFixed(2) + ')' : 'rgba(13,111,174,' + (0.16 + 0.66 * -t).toFixed(2) + ')'; return t >= 0 ? 'rgba(220,38,38,' + (0.12 + 0.6 * t).toFixed(2) + ')' : 'rgba(37,99,235,' + (0.12 + 0.6 * -t).toFixed(2) + ')'; }
-    var Q = TAXQ[TXW]; if (!Q) return null; var r = 0; while (r < Q.length && v > Q[r]) r++; if (GN) return 'rgba(13,92,148,' + (0.1 + 0.72 * r / Q.length).toFixed(2) + ')'; return 'rgba(124,58,237,' + (0.1 + 0.62 * r / Q.length).toFixed(2) + ')'; }
+  function taxCol(kind, v) { if (v == null) return null; if (kind === 'b100g') { var t = Math.max(-1, Math.min(1, v / 10)); if (GN) return t >= 0 ? 'rgba(217,58,37,' + (0.10 + 0.44 * t).toFixed(2) + ')' : 'rgba(13,111,174,' + (0.10 + 0.44 * -t).toFixed(2) + ')'; return t >= 0 ? 'rgba(220,38,38,' + (0.12 + 0.6 * t).toFixed(2) + ')' : 'rgba(37,99,235,' + (0.12 + 0.6 * -t).toFixed(2) + ')'; }
+    var Q = TAXQ[TXW]; if (!Q) return null; var r = 0; while (r < Q.length && v > Q[r]) r++; if (GN) return 'rgba(13,92,148,' + (0.07 + 0.47 * r / Q.length).toFixed(2) + ')'; return 'rgba(124,58,237,' + (0.1 + 0.62 * r / Q.length).toFixed(2) + ')'; }
   var TAXQ = {};   /* 구매력 눈금 = 전국 시군구 값의 5분위 경계(그때그때 셈) */
   function taxQ() { ['wage', 'inc'].forEach(function (k) { if (TAXQ[k] || !GTAX) return; var L = Object.keys(GTAX.gu).map(function (gc) { var q = GTAX.gu[gc][k]; return q && q[0] > 0 ? q[0] : null; }).filter(function (v) { return v != null; }).sort(function (a, b) { return a - b; }); if (L.length) TAXQ[k] = [0.2, 0.4, 0.6, 0.8].map(function (f) { return L[Math.floor(f * (L.length - 1))]; }); }); }
   /* v2.250.0 🚶 가출·실종 신고 — data/runaway-sido.json(tg-runaway-sido/1 · tools/region/runaway-bake.py · 시도경찰청 공개 파일 열둘 + 주민등록 인구)

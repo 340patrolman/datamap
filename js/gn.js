@@ -16,7 +16,7 @@
   if (!on) return;
 
   /* ① 이 탭만의 설정 — 처음 여는 안내 창은 이미 본 것으로 둔다 */
-  var mem = { tg_map2d_onb: '1', tg_map2d_ask1: '1', tg_map2d_shop1: '1', tg_map2d_hint1: '1', tg_map2d_coach1: '1', tg_map2d_crowd1: '1', tg_map2d_lyv: '1', tg_map2d_exb1: '1', tg_map2d_cat: 'people', tg_map2d_mid: 'pop', tg_map2d_wideoff: '1' };
+  var mem = { tg_map2d_onb: '1', tg_map2d_ask1: '1', tg_map2d_shop1: '1', tg_map2d_hint1: '1', tg_map2d_coach1: '1', tg_map2d_crowd1: '1', tg_map2d_lyv: '1', tg_map2d_exb1: '1', tg_map2d_cat: 'people', tg_map2d_mid: 'pop', tg_map2d_wideoff: '1', tg_map2d_cardh2: '0.58' };
   var d0 = new Date(); mem.tg_map2d_tip_v1 = JSON.stringify({ f: +d0, l: d0.getFullYear() + '-' + (d0.getMonth() + 1) + '-' + d0.getDate() });
   var box = { getItem: function (k) { k = String(k); return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; }, setItem: function (k, v) { mem[String(k)] = String(v); }, removeItem: function (k) { delete mem[String(k)]; },
     clear: function () { mem = {}; }, key: function (i) { return Object.keys(mem)[i] || null; } };
@@ -50,7 +50,7 @@
     hidL: 'acc acc10 accr fatal10 fatal risk szh cam pkcctv tow spd sgm facs sig sigu sigx tlt sens ctlb pbtn tgis spot spota hot hot10 jct pri drunk bar duir play inn runw srcctv srbell srlamp glamp sr112 srsvc evt crowd utc lutic lev lcc pol jur upb pbox g250 reach volp vol exv lore evb fldl und hcab advb hyd fw walk'.split(' '),
     hidT: 'dec sky share yakdo yodo sago pidx orc lnk sim mrg pstat rad prd gdr nav guide get'.split(' '),
     /* 열 수 있는 카드 — 여기 없는 카드는 열지 않는다 */
-    cards: 'dong near ri sub exit store hira petb stay minbak flodge l250 f250 jgg jgc land rtc rone rent szone trd tdg ltd schl her lwx lair lak lkma lsac lspd lsbk lspk sz ggbrt busd msub lbs lbv taxl bizpin ggzpin ggc ggt frn fst fire gov pub home'.split(' '),
+    cards: 'dong near rgo ri sub exit store hira petb stay minbak flodge l250 f250 jgg jgc land rtc rone rent szone trd tdg ltd schl her lwx lair lak lkma lsac lspd lsbk lspk sz ggbrt busd msub lbs lbv taxl bizpin ggzpin ggc ggt frn fst fire gov pub home'.split(' '),
     jurName: true
   };
   /* ② 받지 않는 자료 */
@@ -112,6 +112,8 @@
     '@media(max-width:759px){:root.gn body:not(.gnest) #m2dEst>.hf,:root.gn body:not(.gnest) #m2dEst>small,:root.gn body:not(.gnest) #m2dEst>div:not(#m2dEstSc):not(.hsc),:root.gn body:not(.gnest) #m2dEst .lg-n{display:none}:root.gn #m2dEst{bottom:calc(50px + env(safe-area-inset-bottom))}}@media(min-width:760px){:root.gn #m2dEst [data-est=gnm]{display:none}:root.gn #gnCap{bottom:74px}}',
     ':root.gn.gnt body.chipfold #m2dQC button.on{display:none!important}:root.gn body.legon #gnCap{display:none}',
     '#gnCap{position:fixed;left:10px;bottom:calc(50px + env(safe-area-inset-bottom));z-index:4;max-width:min(420px,calc(100vw - 84px));padding:10px 15px;border:0;border-radius:18px;background:var(--panel);color:var(--ink);box-shadow:var(--sh);font-size:14px;line-height:1.45;font-weight:500;text-align:left;cursor:pointer}#gnCap b{display:block;font-size:15.5px;letter-spacing:-.02em}#gnCap:empty,body.cardon #gnCap,body.pnlon #gnCap{display:none}#gnCap i{display:block;height:8px;border-radius:4px;margin:6px 0 2px}#gnCap em{font-style:normal}#gnCap span{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink2)}',
+    /* v2.467.0 맨 위 쉬운 설명 */
+    '.gsay{margin:10px 0 12px;padding:15px 17px 14px;border-radius:20px;background:#e9f3fa;color:var(--ink)}:root.gn.dark .gsay{background:#1b2f4d}.gsay>b{display:block;font-size:20px;font-weight:800;line-height:1.35;letter-spacing:-.03em;word-break:keep-all}.gsay p{margin:5px 0 0!important;font-size:15.5px;line-height:1.55;word-break:keep-all}.gsay dl{margin:11px 0 0;border-top:1px solid #0d5c9426}:root.gn.dark .gsay dl{border-color:#8fd0f733}.gsay dl>div{display:flex;gap:12px;padding:9px 0 0}.gsay dt{flex:0 0 32px;font-size:15px;font-weight:800;color:#0d5c94;line-height:1.55}:root.gn.dark .gsay dt{color:#8fd0f7}.gsay dd{margin:0;min-width:0;font-size:15.5px;line-height:1.55;word-break:keep-all}.gsw{min-height:190px}',
     ':root.gn .tzb button{border:0;border-radius:999px!important;background:var(--chip)}',
     ':root.gn #m2dCard .dgc{border:0;background:var(--chip);border-radius:16px;padding:10px 12px}:root.gn #m2dCard .dgc b{font-size:17px;letter-spacing:-.02em}',
     '@media(min-width:760px){:root.gn #m2dCard{border-radius:22px!important;right:72px}:root.gn #m2dCard>.grab{height:14px;pointer-events:none}:root.gn #m2dCard>.grab i{display:none}:root.gn #m2dCard>.x,:root.gn #m2dCard>.tzb{top:12px}:root.gn #m2dCard>.tzb{right:88px}}'
@@ -124,7 +126,7 @@
     var k = document.createElement('button'); k.type = 'button'; k.id = 'gnCap'; k.setAttribute('aria-label', '지금 보이는 색 설명, 누르면 범례'); k.onclick = function () { var g = document.getElementById('m2dLegB'); if (g) g.click(); }; document.body.appendChild(k); if (LAST) window.TG_GN.seen(LAST[0], LAST[1]);
     d.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && window.TG_GN.pick) window.TG_GN.pick(b.getAttribute('data-gt')); }); }
   /* 지금 색이 무엇인지 한 줄 — 누르면 자세한 범례가 열린다 */
-  var CAP = { econ1: '<b>사는 사람의 한 해 급여</b><i style="background:linear-gradient(90deg,rgba(13,92,148,.14),#0d5c94)"></i><span><em>적음</em><em>많음</em></span>', life1: '<b>지금 날씨와 공기</b>동그라미를 누르면 그곳의 날씨와 미세먼지가 나와요', biz1: '<b>한 해 사이 생활 가게 수</b><i style="background:linear-gradient(90deg,#0d6fae,rgba(13,111,174,.14),rgba(217,58,37,.14),#d93a25)"></i><span><em>줄었어요</em><em>늘었어요</em></span>', life0: '<b>병원, 학교, 주차장</b>점을 누르면 이름과 전화가 나와요', biz0: '<b>상권 살펴보기</b>서울과 경기는 칸을 누르면 매출이, 다른 곳은 주요 상권이 나와요' };
+  var CAP = { econ1: '<b>사는 사람의 한 해 급여</b><i style="background:linear-gradient(90deg,rgba(13,92,148,.07),rgba(13,92,148,.54))"></i><span><em>적음</em><em>많음</em></span>', life1: '<b>지금 날씨와 공기</b>동그라미를 누르면 그곳의 날씨와 미세먼지가 나와요', biz1: '<b>한 해 사이 생활 가게 수</b><i style="background:linear-gradient(90deg,rgba(13,111,174,.54),rgba(13,111,174,.1),rgba(217,58,37,.1),rgba(217,58,37,.54))"></i><span><em>줄었어요</em><em>늘었어요</em></span>', life0: '<b>병원, 학교, 주차장</b>점을 누르면 이름과 전화가 나와요', biz0: '<b>상권 살펴보기</b>서울과 경기는 칸을 누르면 매출이, 다른 곳은 주요 상권이 나와요' };
   var LAST = null;
   window.TG_GN.seen = function (t, near) { LAST = [t, near]; document.documentElement.classList.toggle('gnt', !!t); var c = document.getElementById('gnCap'); if (c) c.innerHTML = (t && CAP[t + (near ? 0 : 1)]) || '';
     [].forEach.call(document.querySelectorAll('#gnTp button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-gt') === t ? 'true' : 'false'); }); };

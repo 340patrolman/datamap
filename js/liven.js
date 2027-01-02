@@ -46,7 +46,7 @@
     var hi = L.filter(function (q) { return q.r > 1; }).sort(function (a, b) { return b.r - a.r; }).slice(0, 2), lo = L.filter(function (q) { return q.r < 1; }).sort(function (a, b) { return a.r - b.r; }).slice(0, 2), h3 = card.querySelector('h3'); if (!h3 || !h3.parentNode) return;
     var d = document.createElement('div'); d.className = 'lvtop'; d.setAttribute('data-k', key);
     d.innerHTML = '<b>📌 눈에 띄는 값</b>' + hi.map(function (q) { return '<span class="rt uu">▲ ' + esc(q.n) + ' <small>' + esc(q.c) + '의</small> <b>' + times(q.r) + '</b></span>'; }).join('') + lo.map(function (q) { return '<span class="rt dd">▼ ' + esc(q.n) + ' <small>' + esc(q.c) + '의</small> <b>' + times(q.r) + '</b></span>'; }).join('');
-    h3.parentNode.insertBefore(d, h3.nextSibling); }
+    var at = card.querySelector('.gsay') && card.querySelector('.dgg') || h3; at.parentNode.insertBefore(d, at.nextSibling); }   /* v2.467.0 길눈 입구는 쉬운 설명(.gsay)이 먼저 */
   var KEY = {};
   function fresh(el) { var h = el.querySelector('h3,.dh,b'), k = h ? h.textContent.slice(0, 60) : ''; if (!k || KEY[el.id] === k) return; KEY[el.id] = k; el.classList.add('lvgo'); clearTimeout(el._lv); el._lv = setTimeout(function () { el.classList.remove('lvgo'); }, 2400); }
   function hello(el) { var q = el.querySelector('.wqs'); if (!q || el.querySelector('.lvhello')) return; var d = document.createElement('div'); d.className = 'lvhello'; d.innerHTML = '<img src="data/people/st_cop.webp" alt="" loading="lazy"><img class="k" src="data/people/st_girl.webp" alt="" loading="lazy"><p>궁금한 것을 고르면<br>그림으로 하나씩 보여 드립니다</p>'; q.parentNode.insertBefore(d, q); }

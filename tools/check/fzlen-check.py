@@ -120,5 +120,7 @@ put(rec({k: v for k, v in full.items() if k != 'stLt'}, src='p'), rec(part, day=
 import datetime
 D0 = datetime.datetime(2027, 1, 2, 11, 40); cl = SB.cls_of(6, '2027-01-02'); f9 = {'day': '2027-01-02', 'dow': 6, 'from': '11:32', 'src': 'f'}
 a = [SB.me_age(L, cl, 11, D0) for L in ([], [f9], [f9, dict(f9, src='p')], [dict(f9, src='p', day='2026-12-12')], [dict(f9, src='p', **{'from': '12:02'})])]; say(a == [999, 999, 0, 21, 999], '짚은 곳: 주기만 잰 칸은 길이를 안 잰 것으로 봄', a)
+L0 = {'65': 300, '1552': 0, '21552': 0}; a = [SB.me_first(['65', '1552', '21552'], L0, b) for b in ({}, {'1552': [1, 0]}, {'1552': [1, 0], '21552': [2, 0], '65': [2, 0]})]; say(a == ['1552', '21552', '1552'], '짚은 곳: 한 번도 안 들어간 곳부터, 못 잰 곳은 뒤로', a)
+put(rec(full)); json.dump(M9, open(os.path.join(SB.ME_DIR, SB.me_name(M9)), 'w')); a = [SB.me_last('1625')]; json.dump(M9, open(os.path.join(RED, SB.me_name(M9)), 'w')); a.append(SB.me_last('1625')); say(a == [0, 2e9], '짚은 곳: 따로 둔 것은 들어간 것으로 안 침', a)
 shutil.rmtree(TMP, ignore_errors=True)
 sys.exit(1 if bad else 0)

@@ -5678,7 +5678,7 @@
         ms.forEach(function (k9) { var row = o.mv.filter(function (m) { return m[0] === d && m[1] === k9; })[0]; if (row && row[2] != null) return; if (row) { row[2] = base[2]; row[3] = base[3]; row[4] = base[4]; row[5] = base[5]; row.fld = 1; } else { var nr = [d, k9, base[2], base[3], base[4], base[5], base[6]]; nr.fld = 1; o.mv.splice(o.mv.indexOf(base) + 1, 0, nr); } }); }); }); }
   function sfldHtml(no) { var q = SFLD && SFLD.spots && SFLD.spots[String(no)]; if (!q) return ''; var L = sigdRec(no), fl = [];
     if (L) L.forEach(function (o) { o.mv.forEach(function (m) { if (m.fld) { var t = SDN[m[0]] + '쪽에서 ' + (SDM[m[1]] || m[1]); if (fl.indexOf(t) < 0) fl.push(t); } }); });
-    return '<p class="sdnt" style="margin:6px 0 0;color:#1d4ed8"><b>👮 현장 지식</b>(' + esc(q.day || '') + ') — 「' + esc(q.say || '') + '」' + (fl.length ? ' · 받은 값에 빠진 <b>' + esc(fl.join(' · ')) + '</b>은 같은 현시의 다른 이동류 초로 <b>채웠다</b>(표의 「채움」 — 받은 값이 아니다)' : '') + '</p>'; }
+    return '<p class="sdnt" style="margin:6px 0 0;color:#1d4ed8"><b>👮 현장 지식</b>(' + esc(q.day || '') + ') ' + ' — 같은 현시에 함께 켜지는 방향을 현장에서 확인했다' + (fl.length ? ' · 받은 값에 빠진 <b>' + esc(fl.join(' · ')) + '</b>은 같은 현시의 다른 이동류 초로 <b>채웠다</b>(표의 「채움」 — 받은 값이 아니다)' : '') + '</p>'; }
   /* v2.149.0 방향별 지금 막힘 — 소유자(2026-10-11) 「방향별로 교통량을 색으로 표시 가능할까 아니면 원활 증가 정체 등으로 글로 · 남은 시간에 표시할 수 있고 교차로 설명 약도에도」
      data/sig-approach-seocho.json(다른 세션 · tg-sig-approach/1 · spots{번호: {nm, in{들어오는 쪽: [[길 이름, 제한속도, 차로, 모은 길이 m, [ITS 링크 ID…]]]}}})의 링크들에 실시간 소통 층이 받은 속도(LIVE.sp.m · 15분 안)를 평균한다.
      **통행속도(막힘)이지 교통량(몇 대)이 아니다** · 낱말·문턱은 실시간 소통 층과 같다(spdCol — 그 밖 15·30km/h · 제한 80 이상은 40·70) · 값이 없는 길은 「값 없음」(원활로 칠하지 않는다) · 새로 부르지 않는다(받아 둔 값만) */
@@ -5710,7 +5710,7 @@
     return h; }
   var SFCK = null; seoulLater(function () { fetch('data/sig-field-check.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { SFCK = j; }).catch(function () {}); });
   function kscFv(no) { var c = SFCK && SFCK.checks ? SFCK.checks.filter(function (q) { return String(q.no) === String(no); }) : []; if (!c.length) return ''; var q = c[c.length - 1];
-    if (q.eye) return '<b style="color:#15803d">✅ 현장 눈 대조</b>(' + esc(q.day) + ' ' + esc(q.at) + ' · ' + esc(q.mv) + ') — 소유자가 현장에서 실제 신호와 맞대 보고 「' + esc(q.say || '맞다') + '」 · 초 단위로 잰 기록은 아니다(그 시각대 한 번 본 것)';
+    if (q.eye) return '<b style="color:#15803d">✅ 현장 눈 대조</b>(' + esc(q.day) + ' ' + esc(q.at) + ' · ' + esc(q.mv) + ') — 소유자가 현장에서 실제 신호와 맞대 보고 「맞다」 · 초 단위로 잰 기록은 아니다(그 시각대 한 번 본 것)';
     return '<b style="color:#15803d">✅ 현장 영상 대조</b>(' + esc(q.day) + ' ' + esc(q.at) + ' · ' + esc(q.mv) + ') — 계획 ' + esc(q.plan) + ' / 영상 ' + esc(q.seen) + ' → <b>' + (Math.abs(q.d) <= q.pm ? q.pm + '초 안으로 맞음' : (q.d > 0 ? '실제가 ' + q.d + '초 늦음' : '실제가 ' + (-q.d) + '초 빠름')) + '</b>(영상 시각 ±' + q.pm + '초 · 그 시각대 한 번 본 것)'; }
   function ofckTxt() { var S = OFCK && OFCK.spots, n = 0, m = 0; if (!S) return '자정 기준 규칙은 T-Data 로 받은 값과 견줘 확인했다'; Object.keys(S).forEach(function (k) { n++; if (S[k][2] > 0 || S[k][4] > 0) m++; });
     return '자정 기준 규칙은 경찰청 계획과 T-Data 받은 값이 같은 주기인 서울 ' + n + '곳 중 <b>' + m + '곳이 맞았다</b>(±5초 · 기준 이동류가 1현시가 아닌 곳은 그 현시 시작과)(' + esc(OFCK.made || '') + ' 대조)'; }

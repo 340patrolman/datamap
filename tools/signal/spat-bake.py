@@ -542,6 +542,16 @@ def json_ok(path):
         return False
 
 
+def pc_tag():
+    """자동 갱신 커밋 끝줄 「PC: 표 맡은때」 — 지킴이가 이것으로 어느 PC 가 도는지 안다(sweep-guard.py tag). 못 만들면 빈 글(올리기는 그대로)"""
+    try:
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('sweep_guard', os.path.join(ROOT, 'tools', 'signal', 'sweep-guard.py')); G = importlib.util.module_from_spec(sp); sp.loader.exec_module(G)
+        return G.tag() + '\n'
+    except Exception:
+        return ''
+
+
 def publish():
     """data/sigdir-seoul.json 과 맞대 본 결과 data/sig-audit.json 만 올린다(다른 파일은 건드리지 않는다) — 열쇠 검사에 걸리면 올리지 않는다."""
     import subprocess
@@ -566,7 +576,7 @@ def publish():
         if bad:
             print('깨진 JSON 이라 올리지 않았다', bad, flush=True); return
         run('git', 'pull', '-q', '--ff-only', 'origin', 'main')
-        c = run('git', 'commit', '-q', '-m', 'sigdir: 방향별 신호 자동 갱신\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>', '--', *one9, 'data/sigdir', 'data/sig-audit.json', 'data/live-spd-seocho.json', 'data/live-spd-six.json', 'data/live-acc-seoul.json', 'data/live-ims-seoul.json', 'data/onto-loop-hist.json')
+        c = run('git', 'commit', '-q', '-m', 'sigdir: 방향별 신호 자동 갱신\n\n' + pc_tag() + 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>', '--', *one9, 'data/sigdir', 'data/sig-audit.json', 'data/live-spd-seocho.json', 'data/live-spd-six.json', 'data/live-acc-seoul.json', 'data/live-ims-seoul.json', 'data/onto-loop-hist.json')
         p2 = run('git', 'push', '-q', 'origin', 'main')
         if p2.returncode != 0: p2 = run(sys.executable, '-X', 'utf8', os.path.join('tools', 'push-merge.py'))   # (2026-12-31) 다른 PC 가 먼저 올려 거부되면 커밋끼리만 합쳐 올린다 — 커밋 안 한 파일이 있어도 막히지 않는다(12-30 12:25 ~ 12-31 10:16 · 11:04 막힘)
         print(datetime.datetime.now().strftime('%H:%M:%S'), '올림' if c.returncode == 0 and p2.returncode == 0 else '올리기 실패 ' + (p2.stdout or c.stderr or p2.stderr)[:120], flush=True)

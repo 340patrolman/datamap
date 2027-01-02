@@ -2184,6 +2184,12 @@ def me_accept(r):
     return False, '옛 실측과 달라 한 번 더 재야 함' if old else '견줄 실측이 없어 한 번 더 재야 함'
 
 
+def me_age(recs, cl, hh, d0):
+    """이 칸(요일 갈래·시)의 길이를 실제로 잰 기록(src p — 상태 이력이나 실시간으로 잰 것)이 며칠 묵었나 · 없으면 999. 주기만 잰 기록(src f — 길이는 옛 것을 빌림)은 치지 않는다"""
+    D = [r['day'] for r in recs or [] if r.get('src') == 'p' and cls_of(r['dow'], r['day']) == cl and int(r['from'][:2]) == hh]
+    return (d0 - datetime.datetime.strptime(max(D), '%Y-%m-%d')).days if D else 999
+
+
 def me_save(itst, sol, rows):
     """잰 기록을 남긴다. 돌려줌: (지도에 쓰는 기록(red)에도 넣었나, 까닭)"""
     r = me_fill(me_record(itst, sol, rows), sol, rows); os.makedirs(ME_DIR, exist_ok=True); yes, why = me_accept(r)
@@ -2434,7 +2440,7 @@ def fusion(sample=False, ids=None):
         if not ids: L = [k for k in PRIO_IDS if NONE.get(k) != tday] + [k for k in L if k not in PRIO_IDS]   # 소유자가 짚은 교차로 먼저
         nok = nanc = 0
         def me_new(now):
-            """새로 잴 교차로 하나 — ① 소유자가 짚은 곳 가운데 지금 칸을 못 믿는 곳 ② 닻이 안 잡힌 곳(빌린 길이가 안 맞는다) ③ 지금 칸의 실측이 가장 오래된 곳"""
+            """새로 잴 교차로 하나 — ① 소유자가 짚은 곳 가운데 지금 칸을 못 믿거나 길이를 잰 지 14일이 넘은 곳 ② 닻이 안 잡힌 곳(빌린 길이가 안 맞는다) ③ 지금 칸의 실측이 가장 오래된 곳"""
             k9 = datetime.datetime.fromtimestamp(now + 9 * 3600, datetime.timezone.utc); cl9 = cls_of((k9.weekday() + 1) % 7, k9.strftime('%Y-%m-%d')); d0 = k9.replace(tzinfo=None)
             def free(i):
                 if i in M.J or i in RE or NONE.get(i) == tday or not M.rested(i, now) or now - LC.get(i, 0) < 60 or any(r.get('var') for r in its.get(i, [])): return False   # var = 감응(주기마다 길이가 다름) — 잴 수 없다
@@ -2444,15 +2450,17 @@ def fusion(sample=False, ids=None):
             def hard9():
                 for i in PRIO_IDS:
                     if free(i) and not fz_slot_ok(i): return i
+                # (2027-01-02) 짚은 곳은 **주기만** 잰 칸도 잰다 — fz_slot_ok 는 주기를 14일 안에 쟀으면 믿는데 길이는 10월 것을 빌린 그대로라, 이수역 1552 는 다시 켠 뒤 40분 동안 차례가 안 왔다(easy9 는 짚은 곳을 건너뛴다)
+                for i in PRIO_IDS:
+                    if free(i) and me_age(its.get(i), cl9, k9.hour, d0) > 14: return i
                 for i in [i for i, v in sorted(FA.items(), key=lambda z: -z[1]) if now - v < 3 * 3600]:
                     if free(i): FA.pop(i, None); return i
             def easy9():
                 best = None
                 for n9, i in enumerate(L):
                     if i in PRIO_IDS or not free(i): continue   # 짚은 곳은 앞 자리 몫
-                    R9 = [r['day'] for r in its.get(i, []) if r.get('src') == 'p' and cls_of(r['dow'], r['day']) == cl9 and int(r['from'][:2]) == k9.hour]
-                    if not R9 and not any(r.get('src') == 'p' for r in its.get(i, [])): continue   # 상태 이력이 한 번도 없던 곳은 뒤로(색이 안 오는 곳일 수 있다)
-                    age = (d0 - datetime.datetime.strptime(max(R9), '%Y-%m-%d')).days if R9 else 999
+                    age = me_age(its.get(i), cl9, k9.hour, d0)
+                    if age == 999 and not any(r.get('src') == 'p' for r in its.get(i, [])): continue   # 상태 이력이 한 번도 없던 곳은 뒤로(색이 안 오는 곳일 수 있다)
                     w9 = (age, -(M.bad.get(i) or [0])[0], -max([e for _, _, e in MD.get(i) or []] or [0]))   # 묵은 만큼 먼저 · 같으면 덜 실패한 곳, 잰 지 오래된 곳(한 곳만 시마다 되풀이하지 않게)
                     if age > 14 and (best is None or w9 > best[0]): best = (w9, i)
                 return best[1] if best else None

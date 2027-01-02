@@ -116,5 +116,9 @@ json.dump(rec(now9, day='2026-12-26', fr='05:25', end=2e9 - 7 * 86400, src='p', 
 put(rec(full), rec(part, day='2026-10-23')); a = SB.me_accept(rec({k: (v[0] + 0.4, v[1]) for k, v in full.items()}, day='2027-01-02', fr='05:20', end=2e9, src='p', rt={'n': 6})); say(a[0], '이수교차로: 모든 이동류가 옛 값과 같으면 바로 넣음', a)
 # 옛 기록 둘이 나눠 읽은 것(상태 기록에는 남 좌회전이 없다)도 합쳐서 모두 맞으면 넣는다
 put(rec({k: v for k, v in full.items() if k != 'stLt'}, src='p'), rec(part, day='2026-10-23')); a = SB.me_accept(rec(full, day='2027-01-02', fr='05:20', end=2e9, src='p', rt={'n': 6})); say(a[0], '이수교차로: 두 옛 기록이 나눠 읽은 것이 모두 맞으면 넣음', a)
+# 짚은 곳은 주기만 잰 칸도 길이를 잰다 — 이수역 1552 토 11시: 주기 200 은 11:32 에 쟀지만(src f) 길이는 10-31 것을 빌린 그대로
+import datetime
+D0 = datetime.datetime(2027, 1, 2, 11, 40); cl = SB.cls_of(6, '2027-01-02'); f9 = {'day': '2027-01-02', 'dow': 6, 'from': '11:32', 'src': 'f'}
+a = [SB.me_age(L, cl, 11, D0) for L in ([], [f9], [f9, dict(f9, src='p')], [dict(f9, src='p', day='2026-12-12')], [dict(f9, src='p', **{'from': '12:02'})])]; say(a == [999, 999, 0, 21, 999], '짚은 곳: 주기만 잰 칸은 길이를 안 잰 것으로 봄', a)
 shutil.rmtree(TMP, ignore_errors=True)
 sys.exit(1 if bad else 0)

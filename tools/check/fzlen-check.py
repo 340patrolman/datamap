@@ -45,4 +45,60 @@ for i, L in ROWS.items():
     C, want = WANT[i]; s = F.solve(rows, C, {}); mv = {''.join(k): v['g'] for k, v in s['mv'].items()} if s else {}
     ok = bool(s) and s['C'] == C and all(abs(mv.get(k, -99) - g) <= 2 for k, g in want.items()); bad += not ok
     print('통과' if ok else '실패', i, '주기', s and s['C'], mv)
+    KEEP = dict(globals().get('KEEP', {}), **{i: (s, rows)})
+
+# ── 녹색일 때 남은 초를 안 보내는 이동류(이수역 북 직진)를 옛 실측에서 채우기(spat-bake me_fill · me_accept) — 임시 폴더에서만, 통신 없음 ──
+import importlib.util, json, random, shutil, tempfile, time
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sp = importlib.util.spec_from_file_location('sb', os.path.join(ROOT, 'tools', 'signal', 'spat-bake.py')); SB = importlib.util.module_from_spec(sp); av, sys.argv = sys.argv, ['x']; sp.loader.exec_module(SB); sys.argv = av
+TMP = tempfile.mkdtemp(); SB.RAW = TMP; SB.ME_DIR = os.path.join(TMP, 'fzlen'); SB.ME_OK = os.path.join(TMP, 'ok.json'); open(SB.ME_OK, 'w').write('{}'); RED = os.path.join(TMP, 'red')
+def say(ok, what, *a):
+    global bad
+    bad += not ok; print('통과' if ok else '실패', what, *a)
+say(KEEP['1552'][0]['mute'] == [('nt', 'St')] and not KEEP['3992'][0]['mute'], '이수역 실제 줄에서 북 직진만 「녹색일 때 모름」으로 가려냄 · 내방역은 없음', KEEP['1552'][0]['mute'])
+# 이수역의 옛 실측(지도에 있던 값) — (주기, {이동류: (시작, 녹, 황)})
+OLD = {200: {'ntSt': (0, 74, 5), 'ntLt': (172, 23, 4), 'etSt': (88, 46, 4), 'etLt': (147, 20, 4), 'stSt': (0, 74, 5), 'stLt': (172, 23, 4), 'wtSt': (88, 55, 4), 'wtLt': (138, 29, 4)},
+       190: {'ntSt': (0, 68, 5), 'ntLt': (166, 19, 4), 'etSt': (82, 46, 4), 'etLt': (141, 20, 4), 'stSt': (0, 68, 5), 'stLt': (166, 19, 4), 'wtSt': (82, 55, 4), 'wtLt': (132, 29, 4)},
+       220: {'ntSt': (0, 84, 5), 'ntLt': (185, 30, 4), 'etSt': (98, 47, 4), 'etLt': (158, 22, 4), 'stSt': (0, 84, 5), 'stLt': (185, 30, 4), 'wtSt': (98, 56, 4), 'wtLt': (149, 31, 4)},
+       160: {'ntSt': (0, 67, 5), 'ntLt': (139, 16, 4), 'etSt': (72, 44, 4), 'etLt': (120, 14, 4), 'stSt': (0, 67, 5), 'stLt': (139, 16, 4), 'wtSt': (72, 44, 4), 'wtLt': (120, 14, 4)}}
+def old(C, M, day='2026-12-18', fr='15:20', sh=0):
+    shutil.rmtree(RED, ignore_errors=True); os.makedirs(RED)
+    r = {'id': '1552', 'day': day, 'dow': 5, 'from': fr, 'to': fr[:3] + '40', 'cyc': float(C), 'ci': C, 'src': 'p', 'a': 1e9, 'end': 1e9, 'ped': [], 'pd': [], 'mv': [{'d': k[:2], 'm': k[2:], 'g': g, 'y': y, 'r': C - g - y, 'o': (o + sh) % C, 'n': 5} for k, (o, g, y) in M.items()]}
+    json.dump(r, open(os.path.join(RED, '1552_x.json'), 'w'))
+def live(C, M, seed, quiet=('ntSt',)):
+    """실제 버릇대로 흉내 낸 이수역 줄로 끝까지 잰다 — 북 직진은 녹색일 때 36001"""
+    rnd = random.Random(seed); P = {(k[:2], k[2:]): v for k, v in M.items()}; G0 = (1.8e9 // 3600) * 3600 + 1200 + rnd.random() * 600; R = []
+    def get(t):
+        row = F._row(P, C, t - 200000 * C, rnd, 'real', 0.3); row['trsmUtcTime'] = int(t * 1000)
+        for k in quiet:
+            if row[k + 'sgStatNm'] in F.G: row[k + 'sgRmdrCs'] = 36001
+        R.append(row); return row
+    s, n, d = F.measure(get, G0, C, {k: v[2] for k, v in P.items()}, lambda: rnd.uniform(0, 6), 4.0)
+    return s, R, n
+def want(M, r):
+    return max(min(abs(m['g'] - M[m['d'] + m['m']][1]), 99) for m in r['mv'] if m.get('g') is not None)
+N = 60      # 넣은 것이 열에 여덟 넘고(못 재면 다음 시에 다시 잰다) · 넣은 값은 하나도 2초 넘게 안 틀려야 한다
+for C, M in OLD.items():
+    full = got = yes = 0; off = []; calls = []
+    for sd in range(N):
+        old(C, M, sh=sd % 7); s, R, n = live(C, M, sd); calls.append(n)
+        if not s: continue
+        full += s['done']; r = SB.me_fill(SB.me_record('1552', s, R), s, R); a = SB.me_accept(r); q = [m for m in r['mv'] if m.get('fl')]
+        got += len(q) == 1 and q[0]['d'] + q[0]['m'] == 'ntSt'; yes += a[0]
+        if a[0]: off.append(want(M, r)); z = [m for m in r['mv'] if m['d'] == 'st' and m['m'] == 'St'][0]; off.append(min((q[0]['o'] - z['o']) % C, (z['o'] - q[0]['o']) % C))
+    say(yes >= 0.8 * N and max(off or [99]) <= 2, '이수역 주기 %d 흉내 %d번: 다 잼 %d · 북 직진만 채움 %d · 지도에 넣음 %d · 가장 큰 어긋남 %.1f초 · 읽은 줄 가운데 %d' % (C, N, full, got, yes, max(off or [99]), sorted(calls)[N // 2]))
+# 채우면 안 되는 때 — 넷 다 비워 두고 지도에 안 넣어야 한다
+C, M = 200, OLD[200]
+def refuse(what, mk, quiet=('ntSt',)):
+    n = y = 0
+    for sd in range(N):
+        mk(); s, R, _ = live(C, M, sd, quiet)
+        if not s: continue
+        n += 1; y += SB.me_accept(SB.me_fill(SB.me_record('1552', s, R), s, R))[0]
+    say(n >= 0.9 * N and y == 0, '%s: %d번 가운데 넣은 것 %d' % (what, n, y))
+refuse('옛 실측이 없음', lambda: (shutil.rmtree(RED, ignore_errors=True), os.makedirs(RED)))
+refuse('옛 실측의 다른 이동류 길이가 다름(신호 시간이 바뀜)', lambda: old(C, dict(M, stSt=(0, 66, 5), etSt=(80, 54, 4))))
+refuse('옛 실측에도 북 직진이 없음', lambda: old(C, {k: v for k, v in M.items() if k != 'ntSt'}))
+refuse('옛 북 직진이 지금 보이는 색과 어긋남(켜지는 때가 20초 뒤)', lambda: old(C, dict(M, ntSt=(20, 74, 5))))
+shutil.rmtree(TMP, ignore_errors=True)
 sys.exit(1 if bad else 0)

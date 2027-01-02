@@ -60,7 +60,7 @@
     jurName: true
   };
   /* ② 받지 않는 자료 */
-  window.TG_GN.no = /(^|\/)data\/(police-(stats|index|func|staff|card)|police-func\/.*|enforce-|npa-stats|call112|acc-rate-police|dui-|night-shift|taas|hot10-|int-brief|sig-field|onto-|tgis-(seocho|seoul|ctl|pe)|sig-tgis|cameras-|spot-seocho|live-acc|decide|rally-|signal-tod|sigdir\/|sigplan)|\/(jct|taas10|taas250)[^\/]*\.json$|(^|\/)ontology-core\//;
+  window.TG_GN.no = /(^|\/)data\/(police-(stats|index|func|staff|card)|police-func\/.*|enforce-|npa-stats|call112|acc-rate-police|dui-|night-shift|taas|hot10-|int-brief|sig-field|onto-|tgis-(seocho|seoul|ctl|pe)|sig-tgis|cameras-|spot-seocho|live-acc|decide|rally-|signal-tod|sigdir|sig-audit|sigplan)|\/(jct|taas10|taas250)[^\/]*\.json$|(^|\/)ontology-core\//;
 
   /* ③ 그물 — 글이 아래 말에 걸리면 그 줄(또는 칸)을 감춘다. 지우지 않고 감추기만 한다(다른 코드가 그 칸을 찾다 멈추지 않게) */
   var BAD = /단속|검거|범죄|112 ?(신고|출동|위치|안전)|순찰|음주|TAAS|T-?GIS|UTIC|교통사고|사망사고|사고 ?(많|10년|위험|다발|원인|자료|조사|\(|비율|→|약도|건수|가 (가장|몰))|사고·|·사고|관내|근무|출동|최초보고|현장 지식|엮임|엮어서|다발지|지구대|파출소|치안센터|경찰(?!서 ?관할|서<|서$)|경찰서별|집회|시설담당|신호주기|돌발|소유자|형님/;
@@ -119,6 +119,7 @@
     ':root.gn.gnt body.chipfold #m2dQC button.on{display:none!important}:root.gn body.legon #gnCap{display:none}',
     '#gnCap{position:fixed;left:10px;bottom:calc(50px + env(safe-area-inset-bottom));z-index:4;max-width:min(420px,calc(100vw - 84px));padding:10px 15px;border:0;border-radius:18px;background:var(--panel);color:var(--ink);box-shadow:var(--sh);font-size:14px;line-height:1.45;font-weight:500;text-align:left;word-break:keep-all;cursor:pointer}#gnCap b{display:block;font-size:15.5px;letter-spacing:-.02em}#gnCap:empty,body.cardon #gnCap,body.pnlon #gnCap{display:none}#gnCap i{display:block;height:8px;border-radius:4px;margin:6px 0 2px}#gnCap em{font-style:normal}#gnCap span{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink2)}',
     /* v2.467.0 맨 위 쉬운 설명 */
+    '.gsgo{margin-top:12px;min-height:46px;width:100%;border:0;border-radius:14px;background:#0d5c94;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}',
     '.gsay{margin:10px 0 12px;padding:15px 17px 14px;border-radius:20px;background:#e9f3fa;color:var(--ink)}:root.gn.dark .gsay{background:#1b2f4d}.gsay>b{display:block;font-size:20px;font-weight:800;line-height:1.35;letter-spacing:-.03em;word-break:keep-all}.gsay p{margin:5px 0 0!important;font-size:15.5px;line-height:1.55;word-break:keep-all}.gsay dl{margin:11px 0 0;border-top:1px solid #0d5c9426}:root.gn.dark .gsay dl{border-color:#8fd0f733}.gsay dl>div{display:flex;gap:12px;padding:9px 0 0}.gsay dt{flex:0 0 32px;font-size:15px;font-weight:800;color:#0d5c94;line-height:1.55}:root.gn.dark .gsay dt{color:#8fd0f7}.gsay dd{margin:0;min-width:0;font-size:15.5px;line-height:1.55;word-break:keep-all}.gsw{min-height:190px}',
     ':root.gn .tzb button{border:0;border-radius:999px!important;background:var(--chip)}',
     ':root.gn #m2dCard .dgc{border:0;background:var(--chip);border-radius:16px;padding:10px 12px}:root.gn #m2dCard .dgc b{font-size:17px;letter-spacing:-.02em}',
@@ -153,6 +154,7 @@
   function start() { var r = document.querySelector('#m2dTop .row1'); if (r && !document.getElementById('gnBack')) { var a = document.createElement('a'); a.id = 'gnBack'; a.href = '../gilnun/#dong'; a.innerHTML = '‹<img src="../gilnun/icons/icon-192.png" alt="">길눈'; a.setAttribute('aria-label', '길눈으로 돌아가기'); if (FR) { a.href = '#'; a.onclick = function (e) { e.preventDefault(); tell('gn-home'); }; } r.insertBefore(a, r.firstChild); }
     dye(); topics(); if (TOPIC && SETS[TOPIC][4]) tool(SETS[TOPIC][4]); if (FR) (function w(n) { var l = document.getElementById('m2dLoad'); if (n > 60 || (l && l.style.display === 'none')) return tell('gn-ready'); setTimeout(function () { w(n + 1); }, 150); })(0);
     sweep(document.body); new MutationObserver(function (L) { L.forEach(function (m) { if (m.type === 'characterData') sweep(m.target); else [].forEach.call(m.addedNodes, sweep); }); }).observe(document.body, { childList: true, subtree: true, characterData: true }); }
+  if (FR) document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-gnspot]'); if (b) tell('gn-spot:' + b.getAttribute('data-gnspot')); });   /* 상권 카드 → 길눈 「여기서 해도 될까」 */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   if (M.test(H)) { var h2 = H.replace(M, '$1').replace(/[#&]$/, ''); if (WIDE) h2 = (h2 || '#') + '&v=36.05,127.75,' + Math.round(Math.max(215e3, 325e3 * Math.min(1, innerWidth / Math.max(1, innerHeight - 70)))); try { history.replaceState(null, '', location.pathname + location.search + h2); } catch (e) {} }
 })();

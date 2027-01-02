@@ -34,6 +34,14 @@
     return t.join(' '); }
   function day(o) { var a = o.hours; if (!a || a.length !== 24) return ''; var x = Math.max.apply(null, a), n = Math.min.apply(null, a), w = o.we ? '주말에는 ' : '평일에는 '; return x / (n || 1) < 1.1 ? w + '하루 종일 사람 수가 거의 같아요.' : w + hr(a.indexOf(x)) + '에 사람이 가장 많고 ' + hr(a.indexOf(n)) + '에 가장 적어요.'; }
   function wide(o, m) { if (!m || !m.dens) return ''; var p = top(o.lv, 'dens', m.dens), d = m.dens >= 10 ? num(m.dens) : f1(m.dens); return '1km²에 ' + d + '명꼴로 ' + (p <= 20 ? '빽빽하게 모여 살아요.' : p >= 80 ? '드문드문 사는 한적한 곳이에요.' : '살아요.'); }
+  /* v2.470.0 상권 카드 맨 위 — 언제 누가 사고, 가게 한 곳이 얼마를 파는지 먼저 말한다(형님 「용이한 사용성과 이해도는 떨어지는것 같아」). 카드가 이미 가진 값만 쓴다 */
+  function trd(t) { var R = t.ind || [], sum = function (k) { return R.reduce(function (a, r) { return a + (r[k] || 0); }, 0); }, st = (t.stor || []).reduce(function (a, r) { return a + r[1]; }, 0), op = (t.stor || []).reduce(function (a, r) { return a + r[3]; }, 0), cl = (t.stor || []).reduce(function (a, r) { return a + r[4]; }, 0), A = sum(1), big = function (v) { return v >= 1e4 ? f1(v / 1e4) + '억 원' : num(v) + '만 원'; };
+    var go = window.parent !== window ? '<button type="button" class="gsgo" data-gnspot="' + String(t.cd).replace(/\D/g, '') + '">업종을 골라 더 쉽게 보기</button>' : '';
+    if (!A) return st ? '<div class="gsay"><b>가게 ' + num(st) + '곳이 모인 상권이에요</b><p>카드 매출은 따로 나오지 않았어요.</p>' + go + '</div>' : '';
+    var H = ['한밤에', '아침에', '점심에', '오후에', '저녁에', '밤에'], HT = ['밤 12시에서 아침 6시', '아침 6시에서 11시', '낮 11시에서 오후 2시', '오후 2시에서 5시', '오후 5시에서 밤 9시', '밤 9시에서 12시'], G = ['10대', '20대', '30대', '40대', '50대', '60세 넘은 분'], at = function (k) { var b = 0; for (var q = 1; q < 6; q++) if (sum(k + q) > sum(k + b)) b = q; return b; }, h = at(3), g = at(9), T = [0, 1, 2, 3, 4, 5].reduce(function (a, q) { return a + sum(3 + q); }, 0), we = (sum(22) + sum(23)) / A * 100;
+    var top = R.slice().sort(function (a, b) { return b[1] - a[1]; }).slice(0, 2).map(function (r) { return r[0]; });
+    return '<div class="gsay"><b>' + H[h] + ' 가장 많이 팔리는 상권이에요</b><p>하루 매출의 ' + num(sum(3 + h) / T * 100) + '%가 ' + HT[h] + ' 사이에 나와요.</p><dl><div><dt>손님</dt><dd>' + G[g] + (g === 5 ? '이' : '가') + ' 가장 많이 써요. 주말 이틀 매출은 한 주의 ' + num(we) + '%예요.</dd></div><div><dt>매출</dt><dd>카드로 한 달 ' + big(A) + '이에요.' + (st ? ' 가게가 ' + num(st) + '곳이라 한 곳에 ' + big(A / st) + '꼴이에요.' : '') + '</dd></div><div><dt>업종</dt><dd>' + top.join(', ') + ' 매출이 커요.</dd></div>' + (op || cl ? '<div><dt>변화</dt><dd>석 달 사이 ' + num(op) + '곳이 열고 ' + num(cl) + '곳이 닫았어요.</dd></div>' : '') + '</dl>' + go + '</div>'; }
+  if (window.TG_GN) window.TG_GN.trd = trd;
   window.TGSayT = { top: top, met: met, head: head };   /* v2.468.0 동네 읽기(js/dong-read.js)가 길눈 입구 밖에서도 같은 눈금을 쓴다 */
   if (!window.TG_GN) return;
   /* o = { lv: dong|sgg, age[10], shop 가게 수(소진공), stb 대분류, st {op, cl} 서울 상권분석 1년, job 종사자÷주민, km 넓이, wd 평일 24시간, hours 지금 요일 24시간, we, topic } · wait = 아직 받는 중 */

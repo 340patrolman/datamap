@@ -2744,7 +2744,7 @@
   }
   function trdCard(it) {
     var t = it.x.t, MT = it.x.m || D.trdar, h = '<h3>🏪 ' + esc(t.name) + ' <small style="font-weight:400;color:var(--ink2)">' + esc(t.se) + '</small></h3>', ind = t.ind || [], Q = MT.quarter, b = bandOf(nowH());
-    if (it.biz) h += bizWhy(it.biz);
+    if (it.biz) h += bizWhy(it.biz); else if (window.TG_GN && window.TG_GN.trd) h += window.TG_GN.trd(t);
     rentLoad();
     h += '<div class="lg-btns"><button data-radhere="' + (it.x.c[0] / KX + LON0).toFixed(5) + ',' + (LAT0 - it.x.c[1] / KY).toFixed(5) + '">📐 여기서 반경 분석</button></div>';
     h += row('자리', (t.guName ? esc(t.guName) + ' ' : '') + esc(t.dong) + ' · 넓이 ' + man(t.area) + '㎡') + (t.ix ? row('상권 변화', '<b>' + esc(t.ix[0]) + '</b> · 운영 평균 ' + t.ix[1] + '개월 · 폐업 평균 ' + t.ix[2] + '개월' + (t.ix[3] ? ' <em>(서울 평균 ' + t.ix[3] + ' · ' + t.ix[4] + ')</em>' : '')) : '');

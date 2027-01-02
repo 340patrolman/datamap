@@ -30,6 +30,7 @@ PAGES = {
     'pub': {'src': 'index.html', 'url': '/__pcheck.html#lat=37.4919&lon=127.0076&ly=utc,lutic,sigu,pri,acc', 'js': '/tools/check/pub-check.js', 'wait': 60, 'gate': 'g'},   # 일반용 기기에서 감추기(v2.450.0)
     'shop': {'src': 'index.html', 'url': '/__scheck.html', 'js': '/tools/check/shop-check.js', 'wait': 110, 'gate': 'g'},   # 개업 첫 화면(v2.451.0)
     'skyn': {'src': 'sky.html', 'url': '/__skncheck.html#at=37.49182,127.00764,16.2,60,-18', 'js': '/tools/check/sky-normal-check.js', 'wait': 70, 'pre': '<script>window.SKY_TEST={stale:1};</script>', 'gl': 1},   # 입체 지도 — 실측이 묵었을 때 평소 속도로(v2.459.0)
+    'skye': {'src': 'sky.html', 'url': '/__skecheck.html#at=37.49182,127.00764,16.2,60,-18', 'js': '/tools/check/sky-elv-check.js', 'wait': 90, 'pre': '<script>window.SKY_TEST={anyAge:1};</script>', 'gl': 1},   # 입체 지도 땅 높이·건물 높이(v2.461.0)
     'sky': {'src': 'sky.html', 'url': '/__skcheck.html#at=37.49182,127.00764,16.2,60,-18', 'js': '/tools/check/sky-check.js', 'wait': 110, 'pre': '<script>window.SKY_TEST={anyAge:1};</script>', 'gl': 1},   # 입체 지도 신호에 서기(v2.457.0) · 남은 초·어림 차·돌려 보기(v2.458.0)
 }
 PARTS, DONE = {}, {}

@@ -11163,6 +11163,9 @@
     function see() { saveOn(); paintLayers(); draw(); summary(); if (GN.seen) GN.seen(cur, nar); }
     GN.pick = function (t) { if (!GN.sets[t]) return; put(t, view.s >= W); sel = null; show(null); see(); };
     if (GN.topic) setTimeout(function () { put(GN.topic, !GN.wide); if (GN.seen) GN.seen(cur, nar); try { paintLayers(); } catch (e) {} }, 0);
+    /* v2.465.1 지도 칸 높이가 늦게 정해지면 처음 보는 넓이가 반으로 줄던 것 — 켠 뒤 몇 초 동안만, 손대기 전이면 주소의 넓이로 맞춘다 */
+    (function () { var n = 0, hand = false, off = function () { hand = true; }; ['pointerdown', 'wheel', 'keydown'].forEach(function (e) { document.addEventListener(e, off, { capture: true, passive: true }); });
+      var iv = setInterval(function () { if (BOOT1) return; var m = /[#&]v=(-?[\d.]+),(-?[\d.]+),(\d+)/.exec(location.hash); if (hand || ++n > 12 || !m) { clearInterval(iv); return; } var z = Math.min(ZMAX || 24, Math.min(cv.clientWidth, cv.clientHeight) / (2 * Math.max(5, +m[3]))); if (z > 0 && Math.abs(view.s / z - 1) > 0.02) { var q = P(+m[2], +m[1]); view.s = z; view.cx = q[0]; view.cy = q[1]; draw(); } }, 250); })();
     setInterval(function () { if (!cur || BOOT1 || document.hidden) return; if (sig() !== sg) { cur = null; if (GN.seen) GN.seen(null); return; } var n = view.s >= W; if (n !== nar) { put(cur, n); see(); } }, 500);
   })();
   var LFQ = '', LV = 'cat'; try { LV = localStorage.getItem('tg_map2d_lv') || 'cat'; } catch (e) {}

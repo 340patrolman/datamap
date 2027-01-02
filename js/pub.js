@@ -12,7 +12,8 @@
   var P = window.TG_PUB = window.tgPubOf(window.TG_TBK ? '1' : get('tg_map2d_gate'));
   /* 받지 않는 파일 — 경찰청 도시교통정보센터(UTIC) 자료(교차로 CCTV · 시내 돌발 둘 · 인천·대구·대전 신호 계획) · UTIC 돌발이 섞인 파일(사건 모음 · 엮임 보기 코어) · 「오늘의 결정」 자료 */
   var NO = /(^|\/)data\/(utic-ims|live-ims-seoul|cctv-utic-seoul|signal-tod-(incheon|daegu|daejeon)|onto-events|decide-seocho)\.json|(^|\/)data\/decide\/|(^|\/)ontology-core\/data\/core-(seocho|six)(\.json|\/)/;
-  window.tgPubNo = function (u) { return NO.test(String(u || '').split(/[?#]/)[0]); };
+  var GN = window.TG_GN;   /* 길눈에서 온 일반용 입구(js/gn.js) — 경찰 업무 자료까지 받지 않는다 */
+  window.tgPubNo = function (u) { u = String(u || '').split(/[?#]/)[0]; return NO.test(u) || !!(GN && GN.no.test(u)); };
   if (!P) return;
   document.documentElement.classList.add('pub');
   var of = window.fetch; if (!of) return;

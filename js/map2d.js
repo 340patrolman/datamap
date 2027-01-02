@@ -11176,7 +11176,10 @@
     var cur = null, nar = null, sg = '', W = 0.012, sig = function () { return LAYERS.filter(function (l) { return on[l[0]]; }).map(function (l) { return l[0]; }).join(); };
     function put(t, n) { var q = GN.sets[t]; if (!q) return; LAYERS.forEach(function (l) { if (KEEP.indexOf(l[0]) < 0) on[l[0]] = false; }); on.dong = on.road = on.base = on.bld = on.jcnm = on.pnm = on.tgl = true; q[n ? 0 : 1].forEach(function (k) { if (k in on) on[k] = true; }); CAT = q[2]; MID = q[3]; cur = t; nar = n; sg = sig(); }
     function see() { saveOn(); paintLayers(); draw(); summary(); if (GN.seen) GN.seen(cur, nar); }
-    GN.pick = function (t) { if (!GN.sets[t]) return; put(t, view.s >= W); sel = null; show(null); see(); };
+    /* v2.469.0 처음에는 이 지도의 기본 층만(형님 「한번에 넘 많은게 보여져서 데이터 지도만큼만」) — 켜진 주제를 한 번 더 누르면 그 처음으로 돌아간다 */
+    var D0 = {}; LAYERS.forEach(function (l) { D0[l[0]] = on[l[0]]; });
+    function calm() { LAYERS.forEach(function (l) { on[l[0]] = D0[l[0]]; }); cur = null; sel = null; show(null); saveOn(); paintLayers(); draw(); summary(); if (GN.seen) GN.seen('calm'); }
+    GN.pick = function (t) { if (!GN.sets[t]) return; if (t === cur) return calm(); put(t, view.s >= W); sel = null; show(null); see(); };
     if (GN.topic) setTimeout(function () { put(GN.topic, !GN.wide); if (GN.seen) GN.seen(cur, nar); try { paintLayers(); } catch (e) {} }, 0);
     /* v2.465.1 지도 칸 높이가 늦게 정해지면 처음 보는 넓이가 반으로 줄던 것 — 켠 뒤 몇 초 동안만, 손대기 전이면 주소의 넓이로 맞춘다 */
     (function () { var n = 0, hand = false, off = function () { hand = true; }; ['pointerdown', 'wheel', 'keydown'].forEach(function (e) { document.addEventListener(e, off, { capture: true, passive: true }); });

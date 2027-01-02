@@ -1,10 +1,10 @@
-/* 데이터 압축지도 — ⛰ 입체 지도의 땅 높이 · 🏢 건물 높이 기록 (시험판 · 서초구 · 2027-01-02 · 형님 「서초구 시험판 만들기」)
+/* 데이터 압축지도 — ⛰ 입체 지도의 땅 높이 · 🏢 건물 높이 기록 (2027-01-02 · 형님 「서초구 시험판 만들기」 → 「3d지도를 서울전체로 확대」)
    단추를 켤 때만 sky.js 가 이 파일을 받는다. 끄면 그전 입체 지도와 똑같다. 부분 끄기 = data/sky/parts.json 의 elv(땅) · bht(건물)
-   땅 = data/sky/elv/<구>.json (위성 겉높이에서 어림한 100m 칸 · tools/sky/elv-bake.py). 그림 조각을 두지 않고 숫자 한 장을 받아 이 기기에서 조각을 만든다 — 그래서 구 하나가 압축 20KB 쯤이다
+   땅 = data/sky/elv/seoul.json (위성 겉높이에서 어림한 100m 칸 · tools/sky/elv-bake.py). 그림 조각을 두지 않고 숫자 한 장을 받아 이 기기에서 조각을 만든다 — 그래서 서울 전체가 압축 130KB 쯤이다. 구마다 나누지 않은 것은 경계에서 땅이 끊기지 않게 하려는 것이다
    건물 = data/sky/hgt/<조각>.json (높이 기록이 있는 건물만 · tools/sky/hgt-bake.py). 지금 보는 조각만 받는다 */
 window.tgSkyElv = function (K) {
   'use strict';
-  var map = K.map, KX = 88800, KY = 111000, N = 128, IX = null, D = {}, cur = null, live = false, shown = false, coat = '', HI = null, HG = {}, API = {};
+  var map = K.map, KX = 88800, KY = 111000, N = 128, IX = null, D = {}, cur = null, live = false, shown = false, coat = '', TU = null, TUN = null, HI = null, HG = {}, API = {};
   /* ---------- 땅: 숫자 풀기 · 자리의 높이 ---------- */
   function open1(g, step) { var n = g.w * g.h, a = new Float32Array(n), x, y, v, r0 = 0, i = 0; for (y = 0; y < g.h; y++) { for (x = 0; x < g.w; x++, i++) { if (x) v += g.d[i]; else { r0 += g.d[i]; v = r0; } a[i] = v * step; } } return { b: g.box, w: g.w, h: g.h, a: a, ex: g.w / (g.box[2] - g.box[0]), ey: g.h / (g.box[3] - g.box[1]) }; }
   function bil(g, lo, la) { var x = Math.max(0, Math.min(g.w - 1.001, (lo - g.b[0]) * g.ex - 0.5)), y = Math.max(0, Math.min(g.h - 1.001, (g.b[3] - la) * g.ey - 0.5)), i = x | 0, j = y | 0, u = x - i, v = y - j, k = j * g.w + i, a = g.a; return (a[k] * (1 - u) + a[k + 1] * u) * (1 - v) + (a[k + g.w] * (1 - u) + a[k + g.w + 1] * u) * v; }
@@ -27,14 +27,16 @@ window.tgSkyElv = function (K) {
   function look() { var M = K.mode(); return M === 'heat' ? '' : M === 'day' ? 'd' : 'n'; }
   function paint() { if (!shown) return; var v = look(); if (v === coat) return; if (map.getLayer('elv_co')) map.removeLayer('elv_co'); if (map.getSource('elvc')) map.removeSource('elvc'); coat = v; if (!v) return;
     map.addSource('elvc', { type: 'raster', tiles: ['tgelv://' + v + '/' + cur.k + '/{z}/{x}/{y}'], tileSize: 256, minzoom: 9, maxzoom: 14, bounds: cur.wide.b }); map.addLayer({ id: 'elv_co', type: 'raster', source: 'elvc', paint: { 'raster-fade-duration': 0 } }, 'z_minor'); }
-  function tun(f) { ['rd0', 'rd1'].forEach(function (l) { map.setFilter(l, f ? ['!=', ['get', 't'], 4] : null); }); }   /* 터널은 땅속이라 산 위에 그리지 않는다 */
+  function tun(f) { ['rd0', 'rd1'].forEach(function (l) { map.setFilter(l, f ? ['!=', ['get', 't'], 4] : null); }); if (f && !TU) TU = K.J(K.site + 'data/sky/elv/tunnel.json').then(function (j) { TUN = j; K.base().on.forEach(tunB); }).catch(function () { TU = null; }); K.base().on.forEach(tunB); }
+  function tunB(k) { var b = K.base(), L = shown && TUN && String(TUN.bake) === String(b.bake) && TUN.tiles[k]; if (map.getLayer('m_' + k)) map.setFilter('m_' + k, L ? ['!', ['in', ['get', 'k'], ['literal', L]]] : null); }   /* 바탕 길의 터널 */
+    /* 터널은 땅속이라 산 위에 그리지 않는다 */
   function show(f) { if (f === shown) return; shown = f; tun(f);
     if (f) { map.addSource('elv', { type: 'raster-dem', tiles: ['tgelv://z/' + cur.k + '/{z}/{x}/{y}'], tileSize: 256, encoding: 'terrarium', minzoom: 9, maxzoom: 13, bounds: cur.wide.b }); map.setTerrain({ source: 'elv', exaggeration: 1 });
       var T = map.terrain && map.terrain.tileManager; if (T && T.deltaZoom === 1) { T.deltaZoom = 0; T.tileSize *= 2; }   /* 땅에 입히는 그림 조각을 크게 잡아 수를 줄인다(서른 장을 넘으면 라이브러리가 매번 모두 다시 그린다). deltaZoom 을 0 으로 함께 내려야 땅이 제 배율의 높이를 쓴다 — 2 로 올리면 땅만 네 배 거칠어져 낮은 집과 차가 묻힌다(2027-01-02 남태령에서 583동이 327동으로 줄었던 까닭) */
       paint(); }
     else { map.setTerrain(null); coat = ''; if (map.getLayer('elv_co')) map.removeLayer('elv_co'); ['elvc', 'elv'].forEach(function (s) { if (map.getSource(s)) map.removeSource(s); }); }
     API.live = f; K.changed(); map.triggerRepaint(); }
-  function land() {   // 켜져 있고 서초구 안이면 세우고, 밖이면 눕힌다
+  function land() {   // 켜져 있고 서울 안이면 세우고, 밖이면 눕힌다
     if (!live) { if (shown) show(false); return Promise.resolve(); }
     return (IX ? Promise.resolve() : K.J(K.site + 'data/sky/elv/index.json').then(function (j) { IX = j; })).then(function () { var g = inside(map.getCenter()); if (!g || map.getZoom() < 11.5) { show(false); return; }
       return (D[g.k] ? Promise.resolve(D[g.k]) : K.J(K.site + 'data/sky/elv/' + g.k + '.json').then(function (j) { return D[g.k] = { k: g.k, fine: open1(j.fine, j.step), wide: open1(j.wide, j.step) }; })).then(function (d) { if (!live) return; if (cur !== d) { show(false); cur = d; } show(true); }); });
@@ -45,7 +47,7 @@ window.tgSkyElv = function (K) {
     t.f.forEach(function (f) { var p = f.properties, q = m[p.i]; if (p.h0 === undefined) p.h0 = p.h; if (q) { p.h = q[1] || q[2] * 3; p.kn = q[2] || p.lv || Math.max(1, Math.round(p.h / 3)); p.hs = q[1] ? q[3] : 0; n++; } else { p.h = p.h0; delete p.kn; delete p.hs; } }); t.worn = on; var s = map.getSource('b_' + k); if (s) s.setData({ type: 'FeatureCollection', features: t.f }); API.worn += on ? n : 0; }
   function bld(k) { if (!HG.on) return; (HI ? Promise.resolve() : HG.p = HG.p || K.J(K.site + 'data/sky/hgt/index.json').then(function (j) { HI = j; })).then(function () { if (!HI.tiles[k]) return; if (HG[k]) return wear(k); HG[k] = {}; return K.J(K.site + 'data/sky/hgt/' + k + '.json').then(function (j) { HG[k] = j; wear(k); }).catch(function () { HG[k] = null; }); }).catch(function () { HG.p = null; }); }
   API.live = false; API.ms = 0; API.made = 0; API.worn = 0; API.pt = function (x) { if (x.ez === undefined || x.ec !== cur) { x.ez = zAt(x.p[0], x.p[1]); x.ec = cur; } var z = x.ez; return map.transform.locationToScreenPoint(maplibregl.LngLat.convert(x.p), { getElevationForLngLat: function () { return z; } }); }; /* 이름표 자리: 땅 높이를 한 번만 재어 둔다 */
-  API.z = function (lo, la) { return shown ? zAt(lo, la) : 0; }; API.move = land; API.paint = paint; API.bld = bld;
+  API.z = function (lo, la) { return shown ? zAt(lo, la) : 0; }; API.move = land; API.paint = paint; API.bld = bld; API.tun = tunB;
   API.set = function (elv, bht) { live = elv; var c = HG.on !== bht; HG.on = bht; if (c) { API.worn = 0; Object.keys(K.bld()).forEach(bht ? bld : wear); } return land(); };
   API.src = { 1: '국토교통부 GIS건물통합정보', 2: 'OpenStreetMap 높이 기록' };
   return API;

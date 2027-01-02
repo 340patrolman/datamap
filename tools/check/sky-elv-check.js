@@ -22,8 +22,10 @@
         B.forEach(function (k) { if (k[0] !== 'b') return; map.querySourceFeatures(k).forEach(function (q) { var g = q.geometry, o = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0][0], x = 0, y = 0; o.forEach(function (t) { x += t[0]; y += t[1]; }); P.push({ p: [x / o.length, y / o.length], h: q.properties.h }); }); });
         vis(B, 0); var f = shot(); vis(B, 1); vis(['cars'], 1);
         var d = count(P, e, f);
-        ck('남태령에서 차가 땅에 묻히지 않는다', c[1] > 30 && c[0] >= c[1] * 0.97, c.join(' / ') + '대'); ck('남태령에서 집이 땅에 묻히지 않는다', d[1] > 200 && d[0] >= d[1] * 0.9, d.join(' / ') + '동'); map.jumpTo({ center: [126.928, 37.5005] }); return till(function () { return !m.elv.live; }, 6000); }); })
-    .then(function (ok) { ck('서초구 밖(여의대방로)에서는 눕고 그렇게 적는다', ok && !map.getTerrain() && /서초구와 그 둘레만/.test(document.getElementById('say').textContent)); map.jumpTo({ center: [127.0076, 37.4918] }); return till(function () { return m.elv.live; }, 6000); })
+        ck('남태령에서 차가 땅에 묻히지 않는다', c[1] > 30 && c[0] >= c[1] * 0.97, c.join(' / ') + '대'); ck('남태령에서 집이 땅에 묻히지 않는다', d[1] > 200 && d[0] >= d[1] * 0.9, d.join(' / ') + '동'); map.jumpTo({ center: [127.02, 37.395] }); return till(function () { return !m.elv.live; }, 6000); }); })
+    .then(function (ok) { ck('서울 밖(과천 남쪽)에서는 눕고 그렇게 적는다', ok && !map.getTerrain() && /서울과 그 둘레만/.test(document.getElementById('say').textContent)); map.jumpTo({ center: [127.0257, 37.638], zoom: 15 }); return till(function () { return m.elv.live; }, 6000); })
+    .then(function (ok) { ck('강북구(여섯 구 밖)에서도 땅이 선다', ok && m.elv.z(126.9779, 37.6587) > 650, m.elv.z(126.9779, 37.6587).toFixed(0)); return till(function () { return m.stat().bld > 20000 && !m.stat().wait && Object.keys(m.links).length > 32000 && m.cars().length > 50; }, 15000); })
+    .then(function (ok) { ck('강북구에 건물·길·차가 있다', ok, JSON.stringify(m.stat()) + ' 길 ' + Object.keys(m.links).length); map.jumpTo({ center: [127.0076, 37.4918], zoom: 15.5 }); return till(function () { return m.elv.live; }, 6000); })
     .then(function (ok) { ck('돌아오면 다시 선다', ok); press('elv'); press('bht'); return till(function () { return !m.elv.live; }, 4000); })
     .then(function () { ck('끄면 땅·색·그늘 층이 모두 없어진다', !map.getTerrain() && !/elv_/.test(ids()) && !map.getFilter('rd1')); ck('화면 오류 0', !(window.__ERR || []).length && !m.err, (window.__ERR || []).slice(0, 3).join(' | ') + (m.err || '')); send(); })
     .catch(function (e) { ck('검사가 끝까지 돌았다', false, e && e.stack); send(); });
